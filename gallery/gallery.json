@@ -4378,5 +4378,31 @@
     "canonical": false,
     "synopsis": null,
     "relates_to": []
+  },
+  {
+    "id": 184,
+    "type": "scene",
+    "title": "The Creation of Jay",
+    "artist": "TsuneKitsune",
+    "image": "https://res.cloudinary.com/dq40xaaux/image/upload/v1795558451/the_creation_of_Jay_render_xlrtet.webp",
+    "characters": [
+      "jay",
+      "sin",
+      "vex",
+      "libby",
+      "rona",
+      "alevia"
+    ],
+    "tags": [
+      
+    ],
+    "lore": [
+      
+    ],
+    "date": "2026-11",
+    "universe_date": null,
+    "canonical": false,
+    "synopsis": null,
+    "relates_to": []
   }
 ]
