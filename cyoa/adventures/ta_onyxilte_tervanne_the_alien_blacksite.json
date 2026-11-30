@@ -391,14 +391,35 @@
     "choices": [
       {
         "text": "Wait the monster out! UV hurts it, there's still time",
-        "nextId": null
+        "nextId": 26
       },
       {
         "text": "Smash the window! I prefer not to die in this lab!",
-        "nextId": null
+        "nextId": 27
       }
     ],
     "author": "SpearmintMagpie",
     "title": "Monsters at the gate"
+  },
+  {
+    "id": 26,
+    "image": null,
+    "tags": [],
+    "choices": [],
+    "author": "SpearmintMagpie",
+    "title": "Taking too long"
+  },
+  {
+    "id": 27,
+    "image": null,
+    "tags": [],
+    "choices": [
+      {
+        "text": "*Whimpers* this place... never ends, lets see what this level brings...",
+        "nextId": null
+      }
+    ],
+    "author": "SpearmintMagpie",
+    "title": "The stairwell to survival"
   }
 ]

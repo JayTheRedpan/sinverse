@@ -319,3 +319,23 @@ Your moment of relief of finding the way out is broken as you hear the glass cra
 
 <Inventory:
 Level 4 passkey>
+
+Sinverse CYOA Submissions (Responses)
+ 
+## 26
+
+"..."
+
+The slams and pounding at the door makes you wince and whine, only making the hissing monster slam harder, each passing second you watch the sweep close in, you gag as you watch one of the monster get cause and vaporised by the barrier, its tatted and mangled body contours to avoid its unescapable fate, you turn to the one slamming on the door, you hear the hinges start to buckle, as you opt to back away, cowering in a corner, the door gives. The creature breaks in and in that you moment, you gasp in in pain as you feel what was once a hand grab you, the crushing weight of its grasp making you whine, and squirm. You realised now you are stuck as the blind looking creature groans and growls.. its tones a mangled mess of a mammalian growl and a bird chirp.. you don't know what scares you more at this moment, the impending sweep or what this monster will do with you as it has you in its grasp. It didn't take long for you to find out its lack of personality mixed with whatever makes it no different to the monsters that you escaped outside this building, in a gargling yelp you feel its heavy appendage of a rod  plunge into your rear, you stiffen up, unable to comprehend what is going on, as the creature, a mess of 2 different species quickly starts jerking you up and down its barbed taper, each thrust you feel like your insides are going to be ripped apart by the monster, as its tighening grip makes it feel like your bones themselves are breaking.. you gargle in agony each thrust and pound against your form, alluring to the fate that is approaching, you yelp as it yanks you upwards from its dick only to see the real problem.. and before you could comprehend the nightmare, everything goes black as the neuron sweep hits, vaporising your captor and you in the process. 
+
+***???: "Seems time was never on your side in this old place, masking our mistake does not care what you are, only to seek to remove what we did so many years ago. The Failed.. a statement to ones hubris and lack of understanding, what we do is nothing short of a kindness to the suffering they endured... the sweep ensures they and you will not survive till dawn, yet, I am inclined to believe your story is not yet over...***
+
+## 27
+
+"Huff... Huff.... these people are... insane! atleast.. this passkey will let me into this 1 door.. level 5... cannot be much worse than... *shivers*"
+
+You pant and yelp as you hear the monster beyond the door pound and thump along the buckling frame, the blinking lights alluring the warning of what's approaching, you don't wait or guess, grabbing the nearest object, a stapler you throw it as hard as you can at the cracked glass.. while more or less a pathetic throw, it did its job as the shattering glass makes the monster stop for a second, howling in the sissling pain as it stares as the blinking UV, the moment paralyzing its movements, you take your chase, unlocking the security door, you leap out the broke window, lightly grazing your thigh in the process, you whine in pain as you clamber to your feet barely as the open security door awaits, you limp your way forward, barely making it before the door slams close with a piston like hiss as the door thumps hard and you hear the old locks click.. the last moments of your harrowing ordeal in level 7 finally over. You gasps flumping against the door now, you find some old cloth nearby, salvaging it to make a temporary bandage for your grazed leg. You look around noticing you're in a stairwell of some kind. the way down, decayed of years of neglect and collapsed. However the facility still offers you a way up, the door you can see for Level 6 is jammed, making you grumble in disappointment. But now you have a passkey.. maybe now you can make progress in this old lab, as behind you, you hear the words of the computer in the low, deterring voice:
+
+*"NEUTRON SWEEP COMPLETE... NO LIFEFORMS DETECTED IN MEDICAL LAB 2 LEVEL 7.. ALERT ALERT.. UNATHORIZED BEING DETECTED IN SOUTH STAIRWELL ACCESS"*
+
+Your ears flatten to those words, noting that the system is.. tracking you.  You realise what made those monsters catches you, a fate worse than death could befold you.. you climb your way up the stairs, reaching the door for Level 5 access... while you remember the lift access was broken, the door is accessible, requiring a level 4 passkey.. you manage to jump up and tap the card, the door hissing open, with the console making odd tones and beeps. You hear heavy thumping from the level below, and rather risking getting caught, you dart into the office space inside the access door.
