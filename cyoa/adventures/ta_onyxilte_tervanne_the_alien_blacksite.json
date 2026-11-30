@@ -346,7 +346,7 @@
     "choices": [
       {
         "text": "That log says they hunt in the dark, the light is the best way forward!",
-        "nextId": null
+        "nextId": 28
       },
       {
         "text": "They don't like tight spaces so maybe the vents are the way.",
