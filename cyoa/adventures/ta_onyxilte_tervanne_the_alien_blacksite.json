@@ -333,7 +333,7 @@
       },
       {
         "text": "Its too dark, best head down the bright hallway, I don't see danger...",
-        "nextId": null
+        "nextId": 28
       }
     ],
     "author": "SpearmintMagpie",
@@ -421,5 +421,22 @@
     ],
     "author": "SpearmintMagpie",
     "title": "The stairwell to survival"
+  },
+  {
+    "id": 28,
+    "image": null,
+    "tags": [],
+    "choices": [
+      {
+        "text": "Follow the key into the vent! I need it",
+        "nextId": null
+      },
+      {
+        "text": "This seems like a trap... head for the exit hallway!",
+        "nextId": null
+      }
+    ],
+    "author": "SpearmintMagpie",
+    "title": "Learning and Avoiding"
   }
 ]
