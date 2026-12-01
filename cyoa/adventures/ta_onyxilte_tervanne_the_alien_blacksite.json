@@ -433,10 +433,27 @@
       },
       {
         "text": "This seems like a trap... head for the exit hallway!",
-        "nextId": null
+        "nextId": 29
       }
     ],
     "author": "SpearmintMagpie",
     "title": "Learning and Avoiding"
+  },
+  {
+    "id": 29,
+    "image": null,
+    "tags": [],
+    "choices": [
+      {
+        "text": "Run! I am not dinner!",
+        "nextId": null
+      },
+      {
+        "text": "Try to take that key! I need it!",
+        "nextId": null
+      }
+    ],
+    "author": "SpearmintMagpie",
+    "title": "The test"
   }
 ]
