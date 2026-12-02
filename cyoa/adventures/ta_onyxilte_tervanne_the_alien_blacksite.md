@@ -366,3 +366,13 @@ Climbing back onto your feet your heart still racing from the sudden attack, you
 You see the card presented just in view of you.. in arms reach, you could take it right now. you hear a crash, as the window infront of you breaks.. giving you a clear way to escape. You feel anything could happen, as that soothing voice says:
 
 *????:"you gonna take it? or run? heheee"*
+
+## 30
+
+**"I knew it was a trap! Ha!.... where now?!"**
+
+You gasp as the soothing comments made right behind you. You feel this things presence ever looming, as it tries further to entice you into taking the card. Your gut says run, and you follow it. Yelling in fear as you spend no second jumping right of the broken window. Landing with a hard thud, you whine in mild pain, the hard floors not making a solid landing  as you crawl into the nearest tight space, this being a crack in the office wall just across from the security room. You gasp and pant, catching your breath as you look back, seeing similar red eyes to the other metallic menaces that have threatened your life at every step. You shiver, seeing those glowing eyes fixed on your position. but you see other colors,  this bird has markings! Is it important? you think to yourself, only for your frantic thoughts to be overshadowed by a bellowing, calm voice you've heard before.
+
+*"Well Well Well!.. you are way smarter than I expected... most fall for that one~ hmmm.. you are certainly something~"*
+
+You shiver in place once more, expecting it to strike at you, but it doesn't instead it leaves, taking the key with it. Given a moments rest, you take it, catching your breath and taking in the surroundings, the corridor you crossed with broken glass is illuminated, but you can see the corridor to the exit has collapsed.. blocking you from your escape. You whine in a lone tone, but recall the venting system leads right beyond the collapsed section of corridor. Your ears perk up at the thought of finally getting out this maze, you peer into the corridor however before leaving, checking for monsters in the rafters. Nothing, you note there is a gap in the collapsed segment of the ceiling which blocks your path, it would be a major risk to take, but could be quicker to escaping this mess. You look over to the vent and realise its open too, yet you feel unease staring at it, this thing has been following you.. could it expect you to use the vent? or could the wall collapse more and trap you in the broken segment forever. You're left feeling more anxious than you did before. Only for panic to set in as you hear the shriek of a metallic bird.. you know they are close and you cannot stay.. do you risk going into the corridor and though the gap in the collapsed ceiling or take the vents.

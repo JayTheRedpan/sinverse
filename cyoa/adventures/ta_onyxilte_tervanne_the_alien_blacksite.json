@@ -446,7 +446,7 @@
     "choices": [
       {
         "text": "Run! I am not dinner!",
-        "nextId": null
+        "nextId": 30
       },
       {
         "text": "Try to take that key! I need it!",
@@ -455,5 +455,22 @@
     ],
     "author": "SpearmintMagpie",
     "title": "The test"
+  },
+  {
+    "id": 30,
+    "image": null,
+    "tags": [],
+    "choices": [
+      {
+        "text": "Take the vents, it feels safer",
+        "nextId": null
+      },
+      {
+        "text": "Chance the broken section... I trust nothing down here.",
+        "nextId": null
+      }
+    ],
+    "author": "SpearmintMagpie",
+    "title": "Escaped once more"
   }
 ]
