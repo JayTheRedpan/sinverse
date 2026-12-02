@@ -467,10 +467,27 @@
       },
       {
         "text": "Chance the broken section... I trust nothing down here.",
-        "nextId": null
+        "nextId": 31
       }
     ],
     "author": "SpearmintMagpie",
     "title": "Escaped once more"
+  },
+  {
+    "id": 31,
+    "image": null,
+    "tags": [],
+    "choices": [
+      {
+        "text": "Trust Her - Go left vent",
+        "nextId": null
+      },
+      {
+        "text": "I trust no-one - Go right vent",
+        "nextId": null
+      }
+    ],
+    "author": "SpearmintMagpie",
+    "title": "A compromise"
   }
 ]
