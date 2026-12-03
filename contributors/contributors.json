@@ -2,7 +2,7 @@
   {
     "id": "jay",
     "name": "Jay",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1779738986/jay_pv0dzg.png",
+    "avatar": "https://sinverse-media.b-cdn.net/characters/jay/profile_jay.png",
     "bio": "Architect of the Sinverse universe. World-builder, community organizer, and the red panda who started it all.",
     "types": [
       "World Builder",
@@ -16,7 +16,7 @@
   {
     "id": "FastTrack",
     "name": "FastTrack",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1779898101/fasttrack37d_w965ce.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/fasttrack37d.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -37,7 +37,7 @@
   {
     "id": "CharitysSongbird",
     "name": "CharitysSongbird",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1779897778/charityssongbird_r1qfko.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/charityssongbird.gif",
     "bio": null,
     "types": [
       "Writer",
@@ -50,7 +50,7 @@
   {
     "id": "RonaSerena",
     "name": "RonaSerena",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1779898023/ronaserena_zwxln3.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/ronaserena.gif",
     "bio": null,
     "types": [
       "Writer",
@@ -63,7 +63,7 @@
   {
     "id": "Kyrm",
     "name": "Kyrm",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116025/kyrm_ttm4tx.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/kyrm.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -75,7 +75,7 @@
   {
     "id": "Zaun",
     "name": "Zaun",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116025/zaun_d5fimq.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/zaun.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -99,7 +99,7 @@
   {
     "id": "CGK",
     "name": "CGK",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1787162223/cgk_whf1zz.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/characters/_fan_characters/cgk_whf1zz.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -111,7 +111,7 @@
   {
     "id": "MarcieMallard",
     "name": "MarcieMallard",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116026/marciemallard_bkzjp7.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/marciemallard.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -125,7 +125,7 @@
   {
     "id": "HumbleHeretic",
     "name": "HumbleHeretic",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116027/humbleheretic_w2h3os.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/humbleheretic.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -149,7 +149,7 @@
   {
     "id": "Maxwell",
     "name": "Maxwell",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116028/maxwell_bkz4ts.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/maxwell.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -161,7 +161,7 @@
   {
     "id": "Phrenics",
     "name": "Phrenics",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116022/phrenics_zsedkc.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/phrenics.gif",
     "bio": null,
     "types": [
       "Writer",
@@ -175,7 +175,7 @@
   {
     "id": "Kiloh",
     "name": "Kiloh",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116022/kiloh_cger0k.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/kiloh.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -187,7 +187,7 @@
   {
     "id": "Galaxin",
     "name": "Galaxin",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116023/galaxin_fyr10e.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/galaxin.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -199,7 +199,7 @@
   {
     "id": "NatashaWild",
     "name": "NatashaWild",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780116024/natashawild_ysh06n.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/natashawild.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -211,7 +211,7 @@
   {
     "id": "Simon",
     "name": "Simon",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780209595/jackson_yrz7zt.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/simon.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -223,7 +223,7 @@
   {
     "id": "AshamedGhost",
     "name": "AshamedGhost",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780209594/ashamedghost_wdckqs.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/ashamedghost.webp",
     "bio": null,
     "types": [
       "Artist",
@@ -236,7 +236,7 @@
   {
     "id": "RegalDrennan",
     "name": "RegalDrennan",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780209597/regal_lv5st4.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/regal.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -248,7 +248,7 @@
   {
     "id": "PardusNix",
     "name": "PardusNix",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780209597/nix_hnkhh5.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/nix.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -274,7 +274,7 @@
   {
     "id": "Waffle",
     "name": "Waffle",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780256324/waffle_usfiuc.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/waffle.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -286,7 +286,7 @@
   {
     "id": "Millie",
     "name": "Millie",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780257194/millie_kxrtgt.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/millie.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -298,7 +298,7 @@
   {
     "id": "Zandy",
     "name": "Zandy",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780330284/zandy_jgsvsm.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/zandy.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -310,7 +310,7 @@
   {
     "id": "Bananitryi",
     "name": "Bananitryi",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780370833/bananitryi_rtcksp.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/bananitryi.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -322,7 +322,7 @@
   {
     "id": "FsdrNippon",
     "name": "FsdrNippon",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780371087/fsdrnippon_lciiio.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/fsdrnippon.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -335,7 +335,7 @@
   {
     "id": "WayNAnimation",
     "name": "WayNAnimation",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780414171/waynanimation_p3qkdq.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/waynanimation.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -360,7 +360,7 @@
   {
     "id": "HelavisKrew",
     "name": "HelavisKrew",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780540791/helaviskrew_i4qtoi.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/helaviskrew.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -372,7 +372,7 @@
   {
     "id": "Sushi",
     "name": "Sushi",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780617576/sushi_bczgck.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/sushi.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -396,7 +396,7 @@
   {
     "id": "Picturd",
     "name": "Picturd",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780862528/picturd_ucikgs.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/picturd.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -408,7 +408,7 @@
   {
     "id": "Maou",
     "name": "Maou",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780863566/maou_t7xz1o.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/maou.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -420,7 +420,7 @@
   {
     "id": "JustMeGabeNewell",
     "name": "JustMeGabeNewell",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780879667/justmegabenewell_qnvsuy.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/justmegabenewell.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -432,7 +432,7 @@
   {
     "id": "Bonk",
     "name": "Bonk",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780880085/bonk_tyj59x.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/bonk.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -446,7 +446,7 @@
   {
     "id": "Vex",
     "name": "Vex",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780882359/vex_s7v6kz.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/vex.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -458,7 +458,7 @@
   {
     "id": "TamFox",
     "name": "TamFox",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780882638/tamfox_gztr8j.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/tamfox.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -470,7 +470,7 @@
   {
     "id": "Monds",
     "name": "Monds",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780883172/monds_e9hxfs.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/monds.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -482,7 +482,7 @@
   {
     "id": "Cyan",
     "name": "Cyan",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780883360/cyan_n6inc4.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/cyan.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -494,7 +494,7 @@
   {
     "id": "Magpi",
     "name": "Magpi",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780927366/magpi_a360zn.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/magpi.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -506,7 +506,7 @@
   {
     "id": "Jzbthx",
     "name": "Jzbthx",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780932449/jzbthx_kyrulv.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/jzbthx.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -518,7 +518,7 @@
   {
     "id": "Bassenji",
     "name": "Bassenji",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780933580/bassenji_savoon.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/bassenji.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -530,7 +530,7 @@
   {
     "id": "Dmitrys",
     "name": "Dmitrys",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1780934902/dmitrys_k4hlxk.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/dmitrys.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -542,7 +542,7 @@
   {
     "id": "Ber00",
     "name": "Ber00",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781013082/ber00_uvhdcj.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/ber00.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -554,7 +554,7 @@
   {
     "id": "GimmeMySmokes",
     "name": "GimmeMySmokes",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781013599/gimmemysmokes_ujt1ai.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/gimmemysmokes.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -566,7 +566,7 @@
   {
     "id": "PerruPls",
     "name": "PerruPls",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781013879/perenthis_kxcuxa.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/perenthis.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -578,7 +578,7 @@
   {
     "id": "WispSings",
     "name": "WispSings",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781014311/wispsings_z4alsb.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/wispsings.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -590,7 +590,7 @@
   {
     "id": "Akira",
     "name": "Akira",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781014430/akira_drwufn.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/akira.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -602,7 +602,7 @@
   {
     "id": "Schrade",
     "name": "Schrade",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781015825/schrade_xojvkd.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/schrade.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -614,7 +614,7 @@
   {
     "id": "PurplePardus",
     "name": "PurplePardus",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781016289/purplepardus_tzaimm.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/purplepardus.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -626,7 +626,7 @@
   {
     "id": "BakingCookies",
     "name": "BakingCookies",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781016903/bakingcookies_pidrjm.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/bakingcookies.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -650,7 +650,7 @@
   {
     "id": "MatthewGraves",
     "name": "MatthewGraves",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781018725/matthewgraves_rjnvnf.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/matthewgraves.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -662,7 +662,7 @@
   {
     "id": "Laralila",
     "name": "Laralila",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781019101/laralila_bzyo3w.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/laralila.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -674,7 +674,7 @@
   {
     "id": "YutMutt",
     "name": "YutMutt",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781019593/yutmutt_z4ow8f.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/yutmutt.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -686,7 +686,7 @@
   {
     "id": "MrHappy",
     "name": "MrHappy",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781020156/mrhappy_z6vgbi.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/mrhappy.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -698,7 +698,7 @@
   {
     "id": "Overshia",
     "name": "Overshia",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781020374/overshia_npuurn.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/overshia.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -710,7 +710,7 @@
   {
     "id": "Kostos",
     "name": "Kostos",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781020594/kostos_pw4dqt.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/kostos.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -722,7 +722,7 @@
   {
     "id": "Makarimorph",
     "name": "Makarimorph",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781020879/makarimorph_qnkmtg.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/makarimorph.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -734,7 +734,7 @@
   {
     "id": "Kokidius",
     "name": "Kokidius",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781021156/kokidius_rzky8n.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/kokidius.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -746,7 +746,7 @@
   {
     "id": "HornyKeyler",
     "name": "HornyKeyler",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781021473/hornykeyler_qmkcqq.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/hornykeyler.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -758,7 +758,7 @@
   {
     "id": "ArtinTess",
     "name": "ArtinTess",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781021969/arztin_bnjkft.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/arztin.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -770,7 +770,7 @@
   {
     "id": "Yo-lander",
     "name": "Yo-lander",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781030180/yo-lander_xbuahj.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/yo-lander.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -782,7 +782,7 @@
   {
     "id": "BlueVanilla",
     "name": "BlueVanilla",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781030858/bluevanilla_masxgd.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/bluevanilla.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -794,7 +794,7 @@
   {
     "id": "EluciferMagnus",
     "name": "EluciferMagnus",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781031523/elucifermagnus_rlx0yj.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/elucifermagnus.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -806,7 +806,7 @@
   {
     "id": "Nyara",
     "name": "Nyara",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781036295/nyara_mp7tnw.jpg",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/nyara.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -818,7 +818,7 @@
   {
     "id": "Zerky",
     "name": "Zerky",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781037059/zerky_sfxzm5.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/zerky.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -830,7 +830,7 @@
   {
     "id": "Automonochrome",
     "name": "Automonochrome",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781037591/automonochrome_bgriug.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/automonochrome.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -842,7 +842,7 @@
   {
     "id": "Egun",
     "name": "Egun",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781037840/egun_txrjnw.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/egun.gif",
     "bio": null,
     "types": [
       "Artist"
@@ -854,7 +854,7 @@
   {
     "id": "Jazz",
     "name": "Jazz",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781094764/jazz_rpnjmh.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/jazz.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -866,7 +866,7 @@
   {
     "id": "Peppermint",
     "name": "Peppermint",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1781277957/peppermint_pwsek0.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/peppermint.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -878,7 +878,7 @@
   {
     "id": "TsuneKitsune",
     "name": "TsuneKitsune",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1782089222/tsunekitsune_fmyybd.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/tsunekitsune.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -890,7 +890,7 @@
   {
     "id": "RightSideDown",
     "name": "RightSideDown",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1782310813/rightsidedown_qmfvs6.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/rightsidedown.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -904,7 +904,7 @@
   {
     "id": "Pkuai",
     "name": "Pkuai",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1783480878/pkuai_ooiwvw.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/pkuai.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -916,7 +916,7 @@
   {
     "id": "MistyMorning",
     "name": "MistyMorning",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1783562394/mistymorning_hian2i.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/mistymorning.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -928,7 +928,7 @@
   {
     "id": "TheKingRatte",
     "name": "TheKingRatte",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1784082061/thekingratte_yzj4no.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/thekingratte.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -940,7 +940,7 @@
   {
     "id": "Serafin",
     "name": "Serafin",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1785554696/serafin_boojcm.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/serafin.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -952,7 +952,7 @@
   {
     "id": "Tenzing",
     "name": "Tenzing",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1785556290/tenzing_ud7oql.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/tenzing.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -964,7 +964,7 @@
   {
     "id": "KaiDrachenFox",
     "name": "KaiDrachenFox",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1785557863/kainervousfluster_uve2o0.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/kainervousfluster.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -976,7 +976,7 @@
   {
     "id": "Cytharia",
     "name": "Cytharia",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1786776231/cytharia_nxbnmc.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/cytharia.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -988,7 +988,7 @@
   {
     "id": "Draeusz",
     "name": "Draeusz",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1786728228/draeusz_xlzr2o.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/draeusz.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1000,7 +1000,7 @@
   {
     "id": "Endy",
     "name": "Endy",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1787155860/endy_cf1g5c.jpg",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/endy.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1012,7 +1012,7 @@
   {
     "id": "Fortune",
     "name": "Fortune",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1788356549/fortune_moxno8.gif",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/fortune.gif",
     "bio": null,
     "types": [
       "Writer"
@@ -1024,7 +1024,7 @@
   {
     "id": "SynthiaUmbra",
     "name": "SynthiaUmbra",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1788361288/synthiaumbra_ud0ziw.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/synthiaumbra.webp",
     "bio": null,
     "types": [
       "Voice Actor"
@@ -1036,7 +1036,7 @@
   {
     "id": "Mytye",
     "name": "Mytye",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1788368689/mytye_ulwo2w.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/mytye.webp",
     "bio": null,
     "types": [
       "Voice Actor"
@@ -1048,7 +1048,7 @@
   {
     "id": "Reddeyfish",
     "name": "Reddeyfish",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1788361990/reddeyfish_liwsda.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/reddeyfish.webp",
     "bio": null,
     "types": [
       "Foley Artist"
@@ -1060,7 +1060,7 @@
   {
     "id": "ItsYaGalBerry",
     "name": "ItsYaGalBerry",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1788496991/itsyagalberry_ykwnvb.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/itsyagalberry.webp",
     "bio": null,
     "types": [
       "Writer"
@@ -1072,7 +1072,7 @@
   {
     "id": "Nonanni",
     "name": "Nonanni",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1791245094/nonanni_wsjnvw.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/nonanni.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1084,7 +1084,7 @@
   {
     "id": "Miura",
     "name": "Miura",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1791246055/miura_zm9ypw.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/miura.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1096,7 +1096,7 @@
   {
     "id": "NexxieTheJester",
     "name": "NexxieTheJester",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1792976525/nexxiethejester_jgarbk.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/nexxiethejester.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1108,7 +1108,7 @@
   {
     "id": "ndrnight",
     "name": "ndrnight",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1792977265/ndrnight_yb59hr.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/ndrnight.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1120,7 +1120,7 @@
   {
     "id": "ViolaBat",
     "name": "ViolaBat",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1792977662/violabat_cngvlz.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/violabat.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1132,7 +1132,7 @@
   {
     "id": "Veliren",
     "name": "Veliren",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1794106156/veliren_gyakyl.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/veliren.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1144,7 +1144,7 @@
   {
     "id": "Trissyfen",
     "name": "Trissyfen",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1794926866/trissyfen_oir9bn.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/trissyfen.webp",
     "bio": null,
     "types": [
       "Artist"
@@ -1156,7 +1156,7 @@
   {
     "id": "Ember",
     "name": "Ember",
-    "avatar": "https://res.cloudinary.com/dq40xaaux/image/upload/v1795098280/ember_nq8ezp.webp",
+    "avatar": "https://sinverse-media.b-cdn.net/contributors/ember.webp",
     "bio": null,
     "types": [
       "Writer"

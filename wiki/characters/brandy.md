@@ -70,7 +70,7 @@ Brandy's register is **domination as content** — humiliation, display, and the
 
 ## Associated Images
 
-![Brandy's Logo | Brandy's signature logo for her brand, worn on her choker — the symbol of a giantess piercing the tiny symbol of a toy](https://res.cloudinary.com/dq40xaaux/image/upload/v1779999362/brandysymbol_ogjghh.webp)
+![Brandy's Logo | Brandy's signature logo for her brand, worn on her choker — the symbol of a giantess piercing the tiny symbol of a toy](https://sinverse-media.b-cdn.net/characters/brandy/brandysymbol.webp)
 
 ## Related
 

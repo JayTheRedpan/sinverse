@@ -2,7 +2,7 @@
 id: scratch
 type: concept
 title: Scratch
-header: https://res.cloudinary.com/dq40xaaux/image/upload/v1786756345/scratch_01_jfymyu.webp
+header: https://sinverse-media.b-cdn.net/wiki/scratch_01.webp
 tags: [scratch, toys, wild-toys, the-resistance, life-of-a-toy, society]
 ---
 
@@ -49,8 +49,8 @@ It is also, in its own understated way, a form of solidarity the giantesses have
 
 ## Associated Images
 
-![Page 1 of the Resistance Scratch Code | A variety of unsorted Scratch marks and meanings](https://res.cloudinary.com/dq40xaaux/image/upload/v1786756345/scratch_01_jfymyu.webp)
-![Page 2 of the Resistance Scratch Code | A variety of unsorted Scratch marks and meanings](https://res.cloudinary.com/dq40xaaux/image/upload/v1786756346/scratch_02_pidpds.webp)
+![Page 1 of the Resistance Scratch Code | A variety of unsorted Scratch marks and meanings](https://sinverse-media.b-cdn.net/wiki/scratch_01.webp)
+![Page 2 of the Resistance Scratch Code | A variety of unsorted Scratch marks and meanings](https://sinverse-media.b-cdn.net/wiki/scratch_02.webp)
 
 ## Did You Know?
 

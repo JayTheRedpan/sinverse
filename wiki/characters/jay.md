@@ -71,7 +71,7 @@ Jay's preferences are, by the nature of his situation, largely beside the point 
 
 ## Associated Images
 
-![Jay's Crest | Jay's iconic chest crest — a natural marking in the shape of a pilot's wings](https://res.cloudinary.com/dq40xaaux/image/upload/v1779891405/jaycrest_m8l6l6.png)
+![Jay's Crest | Jay's iconic chest crest — a natural marking in the shape of a pilot's wings](https://sinverse-media.b-cdn.net/characters/jay/jaycrest.png)
 
 ## Related
 

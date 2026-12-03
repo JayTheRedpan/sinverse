@@ -2,7 +2,7 @@
 id: apotheosis-serum
 type: concept
 title: The Apotheosis Serum
-header: https://res.cloudinary.com/dq40xaaux/image/upload/v1780948064/apotheosus_serum_01_otgp2u.webp
+header: https://sinverse-media.b-cdn.net/wiki/apotheosus_serum_01.webp
 header_caption: A dose of the serum in its liquid form
 tags: [apotheosis-serum, sin, sincorp, science, transformation]
 ---
@@ -61,7 +61,7 @@ How the serum was actually delivered on TDay has never been fully reconstructed.
 
 ## Associated Images
 
-![The serum as dispersal gas | The telltale hot-pink mist that signals the serum's release](https://res.cloudinary.com/dq40xaaux/image/upload/v1780948066/apotheosus_serum_02_gamea3.webp)
+![The serum as dispersal gas | The telltale hot-pink mist that signals the serum's release](https://sinverse-media.b-cdn.net/wiki/apotheosus_serum_02.webp)
 
 ## Related
 
