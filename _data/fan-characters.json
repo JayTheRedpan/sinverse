@@ -716,5 +716,43 @@
         "note": "College friends from before TDay" 
       }
     ]
+  },
+  {
+    "id": 18,
+    "name": "Cyan",
+    "active": true,
+    "species": ["Husky", "Wolf"],
+    "pronouns": "She/Her",
+    "height": 268,
+    "height_correction": 1,
+    "headroom_pct": 4.5,
+    "weight": 8778,
+    "length": 120,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/cyan_height.webp",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/cyan_profile.webp",
+    "wiki": "cyan",
+    "faction": [
+      "The Pack",
+      "The Paws"
+    ],
+    "transformed_by": "Apotheosis Serum (TDay Variant)",
+    "canonical": false,
+    "anatomy": { 
+      "breasts": true, 
+      "bustSize": "d", 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "canine" 
+    },
+    "role": [
+      "Scientist"
+    ],
+    "class": ["Giantess"],
+    "relationships": [
+
+    ],
+    "contributor": "Cyan"
   }
 ]
