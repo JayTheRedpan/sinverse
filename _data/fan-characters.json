@@ -754,5 +754,45 @@
 
     ],
     "contributor": "Cyan"
+  },
+  {
+    "id": 19,
+    "name": "Komatsu",
+    "active": true,
+    "species": ["Dragon"],
+    "pronouns": "She/Her",
+    "height": 275,
+    "height_correction": 1,
+    "headroom_pct": 3,
+    "weight": 10982,
+    "length": 23,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/komatsu_height.webp",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_humanoid.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/komatsu_profile.webp",
+    "wiki": "komatsu",
+    "faction": [
+
+    ],
+    "transformed_by": "Apotheosis Serum (TDay Variant)",
+    "canonical": false,
+    "anatomy": { 
+      "breasts": true, 
+      "bustSize": "d", 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "humanoid" 
+    },
+    "role": [
+      "Construction Forewoman"
+    ],
+    "class": ["Giantess"],
+    "relationships": [
+      { 
+        "name": "Turbo", 
+        "type": "Former Employee", 
+        "note": "The were friends prior to TDay as well as being colleagues" 
+      }
+    ]
   }
 ]
