@@ -470,7 +470,7 @@
     "name": "Tam",
     "active": true,
     "species": ["Red Fox"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 134,
     "height_correction": 1,
     "headroom_pct": 2,
@@ -507,7 +507,7 @@
     "name": "Serafin",
     "active": true,
     "species": ["Dragon"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 206,
     "height_correction": 1,
     "headroom_pct": 6.5,
@@ -544,7 +544,7 @@
     "name": "Candy",
     "active": true,
     "species": ["Tiger"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 188,
     "height_correction": 1,
     "headroom_pct": 15.5,
@@ -585,7 +585,7 @@
     "name": "Berry",
     "active": true,
     "species": ["Wolf"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 96,
     "height_correction": 1,
     "headroom_pct": 4,
@@ -646,7 +646,7 @@
     "name": "Dierdra",
     "active": true,
     "species": ["Kangaroo"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 180,
     "height_correction": 1,
     "headroom_pct": 6,
@@ -683,7 +683,7 @@
     "name": "Tess",
     "active": true,
     "species": ["Fox"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 168,
     "height_correction": 1,
     "headroom_pct": 4.5,
@@ -723,7 +723,7 @@
     "name": "Cyan",
     "active": true,
     "species": ["Husky", "Wolf"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 268,
     "height_correction": 1,
     "headroom_pct": 4.5,
@@ -761,7 +761,7 @@
     "name": "Komatsu",
     "active": true,
     "species": ["Dragon"],
-    "pronouns": "She/Her",
+    "pronouns": "she/her",
     "height": 275,
     "height_correction": 1,
     "headroom_pct": 3,
@@ -794,6 +794,42 @@
         "type": "Former Employee", 
         "note": "The were friends prior to TDay as well as being colleagues" 
       }
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Koko",
+    "active": true,
+    "species": ["Fennec Fox"],
+    "pronouns": "he/him",
+    "height": 54,
+    "height_correction": 0.63,
+    "headroom_pct": 22,
+    "weight": 71,
+    "length": 9,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/koko_height.webp",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/koko_profile.webp",
+    "wiki": "koko",
+    "faction": [
+
+    ],
+    "transformed_by": null,
+    "canonical": false,
+    "anatomy": { 
+      "breasts": false, 
+      "bustSize": null, 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "canine" 
+    },
+    "role": [
+      "Brat"
+    ],
+    "class": ["Toy"],
+    "relationships": [
+
     ]
   }
 ]
