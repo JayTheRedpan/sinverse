@@ -1,0 +1,86 @@
+/* Draws cards. No rules in here. */
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const FACTION = { "SinCorp": ["sincorp", "#f0527a"], "The Pack": ["pack", "#a9b4ff"], "The Paws": ["paws", "#3fd0b4"], "The Resistance": ["resistance", "#ff9d4a"] };
+const RARE = { Common: "#a89a8c", Uncommon: "#8fae7c", Cherished: "#e88fae", Rare: "#7fa3cf", Epic: "#a678d8", Legendary: "#ffc890" };
+const RARITIES = ["Legendary", "Epic", "Rare", "Cherished", "Uncommon", "Common"];
+const pic = n => `url(img/${n}.webp)`, mask = n => `--m:${pic(n)}`;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const crest = c => c.factions.map(x => FACTION[x]).find(Boolean);
+const beast = c => /bunny|rabbit|hare/i.test(c.species) ? "bunny" : "bear";
+const badges = c => c.factions.filter(f => FACTION[f]).map(f => `<u title="${esc(f)}" style="${mask(FACTION[f][0])};--fc:${FACTION[f][1]}"></u>`).join("");
+/* art appears when it has loaded; until then there's a silhouette */
+function photo(box, url) {
+  if (!url) return;
+  const i = new Image();
+  i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async";
+  i.onload = () => box.classList.add("ok"); i.onerror = () => i.remove(); i.src = url;
+  box.append(i);
+}
+function rich(t) {
+  return t.replace(/\[(.+?)\]/g, '<u class="k">$1</u>')
+    .replace(/\{(.+?)\}/g, (_, s) => `<u class="i" role="img" aria-label="${s}" style="${mask(s)};--fc:var(--${s})"></u>`)
+    .replace(/<(Pack|Resistance|Paws)>/g, (_, f) => { const x = FACTION["The " + f]; return `<u class="i" role="img" aria-label="${f}" style="${mask(x[0])};--fc:${x[1]}"></u>`; });
+}
+const abilities = c => c.kws.map(k => Turf.ABILITIES[k][0]).join(", ");
+
+/* ---- the square picture on small cards */
+function art(c) {
+  const f = crest(c), a = el("div", "art");
+  a.style.cssText = `--rare:${RARE[c.rarity]};--sil:${pic(beast(c))};--scene:${pic("scene-" + (f ? f[0] : "none"))}`;
+  const p = el("div", "pic"); a.append(p);
+  if (!c.face && !c.full && f) { p.classList.add("sym"); p.innerHTML = `<div class="crest" style="${mask(f[0])};color:#f3e6d8"></div>`; }
+  else photo(p, c.face || c.full);
+  return a;
+}
+function setSides(box, sides, base, count) {
+  $$(".s", box).forEach((s, i) => {
+    const v = sides[i], up = !Turf.symbol(v) && !Turf.symbol(base[i]) && v > base[i], old = s.dataset.v;
+    s.className = `s s${i}` + (Turf.symbol(v) ? " " + v : "") + (up ? " up" : "");
+    s.dataset.v = v;
+    s.innerHTML = Turf.symbol(v) ? `<u role="img" aria-label="${v}" style="${mask(v)}"></u>` : v;
+    if (count && old !== undefined && old !== String(v))
+      s.animate([{ transform: "translate(-50%,-50%) scale(1)" }, { transform: "translate(-50%,-50%) scale(1.7)" }, { transform: "translate(-50%,-50%) scale(1)" }], 420);
+  });
+}
+/* ---- a small card, as in the duel. t = 0 yours, 1 Sini's, "" neither */
+function cardEl(c, t, sides = c.sides) {
+  const e = el("div", `card t${t}`), ability = abilities(c);
+  e.card = c;
+  e.innerHTML = `<div class="inner"><div class="face front">${"<span class=s></span>".repeat(4)}<div class="cap"><b>${esc(c.name)}</b><i>${ability}</i></div>
+    <div class="fac">${badges(c)}</div><div class="lock"></div></div><div class="face back"></div></div>`;
+  $(".front", e).prepend(art(c));
+  setSides(e, sides, c.base ?? c.sides);
+  const len = Math.max(c.name.length / 11, ability.length / 17);      // long names shrink to fit
+  if (len > 1) $(".cap", e).style.zoom = Math.max(.7, 1 / len);
+  return e;
+}
+/* ---- the whole card, the way it looks in Discord */
+function bigEl(c, sides = c.sides) {
+  const f = crest(c), e = el("div", "big"), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
+  e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic("scene-" + (f ? f[0] : "none"))}`;
+  e.innerHTML = `<div class="bands" style="background-image:${pic("bands-" + r)}"></div><div class="stand${sym ? " sym" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
+    <div class="shade"></div><div class="frame" style="background-image:${pic("frame-" + r)}"></div>${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
+    <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
+    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${c.rarity}</b></div></div>`;
+  if (c.plays) {
+    setSides($(".plate", e), sides, c.base ?? c.sides);
+    if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");
+  }
+  if (c.name.length > 8) $(".nm b", e).style.fontSize = 2.5 * 8 / c.name.length + "em";
+  if (!sym) photo($(".stand", e), c.full);
+  return e;
+}
+/* ---- a card over everything. more = what to show under it */
+let closeZoom = null;
+function zoom(c, sides, more = null) {
+  closeZoom?.();
+  const z = $("#zoom"), was = document.activeElement, opened = performance.now();
+  z.replaceChildren(bigEl(c, sides), ...(more ? [more] : []));
+  z.setAttribute("aria-label", c.name); z.hidden = false; z.focus({ preventScroll: true });
+  $(".big", z).animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 230, easing: "cubic-bezier(.2,1.2,.4,1)" });
+  // the tap that opens a card also "clicks" what appears under the finger: ignore that one
+  z.onclick = e => { if (performance.now() - opened > 350 && !e.target.closest("a,button")) closeZoom?.(); };
+  closeZoom = () => { z.hidden = true; closeZoom = null; was?.focus?.({ preventScroll: true }); };
+}
+addEventListener("keydown", e => { if (e.key === "Escape") closeZoom?.(); });

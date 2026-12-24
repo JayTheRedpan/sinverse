@@ -1,0 +1,16 @@
+/* The Games page. Colours and fonts come from _shared/styles-global.css */
+.games{max-width:1000px;margin:0 auto;padding:2.6rem 1.2rem 5rem}
+.games h1{font:italic 400 clamp(2.4rem,7vw,3.6rem)/1 var(--font-display)}
+.games-lead{color:var(--text-secondary);margin:.6rem 0 1.8rem}
+.game-list{display:grid;gap:1rem}
+.game{display:grid;grid-template-columns:240px 1fr;background:var(--bg-card);border:1px solid var(--border-mid);border-radius:var(--radius-lg);overflow:hidden;color:inherit;transition:border-color var(--transition),background var(--transition)}
+.game:hover{background:var(--bg-card-hover);border-color:var(--accent);color:inherit}
+.game-art{position:relative;min-height:230px;background:radial-gradient(circle at 50% 60%,#643429,#1f1210 75%);overflow:hidden}
+.game-art img{position:absolute;width:104px;left:calc(50% - 52px);top:44px;border-radius:7px;box-shadow:0 8px 18px rgba(0,0,0,.6);transform-origin:50% 120%;transition:transform .3s ease}
+.game-art img:nth-child(1){transform:rotate(-15deg)}.game-art img:nth-child(2){transform:rotate(15deg)}
+.game:hover img:nth-child(1){transform:rotate(-22deg)}.game:hover img:nth-child(2){transform:rotate(22deg)}.game:hover img:nth-child(3){transform:translateY(-8px)}
+.game-text{padding:1.7rem 1.8rem;align-self:center}
+.game h2{font:italic 400 2rem/1.1 var(--font-display)}
+.game p{color:var(--text-secondary);line-height:1.6;margin:.6rem 0 1rem}
+.game-go{color:var(--accent)}
+@media(max-width:640px){.game{grid-template-columns:1fr}.game-text{padding:1.3rem 1.2rem 1.5rem}}

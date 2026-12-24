@@ -40,7 +40,8 @@
   // directory below root (e.g. /wiki/, /library/), so go up to the root.
   // The landing page is index.html at the root.
   var dest = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
-  var root = '../index.html';
+  // Pages of a single game are one deeper (e.g. /games/turf-war/).
+  var root = /\/games\/[^\/]+\//.test(window.location.pathname) ? '../../index.html' : '../index.html';
 
   // Hide the page immediately to avoid a content flash, then redirect.
   try {

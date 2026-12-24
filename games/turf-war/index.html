@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // A private link from Sini carries your cards after the #. Take it out of the address
+    // first, so the age gate can't pass it on.
+    if (/^#own=/.test(location.hash)) {
+      try { sessionStorage.setItem('tw_link', location.hash); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  </script>
+  <script src="../../_shared/agegate.js?v=1782400000"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turf War — Sinverse</title>
+  <!-- Social preview (Open Graph / Discord / Twitter) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sinverse" />
+  <meta property="og:title" content="Turf War — Sinverse" />
+  <meta property="og:description" content="Every Turf War card in one place. Plan your builds and practice against Sini. 18+." />
+  <meta property="og:image" content="https://sinverse.net/images/logo.png" />
+  <meta property="og:image:width" content="598" />
+  <meta property="og:image:height" content="598" />
+  <meta property="og:url" content="https://sinverse.net/games/turf-war/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Turf War — Sinverse" />
+  <meta name="twitter:description" content="Every Turf War card in one place. Plan your builds and practice against Sini. 18+." />
+  <meta name="twitter:image" content="https://sinverse.net/images/logo.png" />
+  <meta name="theme-color" content="#c49a78" />
+  <link rel="icon" type="image/x-icon" href="../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Cormorant+SC:wght@300;400;600&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../_shared/styles-global.css?v=1780202227" />
+  <link rel="stylesheet" href="cards.css?v=1782600000" />
+  <link rel="stylesheet" href="styles.css?v=1782600000" />
+  <link rel="stylesheet" href="duel.css?v=1782600000" />
+</head>
+<body>
+<main class="tw">
+  <a href="../" class="tw-back">&larr; Games</a>
+  <h1>Turf War</h1>
+  <p class="tw-lead">Look through every card, plan your builds, and practice against Sini. Collect the cards and play against people on our Discord.</p>
+  <div class="tw-tabs" role="tablist">
+    <button role="tab" data-tab="play-tab" aria-selected="true">Play</button>
+    <button role="tab" data-tab="cards-tab" aria-selected="false">Database</button>
+    <button role="tab" data-tab="rules-tab" aria-selected="false">How to play</button>
+  </div>
+
+  <section id="cards-tab" class="two" hidden>
+    <div>
+      <div class="filters">
+        <input type="search" id="f-text" placeholder="Search name, species, ability…" aria-label="Search cards" />
+        <select id="f-rarity" aria-label="Rarity"></select>
+        <select id="f-group" aria-label="Faction"></select>
+        <select id="f-has" aria-label="Ability or symbol"></select>
+        <select id="f-sort" aria-label="Sort"><option value="rarity">Sort: rarity</option><option value="name">Sort: name</option><option value="helps">Sort: best for my build</option></select>
+        <label class="mine-only" id="mine-box" hidden><input type="checkbox" id="f-mine" /> Only mine</label>
+      </div>
+      <p class="count" aria-live="polite"></p>
+      <div class="grid"></div>
+    </div>
+    <aside class="desk" aria-label="Your build">
+      <div class="row" style="margin-top:0"><select id="pick" aria-label="Your builds"></select><button class="b thin" id="new">New</button></div>
+      <div class="row"><input id="title" maxlength="30" aria-label="Name of this build" /></div>
+      <div class="slots"></div>
+      <ul class="team-notes"></ul>
+      <p class="hint" id="miss"></p>
+      <div class="row"><button class="b main" id="play">Play this build</button><button class="b" id="fill">Fill the rest</button></div>
+      <div class="row"><button class="b" id="code">Copy for Discord</button><button class="b" id="link">Copy link</button></div>
+      <div class="row"><button class="b" id="paste">Paste a build</button><button class="b" id="clear">Clear</button><button class="b" id="drop">Delete</button></div>
+      <p class="hint">Drag cards in, or tap the +. One Epic or Legendary, and no doubles except faction cards. Want to see your own cards here? Use <b>/turfwar hand</b> on Discord and tap <b>Share or open on the website</b>.</p>
+    </aside>
+    <div class="tray"><div class="minis"></div><button class="b main">Build</button></div>
+  </section>
+
+  <section id="play-tab" class="play">
+    <h2>How well should Sini play?</h2>
+    <div class="level" role="group" aria-label="How well Sini plays"><button class="b" data-v="2.6">Sleepy</button><button class="b" data-v="1.1">Normal</button><button class="b" data-v="0.3">Sharp</button></div>
+    <h2>Your builds</h2>
+    <p class="hint" id="no-teams">Make a build of five cards in the Database tab and it shows up here.</p>
+    <div class="teams" id="my-teams"></div>
+    <h2>Starter hands</h2>
+    <div class="teams" id="starters"></div>
+    <p class="hint">This is practice, so you can play any card and there are no prizes. Win cards by playing against people on Discord.</p>
+  </section>
+
+  <section id="rules-tab" class="how" hidden>
+    <p>Take turns putting cards on a 3x3 board. If your side is higher than the enemy side it touches, you take that card. Ties do nothing. Most points when the board is full wins.</p>
+    <p>Each card is worth 1 point, and the gold tile is worth 2. Nobody can use the stomped tile. You bring five cards and play four. Whoever goes first also plays the last card. To make up for that, the other player goes twice in a row in the middle.</p>
+    <h2>Building a hand</h2>
+    <ul><li>Five cards</li><li>One Epic or Legendary, max</li><li>No doubles, except faction cards like Enforcer or Runner. You can bring two of each.</li></ul>
+    <h2>Symbols</h2>
+    <ul id="symbols"><li><u class="i" role="img" aria-label="claw" style="--m:url(img/claw.webp);--fc:var(--claw)"></u><b>Claw:</b> takes anything when you place it, except a shield. Counts as 0 when attacked.</li><li><u class="i" role="img" aria-label="shield" style="--m:url(img/shield.webp);--fc:var(--shield)"></u><b>Shield:</b> can't be taken from that side, but can't take anything either.</li><li><u class="i" role="img" aria-label="padlock" style="--m:url(img/lock.webp);--fc:var(--gold)"></u><b>Padlock:</b> can't be taken right now.</li><li><u class="n" aria-hidden="true">7</u><b>Gold number:</b> already boosted.</li></ul>
+    <h2>Abilities</h2>
+    <ul id="abilities"></ul>
+    <h2>Bonds</h2>
+    <p>Some characters go together, like Becka and Bella. Put both in your hand and they get the bonus on their card. If a number has a &#10033;, that's the side that turns into a <u class="i" role="img" aria-label="claw" style="--m:url(img/claw.webp);--fc:var(--claw)"></u> or <u class="i" role="img" aria-label="shield" style="--m:url(img/shield.webp);--fc:var(--shield)"></u>.</p>
+  </section>
+</main>
+<div id="carry" aria-hidden="true"></div>
+<div class="tw-toast" role="status"></div>
+<div id="duel" class="waiting" hidden>
+ <div class="top">
+  <button class="icon" id="quit" aria-label="Leave the duel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="score"><span class="who">You <b id="s0" style="color:#ff8aa2">0</b></span><div class="bar"><i></i><i></i></div><span class="who"><b id="s1" style="color:#8fc4ff">0</b> Sini</span></div>
+  <button class="icon" id="sound" aria-label="Sound off" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" style="display:none" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path id="mute" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <div class="pips" aria-hidden="true"></div>
+ </div>
+ <div class="foerow"><div class="foehand" aria-hidden="true"></div></div>
+ <div class="board"></div>
+ <div class="info" aria-live="polite"></div>
+ <div class="hand"></div>
+</div>
+<svg id="aim" aria-hidden="true"><defs><linearGradient id="shaft" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a2233"/><stop offset=".6" stop-color="#d98a5a"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient></defs><path/></svg>
+<div id="fx"></div><div id="banner" role="status"></div>
+<section class="sheet end" id="end" hidden><div><h2></h2><p></p><button class="go" id="again">Play again</button><button class="go alt" id="change">Leave</button></div></section>
+<div id="zoom" hidden role="dialog" aria-modal="true" tabindex="-1"></div>
+<script src="engine.js?v=1782600000"></script>
+<script src="codes.js?v=1782600000"></script>
+<script src="data.js?v=1782600000"></script>
+<script src="cards.js?v=1782600000"></script>
+<script src="duel.js?v=1782600000"></script>
+<script src="app.js?v=1782600000"></script>
+<script src="../../_shared/nav.js?v=1782400000"></script>
+<script>initNav('games');</script>
+</body>
+</html>

@@ -17,6 +17,7 @@
     { label: 'Audio',        href: '/audio/',         id: 'audio' },
     { label: 'Size Ref',     href: '/sizeref/',       id: 'sizeref' },
     { label: 'CYOA',         href: '/cyoa/',          id: 'cyoa' },
+    { label: 'Games',        href: '/games/',         id: 'games' },
     { label: 'Wiki',         href: '/wiki/',          id: 'wiki' },
     { label: 'Contributors', href: '/contributors/',  id: 'contributors' },
     { label: 'Community',    href: '/community/',     id: 'community' },

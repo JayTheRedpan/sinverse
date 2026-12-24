@@ -10,6 +10,7 @@ sinverse/
     registry.js           — resolves entity IDs to URLs
   _data/
     characters.json       — 43 characters, all with images
+    cards.json            — Turf War cards: rarity, sides, ability (Sini reads this too)
     tags.json             — canonical tag lists for gallery/library/cyoa
   images/
     logo.png
@@ -19,6 +20,12 @@ sinverse/
   robots.txt              — blocks all crawlers
   SCHEMAS.md              — data schema reference for all JSON files
   CONTENT_CHECKLIST.md    — step-by-step guide for adding each content type
+
+  games/
+    index.html            — list of games
+    turf-war/             — card database, build planner and duels against Sini
+                            (cards come from _data/cards.json, names and art from the
+                            character files)
 
   wiki/
     index.html            — wiki SPA (characters, lore, timeline)

@@ -3,6 +3,31 @@ Reference for all JSON data files. Fields marked `*` are required; all others de
 
 ---
 
+## `_data/cards.json`
+
+Every Turf War card. The website and Sini both read this file. After changing it, push,
+wait five minutes, then run `/sin reindex` in Discord.
+
+```json
+{
+  "id": "canon:jay",                // * "canon:" or "fan:" + the wiki slug, or "custom:..."
+  "name": "Jay",                    // * display name
+  "rarity": "Legendary",            // * Common | Uncommon | Cherished | Rare | Epic | Legendary
+  "enabled": true,                  // false = not in drops
+  "game": {
+    "top": 3, "right": 1, "bottom": 0, "left": 2,   // * 0 to 9, "claw" or "shield"
+    "keyword": "everybody",         // ability, null if none
+    "bond": { "with": "canon:sin", "gains": "claw", "side": "top" }   // optional. Example only.
+                                    // "gains" can also be an ability, then leave out "side"
+  }
+}
+```
+
+Species, height, faction and art come from the character files, so don't copy them here.
+Cards that aren't characters (like Enforcer) carry those fields themselves.
+
+---
+
 ## `_data/characters.json`
 
 ```json

@@ -1,0 +1,51 @@
+/* Puts the cards together: numbers, rarities and bonds from _data/cards.json (the file Sini
+   reads too), and names, species, heights, factions and art from the character files. */
+const CardData = (() => {
+  const SITE = ["species", "height", "faction", "class", "role", "image", "profile_image"];
+  const grab = async (url, need) => {
+    const r = await fetch(url, { cache: "no-cache" });
+    if (!r.ok) { if (need) throw Error(`${url} (${r.status})`); return []; }
+    return r.json();
+  };
+  const tall = h => h ? `${Math.floor(Math.round(h) / 12)}′${Math.round(h) % 12}″` : "";
+
+  function text(game, names) {
+    const out = game.keyword && Turf.ABILITIES[game.keyword] ? [[...Turf.ABILITIES[game.keyword]]] : [], b = game.bond;
+    if (b) {
+      const a = Turf.ABILITIES[b.gains];
+      out.push([`Bond (${names[b.with]})`, a ? `Gains ${a[0]}: ${a[1][0].toLowerCase()}${a[1].slice(1)}` : `* becomes {${b.gains}}`]);
+    }
+    return out;
+  }
+  function make(entry, names) {
+    const list = x => Array.isArray(x) ? x : x ? [x] : [];
+    const game = { ...entry.game }, kind = list(entry.class), factions = list(entry.faction);
+    if (game.bond && !names[game.bond.with]) delete game.bond;
+    const plays = Turf.SIDES.every(s => Turf.symbol(game[s]) || Number.isInteger(game[s]));
+    const species = list(entry.species).join(" / "), role = String(list(entry.role)[0] || "").replace(/^['"]|['"]$/g, "");
+    return {
+      key: entry.id, name: entry.name, rarity: entry.rarity, plays,
+      sides: Turf.SIDES.map(s => game[s] ?? 0), kws: game.keyword && Turf.ABILITIES[game.keyword] ? [game.keyword] : [],
+      bond: game.bond ? { ...game.bond, name: names[game.bond.with] } : null,
+      toy: kind.includes("Toy"), big: kind.includes("Giantess") || kind.includes("Sylph"),
+      pack: factions.includes("The Pack"), resistance: factions.includes("The Resistance"), factions, kind,
+      species, role, cls: kind[0] || "", tall: tall(entry.height), text: plays ? text(game, names) : [],
+      face: entry.profile_image || "", full: /:\/\//.test(entry.image || "") ? entry.image : "",
+      wiki: /^(canon|fan):/.test(entry.id) ? entry.id.split(":")[1] : null
+    };
+  }
+  async function load(base = "../../_data/") {
+    const [deck, canon, fan] = await Promise.all([grab(base + "cards.json", true), grab(base + "characters.json", true), grab(base + "fan-characters.json")]);
+    const site = {};
+    for (const [kind, group] of [["canon", canon], ["fan", fan]])
+      for (const c of group) if (c.wiki) site[`${kind}:${c.wiki}`] = c;
+    const good = deck.filter(c => c && c.id && c.name && c.enabled !== false), names = {};
+    for (const c of good) names[c.id] = c.name;
+    return good.map(c => {
+      const facts = {};
+      for (const f of SITE) if (site[c.id]?.[f] != null) facts[f] = site[c.id][f];
+      return make({ ...facts, ...c }, names);
+    });
+  }
+  return { load };
+})();
