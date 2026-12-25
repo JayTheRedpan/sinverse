@@ -17,7 +17,11 @@ function photo(box, url) {
   if (!url) return;
   const i = new Image();
   i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async";
-  i.onload = () => box.classList.add("ok"); i.onerror = () => i.remove(); i.src = url;
+  i.onload = () => {
+    // wide art on a giant card is short: it stands on the panel, not in mid-air
+    box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * i.naturalHeight / i.naturalWidth).toFixed(3));
+    box.classList.add("ok");
+  }; i.onerror = () => i.remove(); i.src = url;
   box.append(i);
 }
 function rich(t) {

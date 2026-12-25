@@ -63,21 +63,31 @@ const CardPicture = (() => {
         }
         else if (k.contains("stand")) {
           const sym = k.contains("sym"), i = sym ? await load(path(css(e).webkitMaskImage || css(e).maskImage)) : c.full ? await art(c.full) : await load(path(css(e).backgroundImage));
-          const z = Math.min(w / i.width, h / i.height), iw = i.width * z, ih = i.height * z, top = sym ? (h - ih) / 2 : giant || k.contains("high") ? 0 : h - ih;
-          const pic = sym ? tinted(i, iw, ih, "#f3e6d8") : i, put = () => x.drawImage(pic, l + (w - iw) / 2, t + top, iw, ih);
-          x.save();
-          if (giant && !sym) { x.beginPath(); x.rect(l, t, w, h * .37); x.rect(0, t + h * .37, W, H - t - h * .37); x.clip(); }
+          const z = Math.min(w / i.width, h / i.height), iw = i.width * z, ih = i.height * z, top = sym ? (h - ih) / 2 : giant ? W * parseFloat(css(e).getPropertyValue("--low") || 0) : k.contains("high") ? 0 : h - ih;
+          const pic = sym ? tinted(i, iw, ih, "#f3e6d8") : i, free = giant && !sym && sheet(w, H + pad.y), y = free ? free.getContext("2d") : x, put = () => y.drawImage(pic, l + (w - iw) / 2, t + top, iw, ih);
+          y.save(); if (free) y.translate(-l, pad.y);
           if (!sym) for (const [colour, blur, sx] of gold ? [["rgba(255,196,80,.9)", 26, 0], ["#ffe7a8", 7, 0]] : finish === "foil" || finish === "holo" ? [["rgba(255,110,170,.7)", 22, -12], ["rgba(100,200,255,.7)", 22, 12], ["rgba(255,255,255,.75)", 6, 0]] : giant ? [["rgba(10,6,5,.9)", 30, 0], [RARE[c.rarity], 9, 0]] : [["rgba(10,6,5,.8)", 20, 0]]) {
-            x.shadowColor = colour; x.shadowBlur = blur; x.shadowOffsetX = sx; put();
+            y.shadowColor = colour; y.shadowBlur = blur; y.shadowOffsetX = sx; put();
           }
-          x.shadowColor = "transparent"; put(); x.restore();
+          y.shadowColor = "transparent"; put();
+          if (free) {                    // free above the waist, tucked in below: the mask of .f-giant .stand
+            const m = sheet(free.width, free.height), q = m.getContext("2d"), g = q.createLinearGradient(0, t + pad.y, 0, t + pad.y + h);
+            g.addColorStop(.3, "#000"); g.addColorStop(.37, "transparent"); q.fillStyle = g; q.fillRect(0, 0, m.width, m.height);
+            q.fillStyle = "#000"; q.fillRect(-l + 6, 0, W - 12, t + pad.y + h * .78);
+            y.setTransform(1, 0, 0, 1, 0, 0); y.shadowColor = "transparent"; y.globalCompositeOperation = "destination-in"; y.drawImage(m, 0, 0);
+          }
+          y.restore(); if (free) x.drawImage(free, l, -pad.y);
         }
         else if (k.contains("shade")) {
           const g = x.createLinearGradient(0, t, 0, t + h); g.addColorStop(.44, "rgba(14,10,9,0)"); g.addColorStop(.63, "rgba(14,10,9,.97)");
           x.fillStyle = g; round(x, l, t, w, h, W * .05); x.fill();
         }
         else if (k.contains("frame") && k.contains("under")) { const i = await bg(e); layer(q => q.drawImage(i, 0, 0, W, H)); }
-        else if (k.contains("frame") && k.contains("low")) { x.save(); x.beginPath(); x.rect(0, H * .57, W, H); x.clip(); x.drawImage(await bg(e), 0, 0, W, H); x.restore(); }
+        else if (k.contains("frame") && k.contains("low")) {
+          const s = sheet(W, H), q = s.getContext("2d"), g = q.createLinearGradient(0, 0, 0, H);       // the same mask as in cards.css
+          g.addColorStop(.42, "transparent"); g.addColorStop(.475, "#000");
+          q.drawImage(await bg(e), 0, 0, W, H); q.globalCompositeOperation = "destination-in"; q.fillStyle = g; q.fillRect(0, 0, W, H); x.drawImage(s, 0, 0);
+        }
         else if (k.contains("frame") || k.contains("trim") || k.contains("smash") || k.contains("city")) x.drawImage(await bg(e), l, t, w, h);
         else if (k.contains("glint")) {
           const a = parseFloat(e.style.left) / 100 * W, b = parseFloat(e.style.top) / 100 * H, r = W * parseFloat(e.style.getPropertyValue("--s")) * .75;
