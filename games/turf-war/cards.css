@@ -67,3 +67,23 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 #zoom{position:fixed;inset:0;z-index:240;overflow:auto;padding:16px;background:rgba(10,6,5,.8);display:grid;place-content:center;justify-items:center;gap:14px;color:var(--light);font-family:var(--caps);font-size:19px}
 #zoom[hidden]{display:none}#zoom .big{--b:min(82vw,56vh,380px)}
 .big .plate .star::after{content:"✱";position:absolute;left:74%;top:-6%;font-size:.62em;color:#ffcf8a}
+
+/* the special versions: colours over the scene, behind the character */
+.big{isolation:isolate}.big .shine,.big .shine::before{inset:0;border-radius:inherit;pointer-events:none}.big .shine::before{content:"";position:absolute}
+.f-foil .shine{background:repeating-linear-gradient(115deg,transparent 0 9%,rgba(255,90,140,.5) 15%,rgba(255,215,90,.5) 20%,rgba(90,255,170,.48) 25%,rgba(90,170,255,.55) 30%,rgba(210,110,255,.5) 35%,transparent 42% 50%) 0 0/220% 100%;mix-blend-mode:screen;animation:shine 9s ease-in-out infinite alternate}
+.f-holo .shine{background:url(img/holo.webp) center/100% 100%;mix-blend-mode:screen}
+.f-foil .stand,.f-holo .stand{filter:drop-shadow(0 0 2px rgba(255,255,255,.75)) drop-shadow(-5px 0 8px rgba(255,110,170,.6)) drop-shadow(5px 0 8px rgba(100,200,255,.6))}
+.f-gilded{box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 46px rgba(255,190,70,.3)}.f-gilded .bands{filter:sepia(1) saturate(2.6) hue-rotate(-16deg);opacity:.5}
+.f-gilded .stand{filter:drop-shadow(0 0 2px #ffe7a8) drop-shadow(0 0 9px rgba(255,196,80,.85))}.f-gilded .trim{inset:0;background:center/100% 100% no-repeat}
+.f-gilded .plate{box-shadow:0 0 0 2px #f0b850}.f-gilded .ru{border-color:#f0b850}.f-gilded .nm{border-color:#f0b850}.f-gilded .ft b{color:#f0b850}
+.f-gilded .nm b,.f-gilded .nm span{background:linear-gradient(#fffade 12%,#ffd66e 46%,#cd8a28 58%,#ffe28a 64%,#f0b046 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 1px #000);padding:.06em .08em .12em 0}
+.f-gilded .sweep{inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,246,210,.55) 50%,transparent 58%) 130% 0/300% 100% no-repeat;mix-blend-mode:overlay;animation:sweep 5s ease-in-out infinite}
+.glint{width:calc(var(--b)*var(--s)*1.5);height:calc(var(--b)*var(--s)*1.5);transform:translate(-50%,-50%);background:#fffdf0;clip-path:polygon(50% 0,55% 45%,100% 50%,55% 55%,50% 100%,45% 55%,0 50%,45% 45%);animation:glint 4s ease-in-out var(--d) infinite;pointer-events:none}
+@keyframes sweep{0%,25%{background-position:130% 0}75%,100%{background-position:-30% 0}}
+@keyframes glint{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(.25) rotate(25deg);opacity:.5}}
+@keyframes shine{from{background-position:0 0}to{background-position:100% 100%}}
+/* giant: too large for the card */
+.big.f-giant{overflow:visible;margin-top:calc(var(--b)*.12)}.f-giant .stand{left:-7%;right:-7%;top:-10%;height:80%;z-index:1}.f-giant .stand.sym{inset:-3% 33% 45% 13%}
+.f-giant .shade{z-index:2;inset:0 3.2% 3%;border-radius:inherit;background:linear-gradient(transparent 46%,rgba(14,10,9,.97) 62%)}.f-giant .plate,.f-giant .txt{z-index:3}
+@media(prefers-reduced-motion:reduce){.shine,.sweep,.glint{animation:none!important}.shine{background-position:50% 50%}}
+.scene2{position:absolute;inset:0;background:center/cover;border-radius:inherit;clip-path:polygon(100% 4.8%,100% 100%,0 100%,0 76.2%)}.art .scene2{clip-path:polygon(100% 1%,100% 100%,0 100%,0 73%)}

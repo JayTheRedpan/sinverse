@@ -36,6 +36,11 @@ const Codes = (() => {
     }
     return { own, builds };
   }
-  return { build, readBuild, readLink, three };
+  /* the same, pasted: only the code, or the whole link */
+  function readMine(text, keys) {
+    const code = text.match(/own=[^\s`<>)]*/);
+    return code && readLink(code[0], keys);
+  }
+  return { build, readBuild, readLink, readMine, three };
 })();
 if (typeof module !== "undefined") module.exports = Codes;

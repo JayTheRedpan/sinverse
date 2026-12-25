@@ -38,9 +38,26 @@ const Turf = (() => {
     "everybody": [
         "Everybody’s Toy",
         "Your next two [Giantesses] or [Sylphs] get +3 on every side."
+    ],
+    // the Epics: weak alone, strong with the right cards around them
+    "blueprint": [
+        "Blueprint",
+        "Your other [Sylphs] get +3 on every side."
+    ],
+    "failed": [
+        "Failed Experiment",
+        "Your other Common cards get +1 on every side."
+    ],
+    "growing": [
+        "Growing Girl",
+        "+1 on every side every turn, in your hand and on the board."
+    ],
+    "worshippers": [
+        "Worshippers",
+        "Your [Toys] get +3 on every side, and can’t be captured next to her."
     ]
   };
-  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, free_use: 14, everybody: 22, extraction: 14, property: 3, huntress: 1};
+  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, free_use: 14, everybody: 22, extraction: 14, property: 3, huntress: 1, worshippers: 1, growing: 12};
   const BOOSTS = { free_use: ["big", 1], everybody: ["big", 2], extraction: ["resistance", 1] };
   const symbol = v => v === "claw" || v === "shield";
   const add = (sides, n) => sides.map(v => symbol(v) ? v : Math.min(10, v + n));
@@ -61,7 +78,11 @@ const Turf = (() => {
     const pack = out.map(c => c.pack || c.kws.includes("pack_hunt"));
     const packs = pack.filter(Boolean).length;
     out.forEach((c, i) => {
+      const others = k => out.some((o, j) => j !== i && o.kws.includes(k));
       let n = 0;
+      if (c.sylph && others("blueprint")) n += BOOST;
+      if (c.toy && others("worshippers")) n += BOOST;
+      if (c.rarity === "Common" && others("failed")) n += 1;
       if (c.kws.includes("iron_grip") && shields) n += 1;
       if (c.kws.includes("pack_hunt")) n += Math.min(2, packs - pack[i]);
       c.base = c.sides;
@@ -142,8 +163,10 @@ const Turf = (() => {
     }
     safe(i, cells = this.cells) {
       const c = cells[i];
-      return c.locked || (c.c.kws.includes("unity") && this.around(cells, i).some(
-        ([, j]) => cells[j].team === c.team && cells[j].c.resistance));
+      if (c.locked) return true;
+      const friends = this.around(cells, i).map(([, j]) => cells[j]).filter(f => f.team === c.team).map(f => f.c);
+      return (c.c.kws.includes("unity") && friends.some(f => f.resistance)) ||
+        (c.c.toy && friends.some(f => f.kws.includes("worshippers")));
     }
     boosted(card, team) {
       return ["resistance", "big"].find(k => card[k] && this.boosts[team][k]) ?? null;
@@ -151,6 +174,7 @@ const Turf = (() => {
     ready(card, team) {
       let n = this.boosted(card, team) ? BOOST : 0;
       if (card.kws.includes("huntress")) n += this.cells.filter(c => c && c.c.toy).length;
+      if (card.kws.includes("growing")) n += this.cells.filter(Boolean).length;      // one card is placed every turn
       return add(card.sides, n);
     }
     /* What placing a card here would do, on a copy of the board */
@@ -163,6 +187,7 @@ const Turf = (() => {
           (a === "claw" || a > (b === "claw" ? 0 : b));
         met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took" });
       }
+      cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
       cells[i] = { c: card, team, sides, locked: false };
       const took = met.filter(m => m.how === "took").map(m => m.tile);
       for (const j of took) cells[j] = { ...cells[j], team, locked: card.kws.includes("property") };

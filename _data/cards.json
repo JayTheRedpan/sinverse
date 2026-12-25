@@ -11,7 +11,7 @@
     "name": "Sin",
     "rarity": "Legendary",
     "enabled": true,
-    "game": {"top": 0, "right": "shield", "bottom": 5, "left": 8, "keyword": "property"}
+    "game": {"top": "claw", "right": "shield", "bottom": 7, "left": "claw", "keyword": "property"}
   },
   {
     "id": "canon:kel",
@@ -154,10 +154,10 @@
     "enabled": true,
     "game": {
       "top": 1,
-      "right": 5,
-      "bottom": 6,
-      "left": 7,
-      "keyword": null,
+      "right": 4,
+      "bottom": 5,
+      "left": 6,
+      "keyword": "growing",
       "bond": {
         "with": "canon:brandy",
         "gains": "claw",
@@ -219,7 +219,7 @@
     "name": "Joy",
     "rarity": "Epic",
     "enabled": true,
-    "game": {"top": 0, "right": 4, "bottom": 10, "left": 6, "keyword": "iron_grip"}
+    "game": {"top": 0, "right": 4, "bottom": 10, "left": 6, "keyword": "failed"}
   },
   {
     "id": "canon:veronica",
@@ -231,9 +231,9 @@
   {
     "id": "canon:zuzu",
     "name": "Zuzu",
-    "rarity": "Uncommon",
+    "rarity": "Epic",
     "enabled": true,
-    "game": {"top": 4, "right": 5, "bottom": "claw", "left": 0, "keyword": null}
+    "game": {"top": "claw", "right": "claw", "bottom": "claw", "left": "claw", "keyword": null}
   },
   {
     "id": "canon:meg",
@@ -362,7 +362,7 @@
   {
     "id": "canon:ira",
     "name": "Ira",
-    "rarity": "Epic",
+    "rarity": "Rare",
     "enabled": true,
     "game": {"top": 0, "right": 7, "bottom": "claw", "left": 5, "keyword": null}
   },
@@ -371,7 +371,7 @@
     "name": "Prima",
     "rarity": "Epic",
     "enabled": true,
-    "game": {"top": 1, "right": 8, "bottom": 6, "left": "shield", "keyword": null}
+    "game": {"top": 1, "right": 8, "bottom": 6, "left": "shield", "keyword": "worshippers"}
   },
   {
     "id": "canon:riley",
@@ -396,7 +396,7 @@
     "name": "Ardian",
     "rarity": "Epic",
     "enabled": true,
-    "game": {"top": 6, "right": 5, "bottom": 5, "left": 7, "keyword": "iron_grip"}
+    "game": {"top": 6, "right": 5, "bottom": 5, "left": 7, "keyword": "blueprint"}
   },
   {
     "id": "fan:bailly",

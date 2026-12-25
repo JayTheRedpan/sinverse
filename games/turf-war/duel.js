@@ -161,6 +161,7 @@ async function play(index, tile) {
     }
     if (id !== game) return;
   }
+  tiles().forEach((t, i) => { const c = match.cells[i], e = $(".card", t); if (c && e && c.c.kws.includes("growing")) setSides(e, c.sides, c.c.base, true); });
   locks(); status();
   if (match.cells.some((c, i) => c && match.safe(i) && !before[i])) sound("boost");
   // a toy powers up what's left in your hand
@@ -217,16 +218,15 @@ function drop() {
   $("#duel").classList.remove("picking"); preview(null);
 }
 let shown = null;
-/* show what a move would do before you let go */
+/* show where the card goes before you let go. What it takes is yours to work out */
 function preview(tile, el = picked) {
   if (tile === shown) return;
   shown = tile;
-  tiles().forEach(t => { t.classList.remove("hot", "doomed", "holds"); $(".ghost", t)?.remove(); });
+  tiles().forEach(t => { t.classList.remove("hot"); $(".ghost", t)?.remove(); });
   if (tile === null || !el) return;
   tiles()[tile].classList.add("hot");
   const g = cardEl(el.card, ME, match.ready(el.card, ME));
   g.classList.add("ghost"); tiles()[tile].append(g);
-  for (const m of match.put(tile, el.card, ME).met) tiles()[m.tile].classList.add(m.how === "took" ? "doomed" : "holds");
 }
 const openAt = (x, y) => { const i = tiles().findIndex(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); return i >= 0 && match.empty().includes(i) ? i : null; };
 /* a tapering arrow that bends up out of the card */
@@ -287,7 +287,6 @@ async function start(cards, all, sloppiness, onLeave) {
     const t = document.createElement("button");
     t.className = "tile" + (i === match.blocked ? " crater" : " open") + (i === match.gold ? " gold" : "");
     t.setAttribute("aria-label", i === match.blocked ? "Stomped, can't be used" : `Space ${i + 1}${i === match.gold ? ", worth 2" : ""}`);
-    t.innerHTML = '<div class="mark"></div>';
     t.addEventListener("pointerenter", () => { const c = $(".card", t); if (c && !picked) info(about(c.card)); });
     t.addEventListener("pointerleave", () => { if (!picked && !busy) info(); });
     t.addEventListener("click", () => {

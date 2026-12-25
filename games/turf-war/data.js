@@ -27,7 +27,7 @@ const CardData = (() => {
       key: entry.id, name: entry.name, rarity: entry.rarity, plays,
       sides: Turf.SIDES.map(s => game[s] ?? 0), kws: game.keyword && Turf.ABILITIES[game.keyword] ? [game.keyword] : [],
       bond: game.bond ? { ...game.bond, name: names[game.bond.with] } : null,
-      toy: kind.includes("Toy"), big: kind.includes("Giantess") || kind.includes("Sylph"),
+      toy: kind.includes("Toy"), sylph: kind.includes("Sylph"), big: kind.includes("Giantess") || kind.includes("Sylph"),
       pack: factions.includes("The Pack"), resistance: factions.includes("The Resistance"), factions, kind,
       species, role, cls: kind[0] || "", tall: tall(entry.height), text: plays ? text(game, names) : [],
       face: entry.profile_image || "", full: /:\/\//.test(entry.image || "") ? entry.image : "",

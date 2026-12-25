@@ -25,24 +25,26 @@
   const legal = list => list.reduce((h, k) => by.has(k) && by.get(k).plays && Turf.fits(by.get(k), h) ? [...h, by.get(k)] : h, []).map(c => c.key);
 
   /* ---------------------------------------------------- links from Sini and friends */
+  function load(mine) {
+    own = mine.own; store.set("own", own);
+    const matched = new Set();
+    for (const b of mine.builds) {        // the same name is the same build, newer, unless it was changed here
+      let to = builds.find(x => x.name === b.name && !matched.has(x) && (x.sini || !x.hand.length || x.hand.join() === legal(b.hand).join()));
+      if (!to) builds.push(to = { name: b.name });
+      to.hand = legal(b.hand); to.sini = true; matched.add(to);
+    }
+    builds = builds.filter((b, i) => b.hand.length || i === 0 || b.name !== "My build");
+    if (!builds[0].hand.length && builds.length > 1) builds.shift();
+    use = 0;
+    const n = Object.keys(own).length;
+    toast(`Loaded from Sini: ${n} card${n === 1 ? "" : "s"}` + (mine.builds.length ? ` and ${mine.builds.length} build${mine.builds.length === 1 ? "" : "s"}` : ""), 4500);
+    $("#f-mine").checked = n > 0; save();
+  }
   function arrive() {
     let link = location.hash;
     try { link = sessionStorage.getItem("tw_link") || link; sessionStorage.removeItem("tw_link"); } catch { /* fine */ }
     const mine = Codes.readLink(link, keys), shared = new URLSearchParams(location.search).get("build");
-    if (mine) {
-      own = mine.own; store.set("own", own);
-      const matched = new Set();
-      for (const b of mine.builds) {        // the same name is the same build, newer, unless it was changed here
-        let to = builds.find(x => x.name === b.name && !matched.has(x) && (x.sini || !x.hand.length || x.hand.join() === legal(b.hand).join()));
-        if (!to) builds.push(to = { name: b.name });
-        to.hand = legal(b.hand); to.sini = true; matched.add(to);
-      }
-      builds = builds.filter((b, i) => b.hand.length || i === 0 || b.name !== "My build");
-      if (!builds[0].hand.length && builds.length > 1) builds.shift();
-      use = 0;
-      const n = Object.keys(own).length;
-      toast(`Loaded from Sini: ${n} card${n === 1 ? "" : "s"}` + (mine.builds.length ? ` and ${mine.builds.length} build${mine.builds.length === 1 ? "" : "s"}` : ""), 4500);
-    }
+    if (mine) load(mine);
     if (shared) {
       const { hand: h, lost } = Codes.readBuild(shared, keys), good = legal(h);
       if (good.length) {
@@ -115,6 +117,7 @@
       if (n > 1) e.append(el("span", "own", `×${n}`));
     }
   }
+  look.finish = "";                       // stays the same from card to card
   function look(c, sides) {
     const acts = el("div", "acts"), inIt = builds[use].hand.lastIndexOf(c.key), no = why(c);
     const b = (t, f, off) => { const x = el("button", "b", t); x.onclick = f; x.disabled = !!off; acts.append(x); return x; };
@@ -123,7 +126,19 @@
     if (c.bond && by.has(c.bond.with)) b(`See ${esc(c.bond.name)}`, () => look(by.get(c.bond.with)));
     if (c.wiki) { const a = el("a", "b", "Wiki page"); a.href = `../../wiki/#${c.wiki}`; acts.append(a); }
     b("Close", () => closeZoom());
-    zoom(c, sides, acts);
+    const looks = el("div", "looks");
+    looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Version of the card");
+    for (const [k, t] of Object.entries(FINISH)) {
+      const x = el("button", "", t);
+      x.setAttribute("aria-pressed", k === look.finish);
+      x.onclick = () => {
+        look.finish = k; $("#zoom .big").replaceWith(bigEl(c, sides, k));
+        $$("button", looks).forEach(y => y.setAttribute("aria-pressed", y === x));
+      };
+      looks.append(x);
+    }
+    const under = el("div", "under"); under.append(looks, acts);
+    zoom(c, sides, under, look.finish);
   }
 
   /* ------------------------------------------------------------------- the build */
@@ -211,7 +226,12 @@
         lines.push([n > 0, n > 0 ? `${esc(c.name)} gets +${n} on every side` : c.kws.includes("iron_grip") ? `${esc(c.name)} wants a {shield} in the build` : `${esc(c.name)} wants other <Pack> cards`]);
       }
     });
-    const toys = h.filter(c => c.toy).length;
+    const toys = h.filter(c => c.toy).length, epic = k => h.find(c => c.kws.includes(k));
+    let e;
+    if (e = epic("blueprint")) { const n = h.filter(c => c.sylph && c !== e).length; lines.push([n > 0, n ? `${n === 1 ? "A [Sylph] gets" : `${n} [Sylphs] get`} +3 from ${esc(e.name)}` : `${esc(e.name)} wants other [Sylphs]`]); }
+    if (e = epic("worshippers")) lines.push([toys > 0, toys ? `${toys === 1 ? "A [Toy] gets" : `${toys} [Toys] get`} +3 from ${esc(e.name)}` : `${esc(e.name)} wants [Toys]`]);
+    if (e = epic("failed")) { const n = h.filter(c => c.rarity === "Common").length; lines.push([n > 0, n ? `${n === 1 ? "A Common card gets" : `${n} Common cards get`} +1 from ${esc(e.name)}` : `${esc(e.name)} wants Common cards`]); }
+    if (e = epic("growing")) lines.push([true, `${esc(e.name)} grows +1 every turn`]);
     if (toys && h.some(c => c.kws.includes("huntress"))) lines.push([true, `${toys === 1 ? "A [Toy]" : `${toys} [Toys]`} for your Huntress cards`]);
     lines.sort((x, y) => y[0] - x[0]);
     $(".team-notes").innerHTML = [...new Set(lines.map(([on, t]) => `<li class="${on ? "on" : ""}">${rich(t)}</li>`))].join("");
@@ -236,9 +256,19 @@
   $("#fill").onclick = () => { const pool = cards.filter(c => c.plays && (!own || own[c.key] || c.key.startsWith("custom:"))); builds[use].hand = Turf.fill(hand(), pool).map(c => c.key); edited(); };
   $("#code").onclick = () => copy(Codes.build(builds[use].hand, keys), "Code copied. In Discord: /turfwar hand, then paste it as the code");
   $("#link").onclick = () => copy(`${location.origin}${location.pathname}?build=${Codes.build(builds[use].hand, keys)}`, "Link copied");
+  function bringMine(t) {
+    const mine = Codes.readMine(t, keys);
+    if (!mine || !Object.keys(mine.own).length) return toast("That isn't a card code from Sini. It starts with own=", 4500);
+    load(mine); refresh();
+  }
+  $("#mine-load").onclick = () => {
+    const t = prompt("Paste your card code from Sini.\n\nTo get it: /turfwar hand on Discord, then My cards on the website.");
+    if (t) bringMine(t);
+  };
   $("#paste").onclick = () => {
     const t = prompt("Paste a build code or link:");
     if (!t) return;
+    if (Codes.readMine(t, keys)) return bringMine(t);
     const { hand: h, lost } = Codes.readBuild(t, keys), good = legal(h);
     if (!good.length) return toast("That doesn't look like a build code");
     builds.push({ name: "Shared build", hand: good }); use = builds.length - 1; changed();
@@ -249,6 +279,7 @@
 
   /* ------------------------------------------------------------------------ play */
   const STARTERS = [
+    ["Sylphs", "Ardian makes the other Sylphs much stronger.", "ardian.eve.r-labs-caretaker.r-labs-caretaker.leona"],
     ["The Pack", "Simple and strong. They all get stronger just by being together.", "adhara.cyan.runner.runner.bruiser"],
     ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.leona.marian.enforcer.enforcer"],
     ["The Resistance", "Keep them side by side and they can't be captured. Play Smuggler first.", "libby.adhara.anchor.anchor.smuggler"],
@@ -284,7 +315,7 @@
   }
   tabs.forEach(t => t.onclick = () => { tab(t.dataset.tab); scrollTo({ top: 0 }); });
 
-  const refresh = () => { $("#mine-box").hidden = !own; grid(); desk(); };
+  const refresh = () => { $("#mine-box").hidden = !own; $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
   const came = arrive(); refresh();
   tab(came || location.hash === "#database" ? "cards-tab" : location.hash === "#rules" ? "rules-tab" : "play-tab");
   addEventListener("hashchange", () => { if (arrive()) { refresh(); tab("cards-tab"); } });

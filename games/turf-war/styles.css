@@ -82,3 +82,8 @@
 .carrying,.carrying *{cursor:grabbing!important}
 .carrying .desk,.carrying .tray{border-color:var(--accent)}.desk.over,.tray.over{box-shadow:0 0 0 2px var(--gold)}
 .slot.aim{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}.tray .aim{outline:2px solid var(--gold);outline-offset:1px}
+/* versions of a card */
+#zoom .under{display:grid;gap:.7rem;justify-items:center;font-family:var(--font-body)}
+.looks{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem}
+.looks button{background:none;border:1px solid transparent;border-radius:6px;color:var(--soft);font:400 1rem/1 var(--font-body);padding:.5rem .6rem;cursor:pointer}
+.looks button:hover{color:#fff}.looks button[aria-pressed=true]{color:#fff;border-color:var(--accent)}

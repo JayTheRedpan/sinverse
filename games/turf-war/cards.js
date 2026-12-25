@@ -3,9 +3,12 @@ const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => 
 const FACTION = { "SinCorp": ["sincorp", "#f0527a"], "The Pack": ["pack", "#a9b4ff"], "The Paws": ["paws", "#3fd0b4"], "The Resistance": ["resistance", "#ff9d4a"] };
 const RARE = { Common: "#a89a8c", Uncommon: "#8fae7c", Cherished: "#e88fae", Rare: "#7fa3cf", Epic: "#a678d8", Legendary: "#ffc890" };
 const RARITIES = ["Legendary", "Epic", "Rare", "Cherished", "Uncommon", "Common"];
+const FINISH = { "": "Regular", foil: "Foil", holo: "Holo", giant: "Giant", gilded: "Gilded" };
 const pic = n => `url(img/${n}.webp)`, mask = n => `--m:${pic(n)}`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+/* a card of two factions shows both backgrounds, split along the diagonal */
+const second = (c, kind = "scene-") => { const f = c.factions.filter(x => FACTION[x])[1]; return f ? `<div class="scene2" style="background-image:${pic(kind + FACTION[f][0])}"></div>` : ""; };
 const crest = c => c.factions.map(x => FACTION[x]).find(Boolean);
 const beast = c => /bunny|rabbit|hare/i.test(c.species) ? "bunny" : "bear";
 const badges = c => c.factions.filter(f => FACTION[f]).map(f => `<u title="${esc(f)}" style="${mask(FACTION[f][0])};--fc:${FACTION[f][1]}"></u>`).join("");
@@ -28,6 +31,7 @@ const abilities = c => c.kws.map(k => Turf.ABILITIES[k][0]).join(", ");
 function art(c) {
   const f = crest(c), a = el("div", "art");
   a.style.cssText = `--rare:${RARE[c.rarity]};--sil:${pic(beast(c))};--scene:${pic("scene-" + (f ? f[0] : "none"))}`;
+  a.innerHTML = second(c);
   const p = el("div", "pic"); a.append(p);
   if (!c.face && !c.full && f) { p.classList.add("sym"); p.innerHTML = `<div class="crest" style="${mask(f[0])};color:#f3e6d8"></div>`; }
   else photo(p, c.face || c.full);
@@ -56,11 +60,15 @@ function cardEl(c, t, sides = c.sides) {
   return e;
 }
 /* ---- the whole card, the way it looks in Discord */
-function bigEl(c, sides = c.sides) {
-  const f = crest(c), e = el("div", "big"), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
-  e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic("scene-" + (f ? f[0] : "none"))}`;
-  e.innerHTML = `<div class="bands" style="background-image:${pic("bands-" + r)}"></div><div class="stand${sym ? " sym" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
-    <div class="shade"></div><div class="frame" style="background-image:${pic("frame-" + r)}"></div>${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
+/* what only Gilded cards have: corners, a light that sweeps over, and glints */
+const GOLD = r => (r === "legendary" ? "" : `<div class="trim" style="background-image:${pic("gold-trim")}"></div>`) + '<div class="sweep"></div>' +
+  [[17, 11.2, 30], [12.3, 31.4, 17], [31, 6.3, 13], [87.3, 28.6, 26], [79.7, 44.8, 15], [92, 37.9, 11], [18.7, 48, 21], [64.3, 6.9, 17]]
+    .map(([x, y, s], i) => `<i class="glint" style="left:${x}%;top:${y}%;--s:${s / 330};--d:${-(i * 1.37 % 4).toFixed(2)}s"></i>`).join("");
+function bigEl(c, sides = c.sides, finish = "") {
+  const gold = finish === "gilded", f = crest(c), e = el("div", "big" + (finish ? " f-" + finish : "")), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
+  e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic((gold ? "gold-scene-" : "scene-") + (f ? f[0] : "none"))}`;
+  e.innerHTML = `${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}<div class="stand${sym ? " sym" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
+    <div class="shade"></div><div class="frame" style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
     <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${c.rarity}</b></div></div>`;
   if (c.plays) {
@@ -73,10 +81,10 @@ function bigEl(c, sides = c.sides) {
 }
 /* ---- a card over everything. more = what to show under it */
 let closeZoom = null;
-function zoom(c, sides, more = null) {
+function zoom(c, sides, more = null, finish = "") {
   closeZoom?.();
   const z = $("#zoom"), was = document.activeElement, opened = performance.now();
-  z.replaceChildren(bigEl(c, sides), ...(more ? [more] : []));
+  z.replaceChildren(bigEl(c, sides, finish), ...(more ? [more] : []));
   z.setAttribute("aria-label", c.name); z.hidden = false; z.focus({ preventScroll: true });
   $(".big", z).animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 230, easing: "cubic-bezier(.2,1.2,.4,1)" });
   // the tap that opens a card also "clicks" what appears under the finger: ignore that one
