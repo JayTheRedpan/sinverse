@@ -47,5 +47,5 @@ const CardData = (() => {
       return make({ ...facts, ...c }, names);
     });
   }
-  return { load };
+  return { load, make };
 })();

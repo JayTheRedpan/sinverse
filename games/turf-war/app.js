@@ -321,6 +321,8 @@
   });
   $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
+  const builder = Builder.init({ cards, toast, copy, store, play: begin });
+
   /* ------------------------------------------------------------------------ tabs */
   const tabs = $$(".tw-tabs button");
   function tab(id) {
@@ -330,8 +332,10 @@
   tabs.forEach(t => t.onclick = () => { tab(t.dataset.tab); scrollTo({ top: 0 }); });
 
   const refresh = () => { $("#mine-box").hidden = !own; $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
+  const made = new URLSearchParams(location.search).get("card");
   const came = arrive(); refresh();
-  tab(came || location.hash === "#database" ? "cards-tab" : location.hash === "#rules" ? "rules-tab" : "play-tab");
+  if (made) { builder.load(made); history.replaceState(null, "", location.pathname + "#builder"); }
+  tab(made || location.hash === "#builder" ? "builder-tab" : came || location.hash === "#database" ? "cards-tab" : location.hash === "#rules" ? "rules-tab" : "play-tab");
   addEventListener("hashchange", () => { if (arrive()) { refresh(); tab("cards-tab"); } });
   document.body.classList.add("tw-ready");
 })();

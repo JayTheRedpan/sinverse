@@ -33,18 +33,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Cormorant+SC:wght@300;400;600&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../_shared/styles-global.css?v=1780202227" />
-  <link rel="stylesheet" href="cards.css?v=1783500000" />
-  <link rel="stylesheet" href="styles.css?v=1783500000" />
-  <link rel="stylesheet" href="duel.css?v=1783500000" />
+  <link rel="stylesheet" href="cards.css?v=1783900000" />
+  <link rel="stylesheet" href="styles.css?v=1783900000" />
+  <link rel="stylesheet" href="duel.css?v=1783900000" />
 </head>
 <body>
 <main class="tw">
   <a href="../" class="tw-back">&larr; Games</a>
   <h1>Turf War</h1>
-  <p class="tw-lead">Look through every card, plan your builds, and practice against Sini. Collect the cards and play against people on our Discord.</p>
+  <p class="tw-lead">Look through every card, plan your builds, make a card of your own, and practice against Sini. Collect the cards and play against people on our Discord.</p>
   <div class="tw-tabs" role="tablist">
     <button role="tab" data-tab="play-tab" aria-selected="true">Play</button>
     <button role="tab" data-tab="cards-tab" aria-selected="false">Database</button>
+    <button role="tab" data-tab="builder-tab" aria-selected="false">Card builder</button>
     <button role="tab" data-tab="rules-tab" aria-selected="false">How to play</button>
   </div>
 
@@ -87,6 +88,8 @@
     <p class="hint">This is practice, so you can play any card and there are no prizes. Win cards by playing against people on Discord.</p>
   </section>
 
+  <section id="builder-tab" class="make" hidden></section>
+
   <section id="rules-tab" class="how" hidden>
     <p>Take turns putting cards on a 3x3 board. If your side is higher than the enemy side it touches, you take that card. Ties do nothing. Most points when the board is full wins.</p>
     <p>Each card is worth 1 point, and the gold tile is worth 2. Nobody can use the stomped tile. You bring five cards and play four. Whoever goes first also plays the last card. To make up for that, the other player goes twice in a row in the middle.</p>
@@ -118,13 +121,14 @@
 <div id="fx"></div><div id="banner" role="status"></div>
 <section class="sheet end" id="end" hidden><div><h2></h2><p></p><button class="go" id="again">Play again</button><button class="go alt" id="change">Leave</button></div></section>
 <div id="zoom" hidden role="dialog" aria-modal="true" tabindex="-1"></div>
-<script src="engine.js?v=1783500000"></script>
-<script src="codes.js?v=1783500000"></script>
-<script src="data.js?v=1783500000"></script>
-<script src="picture.js?v=1783500000"></script>
-<script src="cards.js?v=1783500000"></script>
-<script src="duel.js?v=1783500000"></script>
-<script src="app.js?v=1783500000"></script>
+<script src="engine.js?v=1783900000"></script>
+<script src="codes.js?v=1783900000"></script>
+<script src="data.js?v=1783900000"></script>
+<script src="picture.js?v=1783900000"></script>
+<script src="cards.js?v=1783900000"></script>
+<script src="duel.js?v=1783900000"></script>
+<script src="builder.js?v=1783900000"></script>
+<script src="app.js?v=1783900000"></script>
 <script src="../../_shared/nav.js?v=1782400000"></script>
 <script>initNav('games');</script>
 </body>

@@ -27,7 +27,7 @@ function photo(box, url) {
 function rich(t) {
   return t.replace(/\[(.+?)\]/g, '<u class="k">$1</u>')
     .replace(/\{(.+?)\}/g, (_, s) => `<u class="i" role="img" aria-label="${s}" style="${mask(s)};--fc:var(--${s})"></u>`)
-    .replace(/<(Pack|Resistance|Paws)>/g, (_, f) => { const x = FACTION["The " + f]; return `<u class="i" role="img" aria-label="${f}" style="${mask(x[0])};--fc:${x[1]}"></u>`; });
+    .replace(/<(Pack|Resistance|Paws|SinCorp)>/g, (_, f) => { const x = FACTION["The " + f] || FACTION[f]; return `<u class="i" role="img" aria-label="${f}" style="${mask(x[0])};--fc:${x[1]}"></u>`; });
 }
 const abilities = c => c.kws.map(k => Turf.ABILITIES[k][0]).join(", ");
 
@@ -72,7 +72,7 @@ function bigEl(c, sides = c.sides, finish = "") {
   const gold = finish === "gilded", f = crest(c), e = el("div", `big r-${c.rarity.toLowerCase()}` + (finish ? " f-" + finish : "")), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
   e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic((gold ? "gold-scene-" : "scene-") + (f ? f[0] : "none"))}`;
   const giant = finish === "giant", frame = `style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"`;
-  e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}<div class="stand${sym ? " sym" : c.rarity === "Legendary" ? " high" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
+  e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}<div class="stand${sym ? " sym" : c.solid ? " solid" : c.rarity === "Legendary" ? " high" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
     ${giant ? '<div class="city"></div>' : ""}<div class="shade"></div><div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
     <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? FINISH[finish] + " " : ""}${c.rarity}</b></div></div>`;
@@ -81,6 +81,8 @@ function bigEl(c, sides = c.sides, finish = "") {
     if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");
   }
   if (c.name.length > 8) $(".nm b", e).style.fontSize = 2.5 * 8 / c.name.length + "em";
+  const long = c.text.flat().join("").length;                         // a lot to say: smaller letters
+  if (long > 135) $(".ru", e).style.fontSize = Math.max(.76, 1.08 * Math.sqrt(135 / long)) + "em";
   if (!sym) photo($(".stand", e), c.full);
   return e;
 }

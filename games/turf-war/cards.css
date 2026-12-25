@@ -99,6 +99,8 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 .scene2{position:absolute;inset:0;background:center/cover;border-radius:inherit;clip-path:polygon(100% 4.8%,100% 100%,0 100%,0 76.2%)}.art .scene2{clip-path:polygon(100% 1%,100% 100%,0 100%,0 73%)}
 /* Legendary art starts under the crest and is a bit larger, as in Sini */
 .big:not(.f-giant) .stand.high{left:-6%;right:-6%;top:11.8%;height:78%;background-position:center top}.big:not(.f-giant) .stand.high img{object-position:center top}
+/* a full picture instead of a cutout, in the card builder */
+.big .stand.solid{left:0;right:0;top:0;height:70%;filter:none}
 /* the open card as one picture, for copying and saving. See picture.js */
-#zoom .big>*{pointer-events:none}#zoom .big .stand,#zoom .big .flat{pointer-events:auto}
+:is(#zoom,.b-card) .big>*{pointer-events:none}:is(#zoom,.b-card) .big :is(.stand,.flat){pointer-events:auto}
 .big .flat{z-index:9;opacity:0;max-width:none}

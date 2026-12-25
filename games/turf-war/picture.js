@@ -43,7 +43,7 @@ const CardPicture = (() => {
       const bg = async e => load(path(css(e).backgroundImage));
       // a giant's background has a hole in the top
       const hole = giant ? await load(path(css(card.querySelector(".scene1")).webkitMaskImage || css(card.querySelector(".scene1")).maskImage)) : null;
-      const layer = (paint) => { const s = sheet(W, H), t = s.getContext("2d"); paint(t); if (hole) { t.globalCompositeOperation = "destination-in"; t.globalAlpha = 1; t.drawImage(hole, 0, 0, W, H); } x.drawImage(s, 0, 0); };
+      const layer = (paint) => { const s = sheet(W, H), t = s.getContext("2d"); paint(t); if (hole) { t.globalCompositeOperation = "destination-in"; t.globalAlpha = 1; t.drawImage(hole, 0, 0, W, H); round(t, 0, 0, W, H, W * .05); t.fillStyle = "#000"; t.fill(); } x.drawImage(s, 0, 0); };
       const round = (t, a, b, w, h, r) => { t.beginPath(); t.moveTo(a + r, b); t.arcTo(a + w, b, a + w, b + h, r); t.arcTo(a + w, b + h, a, b + h, r); t.arcTo(a, b + h, a, b, r); t.arcTo(a, b, a + w, b, r); t.closePath(); };
       if (!giant) { round(x, 0, 0, W, H, W * .05); x.clip(); const i = await bg(card); cover(x, i); }
 
@@ -133,9 +133,9 @@ const CardPicture = (() => {
   }
 
   /* lay the finished picture over a card that's open */
-  async function over(card, c, sides, finish) {
+  async function over(card, c, sides, finish, wait = 260) {
     try {
-      await new Promise(ok => setTimeout(ok, 260));             // not while it's still flying in
+      await new Promise(ok => setTimeout(ok, wait));            // not while it's still flying in, or being changed
       if (!card.isConnected) return;
       const { blob, pad } = await make(c, sides, finish);
       if (!card.isConnected || !blob) return;

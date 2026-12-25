@@ -1,0 +1,206 @@
+/* Card builder: make a card of your own. Everything on it costs points. The prices come
+   from simulating hundreds of made-up cards, so if the rules change they need another look. */
+const Builder = (() => {
+  const BUDGET = { Common: 28, Uncommon: 30, Cherished: 34, Rare: 34, Epic: 40, Legendary: 50 };
+  const ABOUT = {
+    Common: "Simple and easy to fit in any build. Good for side characters and everyday faces.",
+    Uncommon: "A step up from Common, usually with one thing it does really well.",
+    Cherished: "As strong as a Rare, but for fan characters. Most characters of your own belong here.",
+    Rare: "A strong card with a style of its own, for important characters in the story.",
+    Epic: "A card you plan a whole build around. It shines with the right cards next to it.",
+    Legendary: "A powerhouse that's strong all on its own. Only for the biggest names."
+  };
+  const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 20, shield: 15 };
+  const SHIELD_AGAIN = 10;               // every shield after the first costs this much more
+  // the ones that belong to a single character aren't in here
+  const ABILITY = { iron_grip: 3, unity: 3, huntress: 4, pack_hunt: 6, extraction: 15, free_use: 23 };
+  const SIZES = { small: [4, "Small", "like Iron Grip"], medium: [12, "Medium", "like Extraction"], big: [23, "Big", "like Free Use"] };
+  const bondCost = g => Math.ceil((SIDE[g] ?? ABILITY[g] ?? 0) / 2);       // it only works with the right partner
+  const CLASSES = ["Giantess", "Sylph", "Toy"], LABEL = ["Top", "Right", "Bottom", "Left"];
+  const EMPTY = { name: "", species: "", role: "", feet: "", inches: "", cls: "", faction: [], rarity: "Common", sides: [0, 0, 0, 0], ability: "", finish: "",
+    power: "", effect: "", size: "small", partner: "", gains: "", spot: 0 };
+  const order = Object.keys(EMPTY);      // links hold the values in this order, so only add at the end
+  const side = v => Object.hasOwn(SIDE, v) ? (Turf.symbol(v) ? v : +v) : 0;
+  const bonded = d => !!(d.partner.trim() && d.gains);
+
+  function cost(d) {
+    return d.sides.reduce((n, v) => n + SIDE[v], 0) + Math.max(0, d.sides.filter(v => v === "shield").length - 1) * SHIELD_AGAIN +
+      (d.ability === "custom" ? SIZES[d.size][0] : ABILITY[d.ability] || 0) + (bonded(d) ? bondCost(d.gains) : 0);
+  }
+  /* whatever comes in from a link or the browser's memory: only what makes sense stays */
+  function clean(d) {
+    const t = (k, n) => String(d[k] ?? "").replace(/\s+/g, " ").slice(0, n), num = (v, most) => v === "" || v == null || !(+v >= 0) ? "" : Math.min(most, Math.round(+v));
+    const one = (k, from, or) => typeof d[k] === "string" && Object.hasOwn(from, d[k]) ? d[k] : or;
+    return { name: t("name", 20), species: t("species", 24), role: t("role", 24), feet: num(d.feet, 9999), inches: num(d.inches, 11),
+      cls: CLASSES.includes(d.cls) ? d.cls : "", faction: [...new Set([d.faction].flat())].filter(f => typeof f === "string" && Object.hasOwn(FACTION, f)).slice(0, 2),
+      rarity: one("rarity", BUDGET, "Common"), sides: [0, 1, 2, 3].map(i => side(d.sides?.[i])), ability: d.ability === "custom" ? "custom" : one("ability", ABILITY, ""),
+      finish: one("finish", FINISH, ""), power: t("power", 24), effect: t("effect", 140), size: one("size", SIZES, "small"),
+      partner: t("partner", 20), gains: d.gains === "claw" || d.gains === "shield" ? d.gains : one("gains", ABILITY, ""), spot: [0, 1, 2, 3].includes(+d.spot) ? +d.spot : 0 };
+  }
+  function pack(d) {
+    const bytes = new TextEncoder().encode(JSON.stringify(order.map(k => d[k])));
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function unpack(t) {
+    try {
+      const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+      return Array.isArray(a) ? clean({ ...EMPTY, ...Object.fromEntries(a.slice(0, order.length).map((v, i) => [order[i], v])) }) : null;
+    } catch { return null; }
+  }
+  /* What someone typed -> the marks the cards use. Game words turn into their symbols by
+     themselves. Brackets go out and the rest is escaped, so a shared link can't smuggle in code */
+  function dress(t) {
+    const big = w => w[0].toUpperCase() + w.slice(1).toLowerCase();
+    return esc(t.replace(/[<>{}[\]]/g, "")).trim()
+      .replace(/\b(toys?|giantess(?:es)?|sylphs?)\b/gi, w => `[${big(w)}]`)
+      .replace(/\b(claw|shield)\b/gi, w => `{${w.toLowerCase()}}`)
+      .replace(/\bthe (pack|paws|resistance)\b|\b(pack|paws|resistance)(?= cards?\b)|\bsincorp\b/gi, (w, a, b) => `<${a || b ? big(a || b) : "SinCorp"}>`);
+  }
+  /* the same shape as every other card on this page */
+  function card(d, art, cards = []) {
+    const mate = d.partner.trim(), real = cards.find(c => c.name.toLowerCase() === mate.toLowerCase()), id = real?.key || "mine:partner", names = { [id]: real?.name || mate };
+    const c = CardData.make({ id: "mine:card", name: d.name.trim() || "Your card", rarity: d.rarity, class: d.cls ? [d.cls] : [], faction: d.faction, species: d.species.trim(), role: d.role.trim(),
+      height: d.feet === "" && d.inches === "" ? 0 : (+d.feet || 0) * 12 + (+d.inches || 0), image: art?.url || "",
+      game: { top: d.sides[0], right: d.sides[1], bottom: d.sides[2], left: d.sides[3], keyword: d.ability || null,
+        ...(bonded(d) ? { bond: { with: id, gains: d.gains, ...(Turf.symbol(d.gains) ? { side: Turf.SIDES[d.spot] } : {}) } } : {}) } }, names);
+    if (d.ability === "custom") c.text.unshift([d.power.trim() || "Custom", dress(d.effect) || "…"]);
+    c.solid = !!art?.solid;
+    return c;
+  }
+
+  /* ---- your own picture. It never leaves this device */
+  async function picture(file) {
+    const img = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const s = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) }), x = s.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0, s.width, s.height);
+    const px = x.getImageData(0, 0, s.width, s.height).data;
+    let l = s.width, t = s.height, r = -1, b = -1, clear = 0;
+    for (let i = 3, p = 0; i < px.length; i += 4, p++) {
+      if (px[i] < 250) clear++;
+      if (px[i] > 12) { const X = p % s.width, Y = (p - X) / s.width; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y; }
+    }
+    if (r < 0) throw Error("empty");
+    const solid = clear < px.length / 4 * .02;
+    // a cutout loses its empty edges; a full picture fills the top of the card
+    let w = r - l + 1, h = b - t + 1;
+    if (solid) { l = t = 0; w = s.width; h = s.height; const want = .98; if (h > w * want) h = w * want; else { l = (w - h / want) / 2; w = h / want; } }
+    const out = Object.assign(document.createElement("canvas"), { width: Math.round(w), height: Math.round(h) });
+    out.getContext("2d").drawImage(s, l, t, w, h, 0, 0, out.width, out.height);
+    const url = URL.createObjectURL(await new Promise(ok => out.toBlob(ok, "image/png"))), shown = new Image();
+    shown.alt = ""; shown.draggable = false; shown.src = url; await shown.decode();
+    return { url, solid, shown };
+  }
+
+  function init({ cards, toast, copy, store, play }) {
+    const box = $("#builder-tab"), pool = cards.filter(c => c.plays);
+    // these give their whole team extra numbers, which would change the card you just made
+    const mates = pool.filter(c => !c.kws.some(k => ["failed", "blueprint", "worshippers"].includes(k)));
+    let d = clean({ ...EMPTY, ...store.get("card", {}) }), art = null;
+    const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`, pts = n => `${n} point${n === 1 ? "" : "s"}`, up = t => t[0].toUpperCase() + t.slice(1);
+    const field = (id, label, more = "") => `<label class="fld"><span>${label}</span><input id="b-${id}" ${more} autocomplete="off" /></label>`;
+    const icon = (n, colour, label) => `<u class="i" role="img" aria-label="${label}" style="${mask(n)};--fc:${colour}"></u>`;
+    const WORDS = [["claw", icon("claw", "var(--claw)", "claw")], ["shield", icon("shield", "var(--shield)", "shield")], ...CLASSES.map(c => [c, `<u class="k">${c}</u>`]), ...Object.entries(FACTION).map(([f, [n, colour]]) => [f, icon(n, colour, f)])];
+    box.innerHTML = `<div class="b-form">
+      <p class="b-lead">Make a card for your own character. Numbers, symbols and abilities cost points, and a rarer card has more to spend.</p>
+      <h2>Character</h2><div class="b-facts">${field("name", "Name", 'maxlength="20" placeholder="Your card"')}${field("species", "Species", 'maxlength="24"')}${field("role", "Title", 'maxlength="24" placeholder="Security Guard"')}
+        <div class="fld"><span>Height</span><div class="b-tall"><input id="b-feet" type="number" min="0" max="9999" inputmode="numeric" aria-label="Feet" /> ft <input id="b-inches" type="number" min="0" max="11" inputmode="numeric" aria-label="Inches" /> in</div></div>
+        <label class="fld"><span>Class</span><select id="b-cls">${opt("", "")}${CLASSES.map(c => opt(c, c)).join("")}</select></label></div>
+      <div class="fld b-gap"><span>Factions, up to two</span><div class="b-pick" id="b-faction" role="group" aria-label="Factions, up to two"><button class="b" data-v="" style="--rc:var(--accent)">None</button>${Object.entries(FACTION).map(([f, [n, colour]]) => `<button class="b" data-v="${f}" style="--rc:${colour}">${icon(n, colour, "")} ${f}</button>`).join("")}</div></div>
+      <h2>Picture</h2><div class="row b-art"><button class="b" id="b-choose">Choose a picture</button><button class="b" id="b-noart" hidden>Remove it</button><input type="file" id="b-file" accept="image/png,image/jpeg,image/webp" hidden /></div>
+      <p class="hint">A character with a see-through background looks best. Your picture stays on your device and isn't uploaded.</p>
+      <h2>Rarity</h2><div class="b-abilities" id="b-rarity" role="group" aria-label="Rarity">${Object.entries(BUDGET).map(([r, n]) => `<button data-v="${r}" style="--rc:${RARE[r]}"><b>${r}</b><span>${ABOUT[r]}</span><i>${n}</i></button>`).join("")}</div>
+      <p class="hint">The number is how many points it has to spend. A hand can only have one Epic or Legendary.</p>
+      <h2>Sides</h2><div class="b-sides">${LABEL.map((l, i) => `<label class="s${i}"><span>${l}</span><select data-side="${i}">${Object.entries(SIDE).map(([v, n]) => opt(v, `${up(v)} (${n})`)).join("")}</select></label>`).join("")}</div>
+      <p class="hint">In brackets is what each one costs. High numbers cost extra, and a second shield costs ${pts(SHIELD_AGAIN)} more.</p>
+      <h2>Ability</h2><div class="b-abilities" id="b-ability" role="group" aria-label="Ability"><button data-v=""><b>No ability</b><i>0</i></button>${Object.entries(ABILITY).map(([k, n]) => `<button data-v="${k}"><b>${Turf.ABILITIES[k][0]}</b><span>${rich(Turf.ABILITIES[k][1])}</span><i>${n}</i></button>`).join("")}<button data-v="custom"><b>Custom ability</b><span>Write your own</span><i>${SIZES.small[0]}-${SIZES.big[0]}</i></button></div>
+      <div class="b-more" id="b-custom">
+        ${field("power", "Name of the ability", 'maxlength="24" placeholder="Bottomless Appetite"')}
+        <label class="fld"><span>What it does <em id="b-count"></em></span><textarea id="b-effect" maxlength="140" rows="3" placeholder="When you place this next to a toy, she gets +2 on every side."></textarea></label>
+        <div class="b-words" role="group" aria-label="Add a symbol">${WORDS.map(([w, look]) => `<button class="b" data-w="${w}" title="${w}">${look}</button>`).join("")}</div>
+        <p class="hint">Words like claw, toy or The Pack turn into their symbols by themselves. The buttons type them for you.</p>
+        <div class="fld"><span>How strong is it? Be honest!</span><div class="b-pick" id="b-size" role="group" aria-label="How strong is it?">${Object.entries(SIZES).map(([k, [n, t, like]]) => `<button class="b" data-v="${k}" style="--rc:var(--gold)">${t}, ${like}<small>${n}</small></button>`).join("")}</div></div>
+      </div>
+      <h2>Bond</h2><p class="hint b-tight">Some characters go together. The bonus only counts when both cards are in your hand, so it's half price.</p>
+      <div class="b-facts">${field("partner", "Bonded with", 'maxlength="20" list="b-names" placeholder="Any character"')}<datalist id="b-names">${[...cards].sort((a, b) => a.name.localeCompare(b.name)).map(c => opt(c.name, "")).join("")}</datalist>
+        <label class="fld"><span>Gains</span><select id="b-gains">${opt("", "Nothing")}${["claw", "shield"].map(s => opt(s, `A ${s} (${bondCost(s)})`)).join("")}${Object.keys(ABILITY).map(k => opt(k, `${Turf.ABILITIES[k][0]} (${bondCost(k)})`)).join("")}</select></label>
+        <label class="fld" id="b-where"><span>On which side ✱</span><select id="b-spot">${LABEL.map((l, i) => opt(i, l)).join("")}</select></label></div>
+    </div>
+    <aside class="b-side"><div class="b-card"></div>
+      <div class="b-points" aria-live="polite"><div><b></b><span></span></div><div class="b-bar"><i></i></div></div>
+      <div class="looks" role="group" aria-label="Version of the card">${Object.entries(FINISH).map(([k, t]) => `<button data-v="${k}">${t}</button>`).join("")}</div>
+      <div class="row"><button class="b main" id="b-save">Save picture</button><button class="b" id="b-play">Play with it</button></div>
+      <div class="row"><button class="b" id="b-link">Copy link</button><button class="b" id="b-new">Start over</button></div>
+      <p class="hint" id="b-note"></p></aside>`;
+    const TEXTS = ["name", "species", "role", "feet", "inches", "cls", "power", "effect", "partner", "gains", "spot"], left = () => BUDGET[d.rarity] - cost(d);
+
+    function fill() { for (const k of TEXTS) $("#b-" + k).value = d[k]; }
+    function draw() {
+      const c = card(d, art, cards), rest = left(), have = BUDGET[d.rarity], custom = d.ability === "custom";
+      if (d.finish === "giant" && c.solid) d.finish = "";
+      const face = bigEl(c, c.sides, d.finish), stand = $(".stand", face);
+      if (art) {                         // the same loaded picture every time, so nothing flashes
+        stand.replaceChildren(art.shown); stand.classList.add("ok");
+        stand.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * art.shown.naturalHeight / art.shown.naturalWidth).toFixed(3));
+      }
+      $(".b-card").replaceChildren(face);
+      if (rest >= 0) CardPicture.over(face, c, c.sides, d.finish, 500);      // for right click and long press
+      const p = $(".b-points", box), said = rest < 0 ? `${pts(-rest)} too many` : rest ? `${pts(rest)} left` : "All points spent";
+      p.classList.toggle("over", rest < 0);
+      $("b", p).textContent = said; $("span", p).textContent = `${have - rest} of ${have}`;
+      $("i", p).style.width = Math.min(100, (have - rest) / have * 100) + "%";
+      const on = (q, v) => $$(q, box).forEach(b => b.setAttribute("aria-pressed", [v].flat().includes(b.dataset.v)));
+      on("#b-rarity button", d.rarity); on("#b-faction button", d.faction.length ? d.faction : ""); on("#b-size button", d.size); on("#b-ability button", d.ability); on(".looks button", d.finish);
+      $$(".b-sides select", box).forEach((s, i) => { s.value = d.sides[i]; });
+      $("#b-custom").hidden = !custom; $("#b-where").hidden = !Turf.symbol(d.gains); $("#b-count").textContent = `${d.effect.length} of 140`;
+      $('.looks [data-v="giant"]', box).hidden = c.solid; $("#b-noart").hidden = !art;
+      $("#b-note").textContent = "This card only exists here. \"Play with it\" starts a practice duel against Sini" + (custom ? ", but she can't play custom abilities, so there it only has its other values." : ".");
+      for (const id of ["b-save", "b-play", "b-link"]) $("#" + id).disabled = rest < 0;
+      store.set("card", d);
+    }
+    const set = (k, v) => { d = clean({ ...d, [k]: v }); draw(); }, tap = (q, then) => $$(q, box).forEach(b => b.onclick = () => then(b.dataset.v));
+    for (const k of TEXTS) $("#b-" + k).addEventListener("input", e => set(k, e.target.value));
+    for (const k of ["feet", "inches"]) $("#b-" + k).addEventListener("change", fill);
+    $$(".b-sides select", box).forEach((s, i) => s.onchange = () => set("sides", d.sides.map((v, j) => j === i ? s.value : v)));
+    tap("#b-rarity button", v => set("rarity", v)); tap("#b-size button", v => set("size", v)); tap("#b-ability button", v => set("ability", v)); tap(".looks button", v => set("finish", v));
+    tap("#b-faction button", v => {
+      if (!v) return set("faction", []);
+      if (d.faction.includes(v)) return set("faction", d.faction.filter(f => f !== v));
+      d.faction.length < 2 ? set("faction", [...d.faction, v]) : toast("Two factions at most. Tap one to take it off");
+    });
+    $$(".b-words button", box).forEach(b => b.onclick = () => {      // type the word where the cursor is
+      const t = $("#b-effect"), a = t.value.slice(0, t.selectionStart), z = t.value.slice(t.selectionEnd), w = (a && !/\s$/.test(a) ? " " : "") + b.dataset.w + (/^[\s.,!?]/.test(z) ? "" : " ");
+      if ((a + w + z).trim().length > 140) return toast("There's no room for that");
+      t.value = a + w + z; t.focus(); t.setSelectionRange((a + w).length, (a + w).length); set("effect", t.value);
+    });
+    const drop = () => { if (art) URL.revokeObjectURL(art.url); art = null; };
+    async function take(file) {
+      if (!file) return;
+      try { const next = await picture(file); drop(); art = next; draw(); }
+      catch { toast("I can't read that picture. Try a PNG, JPG or WebP"); }
+    }
+    $("#b-choose").onclick = () => $("#b-file").click();
+    $("#b-file").onchange = e => { take(e.target.files[0]); e.target.value = ""; };
+    $("#b-noart").onclick = () => { drop(); draw(); };
+    box.addEventListener("dragover", e => e.preventDefault());
+    box.addEventListener("drop", e => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+    $("#b-save").onclick = async e => {
+      const b = e.currentTarget, c = card(d, art, cards); b.disabled = true; b.textContent = "Drawing…";
+      try {
+        const { blob } = await CardPicture.make(c, c.sides, d.finish), a = el("a"), url = URL.createObjectURL(blob);
+        a.href = url; a.download = (d.name.replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/ +/g, "-") || "my-card") + ".png"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (x) { console.error(x); toast("That didn't work. Try again"); }
+      b.textContent = "Save picture"; b.disabled = left() < 0;
+    };
+    $("#b-play").onclick = () => {
+      const c = card(d, art, cards), mate = mates.find(x => x.key === c.bond?.with), start = mate && Turf.fits(mate, [c]) ? [c, mate] : [c];
+      const mix = [...mates].sort(() => Math.random() - .5);
+      play(Turf.fill(Turf.fill(start, mix.slice(0, 12)), mates));
+    };
+    $("#b-link").onclick = () => copy(`${location.origin}${location.pathname}?card=${pack(d)}`, art ? "Link copied. The picture isn't in it" : "Link copied");
+    $("#b-new").onclick = () => { if (confirm("Start over with an empty card?")) { drop(); d = clean(EMPTY); fill(); draw(); } };
+    fill(); draw();
+    return { load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; fill(); draw(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
+  }
+  return { init, cost, clean, pack, unpack, card, dress, BUDGET, ABILITY };
+})();
