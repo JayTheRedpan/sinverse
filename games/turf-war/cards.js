@@ -67,10 +67,11 @@ const GOLD = r => (r === "legendary" ? "" : `<div class="trim" style="background
 function bigEl(c, sides = c.sides, finish = "") {
   const gold = finish === "gilded", f = crest(c), e = el("div", "big" + (finish ? " f-" + finish : "")), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
   e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic((gold ? "gold-scene-" : "scene-") + (f ? f[0] : "none"))}`;
-  e.innerHTML = `${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}<div class="stand${sym ? " sym" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
-    <div class="shade"></div><div class="frame" style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
+  const giant = finish === "giant", frame = `style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"`;
+  e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}<div class="stand${sym ? " sym" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
+    ${giant ? '<div class="city"></div>' : ""}<div class="shade"></div><div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
-    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${c.rarity}</b></div></div>`;
+    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? FINISH[finish] + " " : ""}${c.rarity}</b></div></div>`;
   if (c.plays) {
     setSides($(".plate", e), sides, c.base ?? c.sides);
     if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");

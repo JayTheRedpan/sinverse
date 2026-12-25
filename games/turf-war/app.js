@@ -124,7 +124,7 @@
     if (inIt >= 0) b("Take out of build", () => { closeZoom(); out(inIt); });
     if (!no) b("Add to build", () => { closeZoom(); add(c); }).classList.add("main");
     if (c.bond && by.has(c.bond.with)) b(`See ${esc(c.bond.name)}`, () => look(by.get(c.bond.with)));
-    if (c.wiki) { const a = el("a", "b", "Wiki page"); a.href = `../../wiki/#${c.wiki}`; acts.append(a); }
+    if (c.wiki) { const a = el("a", "b", "Wiki page"); a.href = `../../wiki/?character=${encodeURIComponent(c.key)}`; acts.append(a); }
     b("Close", () => closeZoom());
     const looks = el("div", "looks");
     looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Version of the card");
@@ -254,7 +254,7 @@
   $("#drop").onclick = () => { const [gone] = builds.splice(use, 1); use = Math.max(0, use - 1); changed(); toast(`${gone.name} deleted`); };
   $("#clear").onclick = () => { builds[use].hand = []; edited(); };
   $("#fill").onclick = () => { const pool = cards.filter(c => c.plays && (!own || own[c.key] || c.key.startsWith("custom:"))); builds[use].hand = Turf.fill(hand(), pool).map(c => c.key); edited(); };
-  $("#code").onclick = () => copy(Codes.build(builds[use].hand, keys), "Code copied. In Discord: /turfwar hand, then paste it as the code");
+  $("#code").onclick = () => copy(Codes.build(builds[use].hand, keys), "Code copied. In Discord: /turfwar builds, then paste it as the code");
   $("#link").onclick = () => copy(`${location.origin}${location.pathname}?build=${Codes.build(builds[use].hand, keys)}`, "Link copied");
   function bringMine(t) {
     const mine = Codes.readMine(t, keys);
@@ -262,7 +262,7 @@
     load(mine); refresh();
   }
   $("#mine-load").onclick = () => {
-    const t = prompt("Paste your card code from Sini.\n\nTo get it: /turfwar hand on Discord, then My cards on the website.");
+    const t = prompt("Paste your card code from Sini.\n\nTo get it: /turfwar builds on Discord, then My cards on the website.");
     if (t) bringMine(t);
   };
   $("#paste").onclick = () => {

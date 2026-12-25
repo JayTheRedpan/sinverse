@@ -64,7 +64,7 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 .big .ru u.k{text-decoration:none;font-family:var(--caps);font-size:.82em;border:1px solid var(--dim);border-radius:3px;padding:0 .3em;color:var(--soft)}
 .big .ru u.i{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:var(--fc);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .big .ft{display:flex;justify-content:space-between;font-family:var(--caps);padding-top:.3em;color:var(--soft)}.big .ft b{color:var(--rare);font-weight:400}
-#zoom{position:fixed;inset:0;z-index:240;overflow:auto;padding:16px;background:rgba(10,6,5,.8);display:grid;place-content:center;justify-items:center;gap:14px;color:var(--light);font-family:var(--caps);font-size:19px}
+#zoom{position:fixed;inset:0;z-index:240;overflow:hidden auto;padding:16px;background:rgba(10,6,5,.8);display:grid;place-content:center;justify-items:center;gap:14px;color:var(--light);font-family:var(--caps);font-size:19px}
 #zoom[hidden]{display:none}#zoom .big{--b:min(82vw,56vh,380px)}
 .big .plate .star::after{content:"✱";position:absolute;left:74%;top:-6%;font-size:.62em;color:#ffcf8a}
 
@@ -82,8 +82,18 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 @keyframes sweep{0%,25%{background-position:130% 0}75%,100%{background-position:-30% 0}}
 @keyframes glint{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(.25) rotate(25deg);opacity:.5}}
 @keyframes shine{from{background-position:0 0}to{background-position:100% 100%}}
-/* giant: too large for the card */
-.big.f-giant{overflow:visible;margin-top:calc(var(--b)*.12)}.f-giant .stand{left:-7%;right:-7%;top:-10%;height:80%;z-index:1}.f-giant .stand.sym{inset:-3% 33% 45% 13%}
-.f-giant .shade{z-index:2;inset:0 3.2% 3%;border-radius:inherit;background:linear-gradient(transparent 46%,rgba(14,10,9,.97) 62%)}.f-giant .plate,.f-giant .txt{z-index:3}
+/* giant: smashes through the top of the card, over a tiny city. The same measures as in
+   Sini, where the card sits at 47,128 and 656x918 on a picture of 750x1050 */
+.big.f-giant{overflow:visible;background:none;box-shadow:none;margin-top:calc(var(--b)*.2)}
+.f-giant .scene1{inset:0;background:var(--scene) center/cover;border-radius:inherit}
+.f-giant .scene1,.f-giant .scene2,.f-giant .bands,.f-giant .frame.under{-webkit-mask:url(img/giant-mask.webp) center/100% 100% no-repeat;mask:url(img/giant-mask.webp) center/100% 100% no-repeat}
+.f-giant .smash{left:-7.16%;top:-13.94%;width:114.33%;height:114.38%;background:center/100% 100% no-repeat;pointer-events:none}
+.f-giant .stand{left:-30%;right:-30%;top:-13.3%;height:145%;background-position:center top;filter:drop-shadow(0 0 3px var(--rare)) drop-shadow(0 0 12px rgba(10,6,5,.9));clip-path:polygon(0 0,100% 0,100% 37%,81.25% 37%,81.25% 78%,18.75% 78%,18.75% 37%,0 37%)}
+.f-giant .stand img{object-position:center top}
+.f-giant .stand.sym{inset:auto;left:-2.5%;top:-9.6%;width:105%;height:75%;clip-path:none}
+.f-giant .city{inset:0;background:url(img/giant-city.webp) center/100% 100% no-repeat}
+.f-giant .shade{inset:0 3.2% 2.6%;border-radius:inherit}
+.f-giant .frame.low{clip-path:inset(57% 0 0)}
+.f-giant .plate{top:36%}
 @media(prefers-reduced-motion:reduce){.shine,.sweep,.glint{animation:none!important}.shine{background-position:50% 50%}}
 .scene2{position:absolute;inset:0;background:center/cover;border-radius:inherit;clip-path:polygon(100% 4.8%,100% 100%,0 100%,0 76.2%)}.art .scene2{clip-path:polygon(100% 1%,100% 100%,0 100%,0 73%)}
