@@ -17,7 +17,6 @@
 /* cards and builds */
 .two{display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:1.6rem;align-items:start}
 .filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.7rem}.filters input[type=search]{flex:1 1 180px}
-.mine-only{display:flex;align-items:center;gap:.45rem;padding:0 .3rem;color:var(--text-secondary);cursor:pointer}.mine-only input{width:18px;height:18px;accent-color:var(--accent)}
 .count{color:var(--text-muted);font-size:.92rem;margin-bottom:.9rem}
 .grid{--b:196px;display:grid;grid-template-columns:repeat(auto-fill,var(--b));gap:1.1rem .95rem;justify-content:space-between}
 .grid::after{content:"";grid-column:1/-1}
@@ -26,7 +25,7 @@
 .cell .open:hover{transform:translateY(-4px)}
 .cell .does{display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-top:.5rem;min-height:36px;color:var(--gold);font-size:.95rem;line-height:1.15}
 .cell .does small{display:block;color:var(--text-muted);font-size:.84rem}
-.cell.not .big{filter:saturate(.45) brightness(.62)}
+
 .cell .own{position:absolute;left:10px;top:10px;z-index:2;background:var(--gold);color:#24130c;border-radius:20px;padding:1px 9px;font-family:"TW Bold",serif;font-size:.84rem}
 .plus{flex:none;width:38px;height:38px;border-radius:50%;font-size:1.3rem;line-height:1;padding:0}
 .empty{color:var(--text-secondary);padding:2rem 0}

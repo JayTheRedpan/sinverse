@@ -21,6 +21,7 @@
   if (!builds.length) builds = [{ name: "My build", hand: [] }];
   if (!builds[use]) use = 0;
   const hand = () => builds[use].hand.map(k => by.get(k));
+  const view = () => own ? $("#f-mine").value : "all";     // every card, only mine, or missing
   const save = () => { store.set("builds", builds); store.set("use", use); };
   const legal = list => list.reduce((h, k) => by.has(k) && by.get(k).plays && Turf.fits(by.get(k), h) ? [...h, by.get(k)] : h, []).map(c => c.key);
 
@@ -46,7 +47,7 @@
     use = 0;
     const n = Object.keys(own).length;
     toast(`Loaded from Sini: ${n} card${n === 1 ? "" : "s"}` + (mine.builds.length ? ` and ${mine.builds.length} build${mine.builds.length === 1 ? "" : "s"}` : ""), 4500);
-    $("#f-mine").checked = n > 0; save();
+    $("#f-mine").value = n ? "mine" : "all"; store.set("view", $("#f-mine").value); save();
   }
   function arrive() {
     let link = location.hash;
@@ -83,7 +84,7 @@
       (!$("#f-rarity").value || c.rarity === $("#f-rarity").value) &&
       (!g || (g === "none" ? !c.factions.some(f => FACTION[f]) : c.factions.includes(g))) &&
       (!h || (h === "none" ? !c.text.length : h === "bond" ? c.bond : h === "toy" ? c.toy : c.kws.includes(h) || c.sides.includes(h) || c.bond?.gains === h)) &&
-      (!$("#f-mine").checked || own?.[c.key]);
+      (view() === "all" || !!own[c.key] === (view() === "mine"));
   }
   const rank = c => RARITIES.indexOf(c.rarity), name = (a, b) => a.name.localeCompare(b.name);
   const why = c => {
@@ -120,7 +121,6 @@
     for (const [c, e] of cells) {
       const no = why(c), plus = $(".plus", e), n = own?.[c.key] || 0;
       plus.disabled = !!no; plus.title = no || "Add to this build"; plus.setAttribute("aria-label", `Add ${c.name} to this build`);
-      e.classList.toggle("not", !!own && !n);
       $(".own", e)?.remove();
       if (n > 1) e.append(el("span", "own", `×${n}`));
     }
@@ -262,7 +262,7 @@
   $("#drop").onclick = () => { const [gone] = builds.splice(use, 1); use = Math.max(0, use - 1); changed(); toast(`${gone.name} deleted`); };
   $("#clear").onclick = () => { builds[use].hand = []; edited(); };
   $("#fill").onclick = () => { 
-    const lent = !own || lends(), can = (c, h) => c.plays && (!own || (lent && c.key.startsWith("custom:")) || copies(c) > h.filter(x => x === c).length);
+    const any = view() !== "mine", lent = any || lends(), can = (c, h) => c.plays && (any || (lent && c.key.startsWith("custom:")) || copies(c) > h.filter(x => x === c).length);
     let h = hand();
     for (let n = h.length; n < Turf.HAND; n++) h = Turf.fill(h, cards.filter(c => can(c, h))).slice(0, n + 1);      // one at a time, so copies are counted
     builds[use].hand = h.map(c => c.key); edited();
@@ -290,6 +290,11 @@
   };
   $(".tray .b").onclick = () => { $(".desk").classList.toggle("up"); desk(); };
   for (const id of ["f-text", "f-rarity", "f-group", "f-has", "f-sort", "f-mine"]) $("#" + id).addEventListener("input", grid);
+  $("#f-mine").addEventListener("input", e => store.set("view", e.target.value));
+  $("#mine-forget").onclick = () => {
+    if (!confirm("Remove your cards from this page? Your builds stay, and nothing changes in Discord.")) return;
+    own = null; store.set("own", null); store.set("view", "all"); refresh(); toast("Your cards are off this page. You can load them again any time");
+  };
 
   /* ------------------------------------------------------------------------ play */
   const STARTERS = [
@@ -331,8 +336,9 @@
   }
   tabs.forEach(t => t.onclick = () => { tab(t.dataset.tab); scrollTo({ top: 0 }); });
 
-  const refresh = () => { $("#mine-box").hidden = !own; $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
+  const refresh = () => { $("#f-mine").hidden = $("#mine-forget").hidden = !own; $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
   const made = new URLSearchParams(location.search).get("card");
+  $("#f-mine").value = ["mine", "missing"].includes(store.get("view", "all")) ? store.get("view", "all") : "all";
   const came = arrive(); refresh();
   if (made) { builder.load(made); history.replaceState(null, "", location.pathname + "#builder"); }
   tab(made || location.hash === "#builder" ? "builder-tab" : came || location.hash === "#database" ? "cards-tab" : location.hash === "#rules" ? "rules-tab" : "play-tab");
