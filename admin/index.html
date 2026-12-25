@@ -97,6 +97,7 @@
 
 <div id="modules"></div>
 
+<script src="../games/turf-war/engine.js"></script>
 <script>
 const BASE = window.location.pathname.replace(/\/admin\/?$/, '/');
 
@@ -672,6 +673,42 @@ function checkCommunity(data) {
   return issues;
 }
 
+// ── Turf War cards ────────────────────────────────────────────
+// Every active wiki character should have an entry in _data/cards.json, and every
+// entry should be one that Sini can use. Abilities come from the game's own engine.js.
+function checkCards(cards, canon, fan) {
+  const issues = [], who = c => c && (c.name || c.id) || '(no name)', code = t => '<code>' + t + '</code>';
+  if (!Array.isArray(cards) || !cards.length) return [err('_data/cards.json is missing, empty or has a typo, so Sini keeps her last good version')];
+  const seen = new Map(); cards.forEach(c => seen.set(c.id, (seen.get(c.id) || 0) + 1));
+  const twice = [...seen].filter(([, n]) => n > 1).map(([id]) => id);
+  if (twice.length) issues.push(err('Card id(s) used more than once: ' + twice.map(code).join(', ')));
+
+  const wiki = new Map();
+  [['canon', canon], ['fan', fan || []]].forEach(([kind, list]) => list.forEach(c => { if (c.wiki) wiki.set(kind + ':' + c.wiki, c); }));
+  const missing = [...wiki].filter(([id, c]) => c.active !== false && !seen.has(id));
+  const ready = missing.filter(([, c]) => c.image), noArt = missing.filter(([, c]) => !c.image);
+  if (ready.length) issues.push(warn(ready.length + ' wiki character(s) without a card: ' + ready.map(([id, c]) => c.name + ' ' + code(id)).join(', ') +
+    '. Run <code>/sin reindex</code> in Discord: Sini makes the card, and shows the lines to paste into _data/cards.json.'));
+  if (noArt.length) issues.push(info('No card yet, because there\'s no image: ' + noArt.map(([, c]) => c.name).join(', ')));
+  const gone = cards.filter(c => /^(canon|fan):/.test(c.id || '') && c.enabled !== false && (!wiki.has(c.id) || wiki.get(c.id).active === false));
+  if (gone.length) issues.push(warn('Card(s) without an active wiki character: ' + gone.map(c => who(c) + ' ' + code(c.id)).join(', ')));
+
+  const names = [], rarities = ['Common', 'Uncommon', 'Cherished', 'Rare', 'Epic', 'Legendary'];
+  const known = typeof Turf === 'object' ? Object.keys(Turf.ABILITIES) : null, symbol = v => v === 'claw' || v === 'shield';
+  cards.forEach(c => {
+    const g = c.game, bad = t => issues.push(err('Card ' + code(who(c)) + ': ' + t));
+    if (rarities.indexOf(c.rarity) === -1) bad('unknown rarity ' + code(c.rarity));
+    if (wiki.has(c.id) && wiki.get(c.id).name !== c.name) names.push(who(c) + ' (wiki: ' + wiki.get(c.id).name + ')');
+    if (!g) { issues.push(warn('Card ' + code(who(c)) + ' has no Turf War numbers')); return; }
+    ['top', 'right', 'bottom', 'left'].forEach(s => { if (!symbol(g[s]) && !(Number.isInteger(g[s]) && g[s] >= 0 && g[s] <= 10)) bad(s + ' must be 0 to 10, "claw" or "shield"'); });
+    if (known && g.keyword && known.indexOf(g.keyword) === -1) bad('unknown ability ' + code(g.keyword));
+    if (g.bond && !seen.has(g.bond.with)) bad('its bond is with ' + code(g.bond.with) + ', which has no card');
+  });
+  if (names.length) issues.push(info('Name differs from the wiki: ' + names.join(', ')));
+  if (!issues.length) issues.push(info('All ' + wiki.size + ' wiki characters have a card.'));
+  return issues;
+}
+
 // ── Main runner ────────────────────────────────────────────────
 async function run() {
   document.getElementById('run-btn').disabled = true;
@@ -685,7 +722,7 @@ async function run() {
   let totalErrors = 0, totalWarnings = 0, totalOk = 0;
 
   // Load core data
-  const [chars, contribs, gallery, library, cyoaManifest, lorePages, eras, timeline, stash, srObjects, srDefaults, community, fanChars] = await Promise.all([
+  const [chars, contribs, gallery, library, cyoaManifest, lorePages, eras, timeline, stash, srObjects, srDefaults, community, fanChars, cards] = await Promise.all([
     fetchJSON('_data/characters.json').catch(() => []),
     fetchJSON('contributors/contributors.json').catch(() => []),
     fetchJSON('gallery/gallery.json').catch(() => []),
@@ -699,6 +736,7 @@ async function run() {
     fetchJSON('sizeref/defaults.json').catch(() => ({})),
     fetchJSON('community/community.json').catch(() => ({})),
     fetchJSON('_data/fan-characters.json').catch(() => []),
+    fetchJSON('_data/cards.json').catch(() => null),
   ]);
 
   const cyoaResult = await checkCYOA(cyoaManifest);
@@ -734,6 +772,7 @@ async function run() {
     { id: 'stash',          fn: () => checkStash(stash, galleryIds, libraryIds) },
     { id: 'sizeref',        fn: () => checkSizeref(srObjects, srDefaults) },
     { id: 'community',      fn: () => Promise.resolve(checkCommunity(community)) },
+    { id: 'cards',          fn: () => Promise.resolve(checkCards(cards, chars, fanChars)) },
   ];
 
   for (const c of checks) {
@@ -772,6 +811,7 @@ const MODULES = [
   { id: 'stash',          label: 'Stash' },
   { id: 'sizeref',        label: 'Size Ref' },
   { id: 'community',      label: 'Community' },
+  { id: 'cards',          label: 'Turf War Cards' },
 ];
 
 const container = document.getElementById('modules');

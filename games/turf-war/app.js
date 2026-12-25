@@ -24,6 +24,14 @@
   const save = () => { store.set("builds", builds); store.set("use", use); };
   const legal = list => list.reduce((h, k) => by.has(k) && by.get(k).plays && Turf.fits(by.get(k), h) ? [...h, by.get(k)] : h, []).map(c => c.key);
 
+  /* Sini lends faction cards only to people whose own cards don't make a team of five */
+  const isTop = c => c.rarity === "Epic" || c.rarity === "Legendary";
+  const copies = c => Math.min(own?.[c.key] || 0, c.key.startsWith("custom:") ? 2 : 1);
+  const lends = () => {
+    const mine = cards.filter(c => c.plays && copies(c));
+    return Math.min(1, mine.filter(isTop).length) + mine.filter(c => !isTop(c)).reduce((n, c) => n + copies(c), 0) < Turf.HAND;
+  };
+
   /* ---------------------------------------------------- links from Sini and friends */
   function load(mine) {
     own = mine.own; store.set("own", own);
@@ -46,12 +54,12 @@
     const mine = Codes.readLink(link, keys), shared = new URLSearchParams(location.search).get("build");
     if (mine) load(mine);
     if (shared) {
-      const { hand: h, lost } = Codes.readBuild(shared, keys), good = legal(h);
+      const { hand: h, lost } = Codes.readBuild(shared, keys), good = legal(h), title = Codes.readName(location.search) || "Shared build";
       if (good.length) {
         const same = builds.findIndex(b => b.hand.join() === good.join());
-        if (same >= 0) use = same; else if (builds.length === 1 && !builds[0].hand.length) builds[0] = { name: "Shared build", hand: good };
-        else { builds.push({ name: "Shared build", hand: good }); use = builds.length - 1; }
-        toast("Shared build added" + (lost.length ? `. I don't know ${and(lost)}` : ""), 4500);
+        if (same >= 0) use = same; else if (builds.length === 1 && !builds[0].hand.length) builds[0] = { name: title, hand: good };
+        else { builds.push({ name: title, hand: good }); use = builds.length - 1; }
+        toast(`${title} added` + (lost.length ? `. I don't know ${and(lost)}` : ""), 4500);
       } else toast("That build link doesn't have any cards I know");
     }
     if (mine || shared) { history.replaceState(null, "", location.pathname); save(); }
@@ -132,7 +140,7 @@
       const x = el("button", "", t);
       x.setAttribute("aria-pressed", k === look.finish);
       x.onclick = () => {
-        look.finish = k; $("#zoom .big").replaceWith(bigEl(c, sides, k));
+        look.finish = k; const next = bigEl(c, sides, k); $("#zoom .big").replaceWith(next); CardPicture.over(next, c, sides, k);
         $$("button", looks).forEach(y => y.setAttribute("aria-pressed", y === x));
       };
       looks.append(x);
@@ -235,8 +243,8 @@
     if (toys && h.some(c => c.kws.includes("huntress"))) lines.push([true, `${toys === 1 ? "A [Toy]" : `${toys} [Toys]`} for your Huntress cards`]);
     lines.sort((x, y) => y[0] - x[0]);
     $(".team-notes").innerHTML = [...new Set(lines.map(([on, t]) => `<li class="${on ? "on" : ""}">${rich(t)}</li>`))].join("");
-    const miss = own ? [...new Set(b.hand.filter((k, i) => b.hand.slice(0, i + 1).filter(x => x === k).length > (own[k] || 0) && !k.startsWith("custom:")))].map(k => by.get(k).name) : [];
-    $("#miss").textContent = miss.length ? `You don't have ${and(miss)} yet. In Discord, Sini will fill in for ${miss.length === 1 ? "that card" : "those cards"}.` : "";
+    const lent = own && lends(), miss = own ? [...new Set(b.hand.filter((k, i) => b.hand.slice(0, i + 1).filter(x => x === k).length > (own[k] || 0) && !(lent && k.startsWith("custom:"))))].map(k => by.get(k).name) : [];
+    $("#miss").textContent = miss.length ? `You don't have enough copies of ${and(miss)}. In Discord, Sini will swap ${miss.length === 1 ? "it" : "them"} for your own cards.` : "";
     $("#play").disabled = $("#fill").disabled = false; $("#fill").disabled = !left;
     $("#play").textContent = left ? `Play (${left} to go)` : "Play this build"; $("#play").disabled = !!left;
     $("#code").disabled = $("#link").disabled = $("#clear").disabled = !h.length; $("#drop").disabled = builds.length < 2;
@@ -253,9 +261,14 @@
   $("#new").onclick = () => { builds.push({ name: `Build ${builds.length + 1}`, hand: [] }); use = builds.length - 1; changed(); $("#title").select(); };
   $("#drop").onclick = () => { const [gone] = builds.splice(use, 1); use = Math.max(0, use - 1); changed(); toast(`${gone.name} deleted`); };
   $("#clear").onclick = () => { builds[use].hand = []; edited(); };
-  $("#fill").onclick = () => { const pool = cards.filter(c => c.plays && (!own || own[c.key] || c.key.startsWith("custom:"))); builds[use].hand = Turf.fill(hand(), pool).map(c => c.key); edited(); };
-  $("#code").onclick = () => copy(Codes.build(builds[use].hand, keys), "Code copied. In Discord: /turfwar builds, then paste it as the code");
-  $("#link").onclick = () => copy(`${location.origin}${location.pathname}?build=${Codes.build(builds[use].hand, keys)}`, "Link copied");
+  $("#fill").onclick = () => { 
+    const lent = !own || lends(), can = (c, h) => c.plays && (!own || (lent && c.key.startsWith("custom:")) || copies(c) > h.filter(x => x === c).length);
+    let h = hand();
+    for (let n = h.length; n < Turf.HAND; n++) h = Turf.fill(h, cards.filter(c => can(c, h))).slice(0, n + 1);      // one at a time, so copies are counted
+    builds[use].hand = h.map(c => c.key); edited();
+  };
+  $("#code").onclick = () => copy(Codes.share(builds[use].name, builds[use].hand, keys), "Code copied. In Discord: /turfwar builds, then paste it as the code");
+  $("#link").onclick = () => copy(`${location.origin}${location.pathname}?build=${Codes.build(builds[use].hand, keys)}${Codes.nameInLink(builds[use].name)}`, "Link copied");
   function bringMine(t) {
     const mine = Codes.readMine(t, keys);
     if (!mine || !Object.keys(mine.own).length) return toast("That isn't a card code from Sini. It starts with own=", 4500);
@@ -271,8 +284,9 @@
     if (Codes.readMine(t, keys)) return bringMine(t);
     const { hand: h, lost } = Codes.readBuild(t, keys), good = legal(h);
     if (!good.length) return toast("That doesn't look like a build code");
-    builds.push({ name: "Shared build", hand: good }); use = builds.length - 1; changed();
-    toast("Build added" + (lost.length ? `. I don't know ${and(lost)}` : ""));
+    const title = Codes.readName(t) || "Shared build";
+    builds.push({ name: title, hand: good }); use = builds.length - 1; changed();
+    toast(`${title} added` + (lost.length ? `. I don't know ${and(lost)}` : ""));
   };
   $(".tray .b").onclick = () => { $(".desk").classList.toggle("up"); desk(); };
   for (const id of ["f-text", "f-rarity", "f-group", "f-has", "f-sort", "f-mine"]) $("#" + id).addEventListener("input", grid);

@@ -7,10 +7,25 @@ const Codes = (() => {
   const slug = (key, keys) => keys.filter(k => tail(k) === tail(key)).length < 2 ? tail(key) : key.replace(":", "~");
   const build = (hand, keys) => hand.map(k => slug(k, keys)).join(".");
 
+  /* A shared build takes its name along: "Paws and toys = jay.popo.vex", or &name= in a link */
+  const PLAIN = ["", "my build", "shared build"];
+  const clean = n => [...n.replace(/[=`<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim()].slice(0, 30).join("").trim();
+  const share = (name, hand, keys) => (PLAIN.includes(clean(name).toLowerCase()) ? "" : clean(name) + " = ") + build(hand, keys);
+  const nameInLink = name => PLAIN.includes(clean(name).toLowerCase()) ? "" : "&name=" + encodeURIComponent(clean(name)).replace(/[()'*!]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  function readName(text) {
+    text = text.trim().replace(/^[<`]+|[>`]+$/g, "");
+    if (/[?&]build=/.test(text)) {
+      const m = text.match(/[?&]name=([^&#\s]*)/);
+      try { return m ? clean(decodeURIComponent(m[1].replace(/\+/g, " "))) : ""; } catch { return ""; }
+    }
+    return text.includes("=") && !text.startsWith("own=") ? clean(text.slice(0, text.lastIndexOf("="))) : "";
+  }
+
   function readBuild(text, keys) {
     text = text.trim().replace(/^[<`]+|[>`]+$/g, "");
     const link = text.match(/[?&]build=([^&#]*)/);
     if (link) text = decodeURIComponent(link[1].replace(/\+/g, " "));
+    else text = text.slice(text.lastIndexOf("=") + 1);
     const known = new Map(keys.flatMap(k => [[slug(k, keys).toLowerCase(), k], [k.toLowerCase(), k]]));
     const words = text.toLowerCase().split(/[.,;+\s]+/).filter(Boolean).slice(0, 20);
     return { hand: words.filter(w => known.has(w)).map(w => known.get(w)), lost: words.filter(w => !known.has(w)) };
@@ -41,6 +56,6 @@ const Codes = (() => {
     const code = text.match(/own=[^\s`<>)]*/);
     return code && readLink(code[0], keys);
   }
-  return { build, readBuild, readLink, readMine, three };
+  return { build, share, nameInLink, readName, readBuild, readLink, readMine, three };
 })();
 if (typeof module !== "undefined") module.exports = Codes;
