@@ -15,7 +15,16 @@
     $("#cards-tab").innerHTML = '<p class="empty">The cards didn\'t load. Try again in a minute.</p>';
     return;
   }
-  const by = new Map(cards.map(c => [c.key, c])), keys = cards.map(c => c.key);
+  const copy = async (t, said) => {
+    try { await navigator.clipboard.writeText(t); toast(said); }
+    catch { prompt("Copy this:", t); }
+  };
+  /* cards = the real ones. mine = the ones you made and saved in the card builder. They can
+     go in builds and be played here, but Sini and the build codes only know the real ones. */
+  const keys = cards.map(c => c.key), real = new Set(keys);
+  const builder = Builder.init({ cards, toast, copy, store, play: h => begin(h, madeName(), true), changed: () => mineChanged() });
+  let mine = builder.saved(), by = new Map([...cards, ...mine].map(c => [c.key, c]));
+  const everything = () => [...cards, ...mine];
   let own = store.get("own", null), builds = store.get("builds", []), use = store.get("use", 0);
   builds = builds.filter(b => b && Array.isArray(b.hand)).map(b => ({ name: String(b.name || "My build"), hand: b.hand.filter(k => by.has(k)), sini: !!b.sini }));
   if (!builds.length) builds = [{ name: "My build", hand: [] }];
@@ -76,15 +85,15 @@
   $("#f-rarity").innerHTML = opt("", "Any rarity") + RARITIES.map(r => opt(r, r)).join("");
   $("#f-group").innerHTML = opt("", "Any faction") + Object.keys(FACTION).map(f => opt(f, f)).join("") + opt("none", "No faction");
   $("#f-has").innerHTML = Object.entries(has).map(([k, v]) => opt(k, v)).join("");
-  const words = c => [c.name, c.species, c.role, c.rarity, ...c.factions, ...c.kind, ...c.text.flat()].join(" ").toLowerCase();
-  const text = new Map(cards.map(c => [c, words(c)]));
+  const words = new Map(), text = c => words.get(c) ?? words.set(c, [c.name, c.species, c.role, c.rarity, ...c.factions, ...c.kind, ...c.text.flat(), c.custom ? "custom" : ""].join(" ").toLowerCase()).get(c);
+  const onlyMade = () => $("#f-made").getAttribute("aria-pressed") === "true";
   function wanted(c) {
     const h = $("#f-has").value, g = $("#f-group").value;
-    return $("#f-text").value.toLowerCase().split(/\s+/).every(w => text.get(c).includes(w)) &&
+    return $("#f-text").value.toLowerCase().split(/\s+/).every(w => text(c).includes(w)) && (!onlyMade() || c.custom) &&
       (!$("#f-rarity").value || c.rarity === $("#f-rarity").value) &&
       (!g || (g === "none" ? !c.factions.some(f => FACTION[f]) : c.factions.includes(g))) &&
       (!h || (h === "none" ? !c.text.length : h === "bond" ? c.bond : h === "toy" ? c.toy : c.kws.includes(h) || c.sides.includes(h) || c.bond?.gains === h)) &&
-      (view() === "all" || !!own[c.key] === (view() === "mine"));
+      (c.custom ? view() !== "missing" : view() === "all" || !!own[c.key] === (view() === "mine"));
   }
   const rank = c => RARITIES.indexOf(c.rarity), name = (a, b) => a.name.localeCompare(b.name);
   const why = c => {
@@ -103,18 +112,19 @@
     does.innerHTML = `<span>${what || (c.bond ? "" : "<small>No ability</small>")}${c.bond ? `<small>Bond with ${esc(c.bond.name)}</small>` : ""}</span>`;
     const plus = el("button", "b plus", "+"); plus.onclick = () => add(c);
     does.append(plus); e.append(open, does);
+    if (c.custom) e.append(el("span", "made", "Custom"));
     return e;
   }
   function grid() {
     const sort = $("#f-sort").value, h = hand();
-    let list = cards.filter(wanted);
+    let list = everything().filter(wanted);
     if (sort === "helps") { const w = new Map(list.map(c => [c, Turf.fits(c, h) && c.plays ? Turf.worth([...h, c]) : -1])); list.sort((a, b) => w.get(b) - w.get(a) || name(a, b)); }
     else list.sort(sort === "name" ? name : (a, b) => rank(a) - rank(b) || name(a, b));
     const box = $(".grid");
     box.replaceChildren(...list.map(c => { if (!cells.has(c)) cells.set(c, cell(c)); return cells.get(c); }));
     if (!list.length) box.innerHTML = '<p class="empty" style="grid-column:1/-1">No cards match that.</p>';
     const have = own ? cards.filter(c => own[c.key]).length : 0;
-    $(".count").textContent = `${list.length} of ${cards.length} cards` + (own ? `. You have ${have}.` : "");
+    $(".count").textContent = `${list.length} of ${cards.length + mine.length} cards` + (own ? `. You have ${have}.` : "") + (mine.length ? ` ${mine.length} custom.` : "");
     marks();
   }
   function marks() {
@@ -132,6 +142,7 @@
     if (inIt >= 0) b("Take out of build", () => { closeZoom(); out(inIt); });
     if (!no) b("Add to build", () => { closeZoom(); add(c); }).classList.add("main");
     if (c.bond && by.has(c.bond.with)) b(`See ${esc(c.bond.name)}`, () => look(by.get(c.bond.with)));
+    if (c.custom) b("Change it", () => { closeZoom(); builder.edit(c.key); tab("builder-tab"); scrollTo({ top: 0 }); });
     if (c.wiki) { const a = el("a", "b", "Wiki page"); a.href = `../../wiki/?character=${encodeURIComponent(c.key)}`; acts.append(a); }
     b("Close", () => closeZoom());
     const looks = el("div", "looks");
@@ -243,21 +254,27 @@
     if (toys && h.some(c => c.kws.includes("huntress"))) lines.push([true, `${toys === 1 ? "A [Toy]" : `${toys} [Toys]`} for your Huntress cards`]);
     lines.sort((x, y) => y[0] - x[0]);
     $(".team-notes").innerHTML = [...new Set(lines.map(([on, t]) => `<li class="${on ? "on" : ""}">${rich(t)}</li>`))].join("");
-    const lent = own && lends(), miss = own ? [...new Set(b.hand.filter((k, i) => b.hand.slice(0, i + 1).filter(x => x === k).length > (own[k] || 0) && !(lent && k.startsWith("custom:"))))].map(k => by.get(k).name) : [];
-    $("#miss").textContent = miss.length ? `You don't have enough copies of ${and(miss)}. In Discord, Sini will swap ${miss.length === 1 ? "it" : "them"} for your own cards.` : "";
+    const lent = own && lends(), miss = own ? [...new Set(b.hand.filter((k, i) => real.has(k) && b.hand.slice(0, i + 1).filter(x => x === k).length > (own[k] || 0) && !(lent && k.startsWith("custom:"))))].map(k => by.get(k).name) : [];
+    const made = h.filter(c => c.custom).map(c => c.name);
+    $("#miss").textContent = made.length ? `${and(made)} ${made.length === 1 ? "is a custom card" : "are custom cards"}, so this build only works on this page, and matches with it count as playtests.` :
+      miss.length ? `You don't have enough copies of ${and(miss)}. In Discord, Sini will swap ${miss.length === 1 ? "it" : "them"} for your own cards.` : "";
     $("#play").disabled = $("#fill").disabled = false; $("#fill").disabled = !left;
     $("#play").textContent = left ? `Play (${left} to go)` : "Play this build"; $("#play").disabled = !!left;
-    $("#code").disabled = $("#link").disabled = $("#clear").disabled = !h.length; $("#drop").disabled = builds.length < 2;
+    $("#clear").disabled = !h.length; $("#code").disabled = $("#link").disabled = !h.length || !!made.length; $("#drop").disabled = builds.length < 2;
     $(".tray .minis").replaceChildren(...h.map(art), ...Array.from({ length: left }, () => el("span", "gap")));
     $(".tray .b").textContent = $(".desk").classList.contains("up") ? "Close" : `Build ${h.length}/5`;
     teams();
   }
-  const copy = async (t, said) => {
-    try { await navigator.clipboard.writeText(t); toast(said); }
-    catch { prompt("Copy this:", t); }
-  };
+  /* a card of yours was saved, changed or deleted in the builder */
+  function mineChanged() {
+    for (const c of mine) cells.delete(c);
+    mine = builder.saved(); by = new Map(everything().map(c => [c.key, c]));
+    for (const b of builds) { const good = legal(b.hand.filter(k => by.has(k))); if (good.join() !== b.hand.join()) { b.hand = good; delete b.sini; } }
+    save(); refresh();
+  }
+  $("#f-made").onclick = e => { e.currentTarget.setAttribute("aria-pressed", !onlyMade()); grid(); };
   $("#pick").onchange = e => { use = +e.target.value; changed(); };
-  $("#title").oninput = e => { builds[use].name = e.target.value.slice(0, 30) || "My build"; delete builds[use].sini; save(); $("#pick").options[use].textContent = `${builds[use].name} (${builds[use].hand.length})`; };
+  $("#title").oninput = e => { builds[use].name = e.target.value.slice(0, 30) || "My build"; delete builds[use].sini; save(); $("#pick").options[use].textContent = `${builds[use].name} (${builds[use].hand.length})`; teams(); };
   $("#new").onclick = () => { builds.push({ name: `Build ${builds.length + 1}`, hand: [] }); use = builds.length - 1; changed(); $("#title").select(); };
   $("#drop").onclick = () => { const [gone] = builds.splice(use, 1); use = Math.max(0, use - 1); changed(); toast(`${gone.name} deleted`); };
   $("#clear").onclick = () => { builds[use].hand = []; edited(); };
@@ -304,29 +321,122 @@
     ["The Resistance", "Keep them side by side and they can't be captured. Play Smuggler first.", "libby.adhara.anchor.anchor.smuggler"],
     ["Paws and toys", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.popo.juxta.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];
-  let level = store.get("level", 1.1);
-  function begin(h) { $(".desk").classList.remove("up"); Duel.start(h, cards, level, () => { desk(); }); }
+  /* ---- Setting up a match. Two questions: who you play (MODES) and with what cards (FORMATS).
+     A new way to play, like the roguelike, is one more line in MODES plus, if it needs
+     settings of its own, a <div class="set mode-panel" data-mode="..."> in index.html.
+     start(choice) gets what was picked under Cards: { kind, name, list } where kind is
+     "mine", "starter", "random" or "draft", and list is the five cards (null if not fixed). */
+  const MODES = [
+    { id: "sini", name: "Sini", blurb: "Practice against the bot. Any card, no prizes.", go: "Play Sini", start: c => play(c) },
+    { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs. Nothing is won or counted.", go: "Open a room", start: () => versus.open() }
+  ];
+  const FORMATS = [
+    { id: "build", name: "A build", blurb: "Five cards you chose." },
+    { id: "draft", name: "Draft", blurb: "You each get five packs of three cards and take one from every pack. The building rules don't count, so a lucky draft can have more than one Epic or Legendary." },
+    { id: "random", name: "Random", blurb: "A random hand, like the ones Sini gets." }
+  ];
+  const DRAFT = { kind: "draft", name: "Draft", note: "", list: null }, RANDOM = { kind: "random", name: "Surprise me", note: "A random hand, like the ones Sini gets.", list: null };
+  const LEVELS = { 2.6: "Sleepy", 1.1: "Normal", 0.3: "Sharp" };
+  /* streak = wins in a row against Sini with the same cards at the same level */
+  let streak = 0, bests = store.get("best", {});
+  let level = store.get("sini", 1.1), last = null, again = null, mode = store.get("mode", "sini"), format = store.get("format", "build"), chosen = store.get("chosen", null), open = !!store.get("starters", false);
   const five = list => list.length === Turf.HAND;
-  function team(title, note, list) {
-    const b = el("button", "team", `<b>${esc(title)}</b>${note ? `<p>${note}</p>` : ""}`);
-    if (list) { const m = el("div", "minis"); m.style.marginTop = note ? "" : ".7rem"; m.append(...list.map(art)); b.append(m); }
-    b.onclick = () => begin(list); return b;
+  const setLevel = v => { level = LEVELS[v] ? v : 1.1; v = level; store.set("sini", v); $$(".level button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === v)); };
+  const levels = () => { const d = el("div", "level"); d.innerHTML = $(".play .level").innerHTML; $$("button", d).forEach(b => b.onclick = () => setLevel(+b.dataset.v)); return d; };
+  /* every ready-made hand: your finished builds, the starters, and a random one */
+  function choices() {
+    const out = builds.map(b => ({ kind: "mine", name: b.name, note: "", list: b.hand.map(k => by.get(k)) })).filter(c => five(c.list));
+    out.push(...starters.map(([n, t, l]) => ({ kind: "starter", name: n, note: t, list: l })), RANDOM);
+    return out;
   }
+  const is = (a, b) => !!a && !!b && a.kind === b.kind && a.name === b.name;
+  /* what's picked under Cards. For a build, until you pick one: the one you're working on,
+     else any of yours, else nothing yet */
+  function current() {
+    if (format === "draft") return DRAFT;
+    if (format === "random") return RANDOM;
+    const all = choices().filter(c => c.kind !== "random");
+    return all.find(c => is(c, chosen)) ?? all.find(c => c.kind === "mine" && c.name === builds[use].name) ?? all.find(c => c.kind === "mine") ?? null;
+  }
+  const same = (a, b) => a === b || (!!a && !!b && a.map(c => c.key).join() === b.map(c => c.key).join());
+  const madeName = () => `Trying out ${builder.name || "your card"}`;
+  /* a match against Sini. choice = { kind, name, list }, foe = her hand if it isn't random */
+  function begin(list, name = "The same cards", made = false, kind = "", foe = null, keep = false) {
+    $(".desk").classList.remove("up"); last = { kind, name, list, made };
+    if (!keep) streak = 0;
+    Duel.start(list, cards, level, () => { desk(); }, { after: between, again: () => again(), ...(foe ? { foe: { name: "Sini", hand: foe } } : {}),
+      ...(streak ? { tag: { text: `Streak ${streak} · ${LEVELS[level]}`, kind: "std" } } : {}) });
+  }
+  function play(c) {
+    if (c.kind !== "draft") return begin(c.list, c.name, c.made, c.kind);
+    if ($("#duel").hidden === false) Duel.quit();
+    Draft.run({ packs: Draft.packs(cards), note: "Sini drafts from packs of her own.", done: h => begin(h, DRAFT.name, false, "draft", Draft.sini(Draft.packs(cards))) });
+  }
+  /* After a match against Sini. A win with fixed cards can be kept going as a streak: the
+     same cards and level against a fresh hand of hers. Or pick other cards or another
+     level, which starts over. A loss shows how far the streak got. */
+  function between({ won, box }) {
+    const runs = !!last.list && !last.made, was = streak, lvl = LEVELS[level], what = last.kind === "draft" ? "your drafted hand" : last.name;
+    if (runs && won) {
+      streak++;
+      if (streak > (bests[level] || 0)) { bests[level] = streak; store.set("best", bests); }
+      box.append(el("p", "streak", `Streak: ${streak}`), el("p", "vs-status", `${streak === 1 ? "One win" : `${streak} wins in a row`} against ${lvl} Sini. Keep going with the same cards and see how far you get.`));
+      const more = el("button", "go", "Keep the streak going"), cur = last, at = level;
+      more.onclick = () => { setLevel(at); begin(cur.list, cur.name, false, cur.kind, cur.kind === "draft" ? Draft.sini(Draft.packs(cards)) : null, true); };
+      box.append(more);
+    } else if (runs && was) {
+      $("#end h2").textContent = "Streak over";
+      $("#end h2+p").textContent = was === 1 ? "One win" : `${was} wins in a row`;
+      box.append(el("p", "vs-status", `Against ${lvl} Sini, with ${what}. Your best against her at this level: ${bests[level] || was}.`));
+      streak = 0;
+    } else streak = 0;
+    const fresh = runs && won;
+    $("#again").textContent = fresh ? "Start over" : "Play again"; $("#again").classList.toggle("alt", fresh);
+    const opts = [...choices(), DRAFT];
+    let at = last.made ? -1 : opts.findIndex(o => last.kind === "draft" ? o.kind === "draft" : o.name === last.name && same(o.list, last.list));
+    if (at < 0) { opts.unshift(last); at = 0; }
+    const pick = el("label", "pick", "<span>Your cards</span>"), sel = el("select"), lv = el("div", "pick", "<span>Sini plays</span>");
+    box.append(el("h3", "", fresh ? "Or start over with" : "Next match"));
+    sel.setAttribute("aria-label", "Your cards"); sel.innerHTML = opts.map((o, i) => `<option value="${i}">${esc(o.kind === "draft" ? "A new draft" : o.name)}</option>`).join(""); sel.value = at;
+    pick.append(sel); lv.append(levels()); box.append(pick, lv);
+    again = () => play(opts[+sel.value]);
+  }
+  function team(c, on) {
+    const b = el("button", "team", `<b>${esc(c.name)}</b>${c.note ? `<p>${c.note}</p>` : ""}`);
+    if (c.list) { const m = el("div", "minis"); m.append(...c.list.map(art)); b.append(m); }
+    b.setAttribute("aria-pressed", on);
+    b.onclick = () => { chosen = { kind: c.kind, name: c.name }; store.set("chosen", chosen); teams(); };
+    return b;
+  }
+  /* draw the setup panel again */
   function teams() {
-    const mine = builds.map(b => [b.name, b.hand.map(k => by.get(k))]).filter(([, l]) => five(l));
-    $("#my-teams").replaceChildren(...mine.map(([n, l]) => team(n, "", l)));
-    $("#my-teams").hidden = !mine.length; $("#no-teams").hidden = !!mine.length;
+    const all = choices(), now = current(), yours = all.filter(c => c.kind === "mine"), m = MODES.find(x => x.id === mode), f = FORMATS.find(x => x.id === format);
+    $("#my-teams").replaceChildren(...yours.map(c => team(c, is(c, now))));
+    $("#starters").replaceChildren(...all.filter(c => c.kind === "starter").map(c => team(c, is(c, now))));
+    $("#my-teams").hidden = !yours.length; $("#no-teams").hidden = !!yours.length;
+    $("#starters").hidden = !open; $("#starters-toggle").setAttribute("aria-expanded", open);
+    $("#starters-toggle").textContent = open ? "Hide the starter hands" : "Show the starter hands";
+    $("#build-pick").hidden = format !== "build";
+    $("#mode-blurb").textContent = m.blurb; $("#format-blurb").textContent = f.blurb;
+    $$(".modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === mode));
+    $$(".formats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === format));
+    $$(".mode-panel").forEach(x => { x.hidden = x.dataset.mode !== mode; });
+    $("#start").textContent = m.go; $("#start").disabled = !now && mode !== "friend";      // with a friend you pick in the room
+    $("#start-what").textContent = mode !== "friend" && !now ? "Pick a build first, or try a draft." : mode === "friend" ? (format === "draft" ? "You'll each draft once they join." : "You can still change your cards in the room.") : now.kind === "mine" || now.kind === "starter" ? `With ${now.name}.` : "";
   }
-  $("#starters").append(...STARTERS.map(([n, t, code]) => [n, t, legal(Codes.readBuild(code, keys).hand).map(k => by.get(k))]).filter(x => five(x[2])).map(x => team(...x)),
-    team("Surprise me", "A random hand, like the ones Sini gets.", null));
-  $("#play").onclick = () => begin(hand());
-  $$(".level button").forEach(b => {
-    b.setAttribute("aria-pressed", +b.dataset.v === level);
-    b.onclick = () => { level = +b.dataset.v; store.set("level", level); $$(".level button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
-  });
+  function setMode(id) { mode = MODES.some(m => m.id === id) ? id : MODES[0].id; store.set("mode", mode); teams(); }
+  function setFormat(id) { format = FORMATS.some(f => f.id === id) ? id : FORMATS[0].id; store.set("format", format); teams(); }
+  const starters = STARTERS.map(([n, t, code]) => [n, t, legal(Codes.readBuild(code, keys).hand).map(k => by.get(k))]).filter(x => five(x[2]));
+  const seg = (box, list, set) => $(box).append(...list.map(x => { const b = el("button", "b", x.name); b.dataset.v = x.id; b.onclick = () => set(x.id); return b; }));
+  seg(".modes", MODES, setMode); seg(".formats", FORMATS, setFormat);
+  $("#starters-toggle").onclick = () => { open = !open; store.set("starters", open); teams(); };
+  $("#start").onclick = () => { const now = current(); if (now || mode === "friend") MODES.find(m => m.id === mode).start(now); };
+  $("#play").onclick = () => begin(hand(), builds[use].name);
+  $$(".level button").forEach(b => { b.onclick = () => setLevel(+b.dataset.v); });
+  setLevel(level);
   $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
-  const builder = Builder.init({ cards, toast, copy, store, play: begin });
+  const versus = Versus.init({ cards, toast, copy, store, choices, picked: () => choices().findIndex(c => is(c, current())), format: () => format === "draft" ? "draft" : "build" });
 
   /* ------------------------------------------------------------------------ tabs */
   const tabs = $$(".tw-tabs button");
@@ -336,12 +446,13 @@
   }
   tabs.forEach(t => t.onclick = () => { tab(t.dataset.tab); scrollTo({ top: 0 }); });
 
-  const refresh = () => { $("#f-mine").hidden = $("#mine-forget").hidden = !own; $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
-  const made = new URLSearchParams(location.search).get("card");
+  const refresh = () => { $("#f-mine").hidden = $("#mine-forget").hidden = !own; $("#f-made").hidden = !mine.length; if (!mine.length) $("#f-made").setAttribute("aria-pressed", false); $("#mine-load").textContent = own ? "Update my cards" : "Load my cards"; grid(); desk(); };
+  const made = new URLSearchParams(location.search).get("card"), room = new URLSearchParams(location.search).get("room");
   $("#f-mine").value = ["mine", "missing"].includes(store.get("view", "all")) ? store.get("view", "all") : "all";
-  const came = arrive(); refresh();
+  const came = arrive(); refresh(); setFormat(format); setMode(mode);
   if (made) { builder.load(made); history.replaceState(null, "", location.pathname + "#builder"); }
   tab(made || location.hash === "#builder" ? "builder-tab" : came || location.hash === "#database" ? "cards-tab" : location.hash === "#rules" ? "rules-tab" : "play-tab");
   addEventListener("hashchange", () => { if (arrive()) { refresh(); tab("cards-tab"); } });
+  if (room) { history.replaceState(null, "", location.pathname); tab("play-tab"); setMode("friend"); versus.join(room); }
   document.body.classList.add("tw-ready");
 })();

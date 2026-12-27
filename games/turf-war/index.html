@@ -33,9 +33,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Cormorant+SC:wght@300;400;600&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../_shared/styles-global.css?v=1780202227" />
-  <link rel="stylesheet" href="cards.css?v=1784000000" />
-  <link rel="stylesheet" href="styles.css?v=1784000000" />
-  <link rel="stylesheet" href="duel.css?v=1784000000" />
+  <link rel="stylesheet" href="cards.css?v=1790000000" />
+  <link rel="stylesheet" href="styles.css?v=1790000000" />
+  <link rel="stylesheet" href="duel.css?v=1790000000" />
 </head>
 <body>
 <main class="tw">
@@ -60,6 +60,7 @@
         <button class="b" id="mine-load">Load my cards</button>
         <select id="f-mine" aria-label="Which cards to show" hidden><option value="all">Every card</option><option value="mine">Only my cards</option><option value="missing">Cards I don't have</option></select>
         <button class="b" id="mine-forget" hidden>Remove my cards</button>
+        <button class="b" id="f-made" aria-pressed="false" hidden>Custom cards</button>
       </div>
       <p class="count" aria-live="polite"></p>
       <div class="grid"></div>
@@ -79,14 +80,36 @@
   </section>
 
   <section id="play-tab" class="play">
-    <h2>How well should Sini play?</h2>
-    <div class="level" role="group" aria-label="How well Sini plays"><button class="b" data-v="2.6">Sleepy</button><button class="b" data-v="1.1">Normal</button><button class="b" data-v="0.3">Sharp</button></div>
-    <h2>Your builds</h2>
-    <p class="hint" id="no-teams">Make a build of five cards in the Database tab and it shows up here.</p>
-    <div class="teams" id="my-teams"></div>
-    <h2>Starter hands</h2>
-    <div class="teams" id="starters"></div>
-    <p class="hint">This is practice, so you can play any card and there are no prizes. Win cards by playing against people on Discord.</p>
+    <div class="setup">
+      <div class="set">
+        <h2>Opponent</h2>
+        <div><div class="seg modes" role="group" aria-label="Opponent"></div><p class="hint" id="mode-blurb"></p></div>
+      </div>
+      <div class="set mode-panel" data-mode="sini">
+        <h2>She plays</h2>
+        <div><div class="seg level" role="group" aria-label="How well Sini plays"><button class="b" data-v="2.6">Sleepy</button><button class="b" data-v="1.1">Normal</button><button class="b" data-v="0.3">Sharp</button></div></div>
+      </div>
+      <div class="set mode-panel" data-mode="friend" hidden>
+        <h2>Room</h2>
+        <div class="friend">
+          <label><span>Your name</span><input id="vs-name" maxlength="20" placeholder="So they know it's you" autocomplete="off" /></label>
+          <label><span>Got a code from them?</span><span class="join"><input id="vs-code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="b" id="vs-join">Join</button></span></label>
+        </div>
+      </div>
+      <div class="set">
+        <h2>Cards</h2>
+        <div>
+          <div class="seg formats" role="group" aria-label="Cards"></div><p class="hint" id="format-blurb"></p>
+          <div id="build-pick">
+            <p class="hint" id="no-teams">You don't have a finished build yet. Make one in the Database tab, or use a starter hand.</p>
+            <div class="teams" id="my-teams"></div>
+            <button class="b thin" id="starters-toggle" aria-expanded="false" aria-controls="starters">Show the starter hands</button>
+            <div class="teams" id="starters" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="go-row"><button class="b main" id="start">Play</button><p class="hint" id="start-what" aria-live="polite"></p></div>
+    </div>
   </section>
 
   <section id="builder-tab" class="make" hidden></section>
@@ -109,9 +132,10 @@
 <div id="duel" class="waiting" hidden>
  <div class="top">
   <button class="icon" id="quit" aria-label="Leave the duel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="score"><span class="who">You <b id="s0" style="color:#ff8aa2">0</b></span><div class="bar"><i></i><i></i></div><span class="who"><b id="s1" style="color:#8fc4ff">0</b> Sini</span></div>
+  <div class="score"><span class="who">You <b id="s0" style="color:#ff8aa2">0</b></span><div class="bar"><i></i><i></i></div><span class="who"><b id="s1" style="color:#8fc4ff">0</b> <span id="foe-name">Sini</span></span></div>
   <button class="icon" id="sound" aria-label="Sound off" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" style="display:none" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path id="mute" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
   <div class="pips" aria-hidden="true"></div>
+  <button class="tag" id="tag" hidden></button>
  </div>
  <div class="foerow"><div class="foehand" aria-hidden="true"></div></div>
  <div class="board"></div>
@@ -120,16 +144,20 @@
 </div>
 <svg id="aim" aria-hidden="true"><defs><linearGradient id="shaft" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a2233"/><stop offset=".6" stop-color="#d98a5a"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient></defs><path/></svg>
 <div id="fx"></div><div id="banner" role="status"></div>
-<section class="sheet end" id="end" hidden><div><h2></h2><p></p><button class="go" id="again">Play again</button><button class="go alt" id="change">Leave</button></div></section>
+<section class="sheet end" id="end" hidden><div><h2></h2><p></p><div class="next" id="next"></div><button class="go" id="again">Play again</button><button class="go alt" id="change">Leave</button></div></section>
+<section class="sheet room" id="room" hidden><div class="panel"></div></section>
+<section class="sheet room draft" id="draft" hidden><div class="panel"></div></section>
 <div id="zoom" hidden role="dialog" aria-modal="true" tabindex="-1"></div>
-<script src="engine.js?v=1784000000"></script>
-<script src="codes.js?v=1784000000"></script>
-<script src="data.js?v=1784000000"></script>
-<script src="picture.js?v=1784000000"></script>
-<script src="cards.js?v=1784000000"></script>
-<script src="duel.js?v=1784000000"></script>
-<script src="builder.js?v=1784000000"></script>
-<script src="app.js?v=1784000000"></script>
+<script src="engine.js?v=1790000000"></script>
+<script src="codes.js?v=1790000000"></script>
+<script src="data.js?v=1790000000"></script>
+<script src="picture.js?v=1790000000"></script>
+<script src="cards.js?v=1790000000"></script>
+<script src="duel.js?v=1790000000"></script>
+<script src="builder.js?v=1790000000"></script>
+<script src="draft.js?v=1790000000"></script>
+<script src="versus.js?v=1790000000"></script>
+<script src="app.js?v=1790000000"></script>
 <script src="../../_shared/nav.js?v=1782400000"></script>
 <script>initNav('games');</script>
 </body>

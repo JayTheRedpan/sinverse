@@ -1,7 +1,7 @@
 /* Puts the cards together: numbers, rarities and bonds from _data/cards.json (the file Sini
    reads too), and names, species, heights, factions and art from the character files. */
 const CardData = (() => {
-  const SITE = ["species", "height", "faction", "class", "role", "image", "profile_image"];
+  const SITE = ["species", "height", "faction", "class", "role", "image", "profile_image", "artist"];
   const grab = async (url, need) => {
     const r = await fetch(url, { cache: "no-cache" });
     if (!r.ok) { if (need) throw Error(`${url} (${r.status})`); return []; }
@@ -31,7 +31,9 @@ const CardData = (() => {
       pack: factions.includes("The Pack"), resistance: factions.includes("The Resistance"), factions, kind,
       species, role, cls: kind[0] || "", tall: tall(entry.height), text: plays ? text(game, names) : [],
       face: entry.profile_image || "", full: /:\/\//.test(entry.image || "") ? entry.image : "",
-      wiki: /^(canon|fan):/.test(entry.id) ? entry.id.split(":")[1] : null
+      wiki: /^(canon|fan):/.test(entry.id) ? entry.id.split(":")[1] : null,
+      // who drew the picture: "artist": "Name" on the card in cards.json, or on the character in characters.json
+      artist: typeof entry.artist === "string" ? entry.artist.replace(/\s+/g, " ").trim().slice(0, 40) : ""
     };
   }
   async function load(base = "../../_data/") {
@@ -47,5 +49,5 @@ const CardData = (() => {
       return make({ ...facts, ...c }, names);
     });
   }
-  return { load, make };
+  return { load, make, text };
 })();

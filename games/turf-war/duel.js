@@ -1,10 +1,17 @@
-/* The duel against Sini: touch, animation and sound. The rules are in engine.js, the cards
-   in cards.js. Use: Duel.start(yourFiveCards, allCards, sloppiness, onLeave) */
+/* The duel: touch, animation and sound. The rules are in engine.js, the cards in cards.js.
+   Against Sini:      Duel.start(yourFiveCards, allCards, sloppiness, onLeave, { after, again })
+   Against a person:  the same, with { foe: { name, hand }, setup, net, tag } from versus.js.
+     foe.hand  their five cards          setup  { first, blocked, gold }, the same for both
+     net       { send(move), broken() }  their moves come back in through Duel.receive(move)
+     tag       { text, kind, banner, more() }  the "Standard match" / "Playtest match" label
+     after({ won, box })  fill the box on the end screen (build picker and so on)
+     again()              what "Play again" does, if not simply the same match again */
 const Duel = (() => {
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 250) : ms));
 const ME = 0, FOE = 1;
 let match, team, pool, leave, level = 1.1, busy = true, picked = null, game = 0;
+let how = {}, foe = { name: "Sini" }, net = null, inbox = [], wake = null;
 
 function about(c) {
   const parts = c.kws.map(k => `<em>${Turf.ABILITIES[k][0]}:</em> ${rich(Turf.ABILITIES[k][1])}`);
@@ -13,13 +20,13 @@ function about(c) {
 }
 function info(html) {
   $(".info").innerHTML = html ?? (busy || match.over ? "" : match.team === ME ?
-    "<span>Drag from a card to a space. Click any card to see it in full.</span>" : "<span>Sini is thinking…</span>");
+    "<span>Drag from a card to a space. Click any card to see it in full.</span>" : `<span>${net ? `Waiting for ${esc(foe.name)}…` : `${esc(foe.name)} is thinking…`}</span>`);
 }
 
 /* ----------------------------------------------------------------- layout -- */
 function size() {
   const W = innerWidth, H = innerHeight;
-  const h = Math.min((H - 232) / 4.06, (Math.min(W, 620) - 44) / 3 * 1.25, 200);
+  const h = Math.min((H - 232 - (how.tag ? 24 : 0)) / 4.06, (Math.min(W, 620) - 44) / 3 * 1.25, 200);
   document.documentElement.style.setProperty("--w", Math.max(74, Math.floor(h / 1.25)) + "px");
   if (match && !$("#duel").hidden) fan();
 }
@@ -116,12 +123,21 @@ function sound(kind) {
 }
 
 /* ------------------------------------------------------------ playing a card -- */
-async function play(index, tile) {
-  const id = game, who = match.team, before = match.cells.map((c, i) => c && match.safe(i));
+/* The board as a line of text, the same for both players, to check they still agree */
+const digest = who => match.cells.map(c => c ? (c.team === who ? "a" : "b") + c.sides.join(",") + (c.locked ? "L" : "") : "-").join("|");
+function receive(move) { inbox.push(move); wake?.(); }
+async function incoming(id) {
+  while (!inbox.length) { await new Promise(r => wake = r); if (id !== game) return null; }
+  return inbox.shift();
+}
+async function play(index, tile, sum) {
+  const id = game, who = match.team, turn = match.turn, before = match.cells.map((c, i) => c && match.safe(i));
   busy = true; drop();
   const mine = who === ME, src = mine ? handEls()[index] : $$(".foehand span")[index];
   const start = src.getBoundingClientRect(), cell = tiles()[tile], end = cell.getBoundingClientRect();
   const r = match.play(index, tile);
+  if (net && mine) net.send({ t: "move", n: turn, i: index, tile, sum: digest(who) });
+  if (net && !mine && sum !== digest(who)) return net.broken();
   src.remove();
   const el = cardEl(r.card, who, r.sides);
   el.style.left = end.left + "px"; el.style.top = end.top + "px";
@@ -187,8 +203,17 @@ async function next(last) {
     busy = false; status(); info();
     return;
   }
-  busy = true; status(); info("<span>Sini is thinking…</span>");
-  if (last === FOE) await banner("Sini goes again", "", 1000);
+  busy = true; status(); info();
+  if (last === FOE) await banner(`${esc(foe.name)} goes again`, "", 1000);
+  if (id !== game) return;
+  if (net) {                                 // a person: their move arrives when they make it
+    const m = await incoming(id);
+    if (!m || id !== game) return;
+    if (m.n !== match.turn || !Number.isInteger(m.i) || m.i < 0 || m.i >= match.hands[FOE].length || !match.empty().includes(m.tile)) return net.broken();
+    $$(".foehand span")[m.i].classList.add("think"); await wait(260);
+    if (id === game) play(m.i, m.tile, m.sum);
+    return;
+  }
   await wait(500 + Math.random() * 500);
   if (id !== game) return;
   const [i, tile] = match.choose(level), s = $$(".foehand span")[i];
@@ -199,12 +224,14 @@ function finish() {
   const [a, b] = match.score(), won = a > b, end = $("#end");
   sound(won ? "win" : "lose");
   $("h2", end).textContent = won ? "Victory" : "Defeat";
-  $("p", end).textContent = won ? `You held the turf, ${a} to ${b}.` : `Sini held the turf, ${b} to ${a}.`;
+  $("p", end).textContent = won ? `You held the turf, ${a} to ${b}.` : `${foe.name} held the turf, ${b} to ${a}.`;
+  $("#next").replaceChildren(); $("#again").hidden = false; $("#again").textContent = "Play again";
+  how.after?.({ won, box: $("#next") });
   end.classList.toggle("lost", !won); end.hidden = false; info("");
   end.animate([{ opacity: 0 }, { opacity: 1 }], 350);
   $("h2", end).animate([{ transform: "scale(2.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "cubic-bezier(.3,1.4,.5,1)" });
   if (won) for (let i = 0; i < 6; i++) setTimeout(() => bits(innerWidth * Math.random(), innerHeight * (.2 + Math.random() * .4), ["#ffcf5a", "#ff8aa2", "#fff"][i % 3], 22, 130), i * 170);
-  $("#again").focus({ preventScroll: true });
+  if (!$("#again").hidden) $("#again").focus({ preventScroll: true });
 }
 
 /* ------------------------------------------------------------------- touch -- */
@@ -277,11 +304,14 @@ function grab(el) {
 }
 
 /* ------------------------------------------------------------------- start -- */
-async function start(cards, all, sloppiness, onLeave) {
+async function start(cards, all, sloppiness, onLeave, opts = {}) {
   const id = ++game; team = cards; pool = all; level = sloppiness; leave = onLeave; busy = true; picked = null; shown = null;
+  how = opts; foe = opts.foe ?? { name: "Sini" }; net = opts.net ?? null; inbox = []; wake?.(); wake = null;
+  $("#foe-name").textContent = foe.name;
+  const tag = $("#tag"); tag.hidden = !opts.tag; tag.textContent = opts.tag?.text ?? ""; tag.className = "tag " + (opts.tag?.kind ?? ""); tag.onclick = opts.tag?.more ?? null;
   $("#duel").hidden = false; $("#end").hidden = true; document.body.classList.add("dueling"); fx.innerHTML = "";
   const playable = pool.filter(c => c.plays);
-  match = new Turf.Match([cards ?? Turf.randomHand(playable), Turf.randomHand(playable)]);
+  match = new Turf.Match([cards ?? Turf.randomHand(playable), foe.hand ?? Turf.randomHand(playable)], opts.setup);
   $(".board").innerHTML = "";
   for (let i = 0; i < 9; i++) {
     const t = document.createElement("button");
@@ -304,13 +334,13 @@ async function start(cards, all, sloppiness, onLeave) {
     { duration: calm ? 1 : 420, delay: calm ? 0 : i * 110, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
   await wait(1000);
   if (id !== game) return;
-  if (match.team === ME) await banner("You go first", "", 1100); else await banner("Sini goes first", "", 1100);
+  await banner(match.team === ME ? "You go first" : `${esc(foe.name)} goes first`, opts.tag?.banner ?? "", opts.tag?.banner ? 1700 : 1100);
   if (id !== game) return;
   if (match.team === ME) { busy = false; status(); info(); } else next(null);
 }
-function quit() { game++; closeZoom?.(); $("#duel").hidden = $("#end").hidden = true; $("#fx").innerHTML = ""; document.body.classList.remove("dueling"); leave?.(); }
-$("#again").onclick = () => start(team, pool, level, leave);
+function quit() { game++; wake?.(); closeZoom?.(); $("#duel").hidden = $("#end").hidden = true; $("#fx").innerHTML = ""; document.body.classList.remove("dueling"); leave?.(); }
+$("#again").onclick = () => how.again ? how.again() : start(team, pool, level, leave, how);
 $("#change").onclick = $("#quit").onclick = quit;
 $("#sound").onclick = () => { loud = !loud; $("#sound").setAttribute("aria-pressed", loud); $("#sound").setAttribute("aria-label", loud ? "Sound on" : "Sound off"); $("#waves").style.display = loud ? "" : "none"; $("#mute").style.display = loud ? "none" : ""; sound("pick"); };
-return { start, quit, get state() { return { match, busy, picked, game }; } };
+return { start, quit, receive, get state() { return { match, busy, picked, game }; } };
 })();

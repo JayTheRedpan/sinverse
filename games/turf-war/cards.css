@@ -104,3 +104,6 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 /* the open card as one picture, for copying and saving. See picture.js */
 :is(#zoom,.b-card) .big>*{pointer-events:none}:is(#zoom,.b-card) .big :is(.stand,.flat){pointer-events:auto}
 .big .flat{z-index:9;opacity:0;max-width:none}
+/* the artist, small in the bottom of the frame */
+.big .by{position:absolute;left:0;right:0;bottom:calc(var(--b)*-.056);text-align:center;font:400 .52em/1 var(--caps);color:var(--soft);opacity:.8;white-space:nowrap}
+.f-gilded .by{color:#f0b850}

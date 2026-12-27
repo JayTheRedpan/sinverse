@@ -57,9 +57,9 @@ const Builder = (() => {
       .replace(/\bthe (pack|paws|resistance)\b|\b(pack|paws|resistance)(?= cards?\b)|\bsincorp\b/gi, (w, a, b) => `<${a || b ? big(a || b) : "SinCorp"}>`);
   }
   /* the same shape as every other card on this page */
-  function card(d, art, cards = []) {
+  function card(d, art, cards = [], key = "mine:card") {
     const mate = d.partner.trim(), real = cards.find(c => c.name.toLowerCase() === mate.toLowerCase()), id = real?.key || "mine:partner", names = { [id]: real?.name || mate };
-    const c = CardData.make({ id: "mine:card", name: d.name.trim() || "Your card", rarity: d.rarity, class: d.cls ? [d.cls] : [], faction: d.faction, species: d.species.trim(), role: d.role.trim(),
+    const c = CardData.make({ id: key, name: d.name.trim() || "Your card", rarity: d.rarity, class: d.cls ? [d.cls] : [], faction: d.faction, species: d.species.trim(), role: d.role.trim(),
       height: d.feet === "" && d.inches === "" ? 0 : (+d.feet || 0) * 12 + (+d.inches || 0), image: art?.url || "",
       game: { top: d.sides[0], right: d.sides[1], bottom: d.sides[2], left: d.sides[3], keyword: d.ability || null,
         ...(bonded(d) ? { bond: { with: id, gains: d.gains, ...(Turf.symbol(d.gains) ? { side: Turf.SIDES[d.spot] } : {}) } } : {}) } }, names);
@@ -91,8 +91,19 @@ const Builder = (() => {
     return { url, solid, shown };
   }
 
-  function init({ cards, toast, copy, store, play }) {
+  const KEEP = 40;                       // how many cards of your own this browser remembers
+  function init({ cards, toast, copy, store, play, changed }) {
     const box = $("#builder-tab"), pool = cards.filter(c => c.plays);
+    /* "My cards": the ones you saved, as { id, d }. cur = the saved card open in the editor.
+       Other pages of the site see them through saved(), as cards like any other. */
+    let mine = store.get("mine", []), cur = store.get("cur", null);
+    mine = (Array.isArray(mine) ? mine : []).filter(x => x && /^mine:[a-z0-9]{4,12}$/.test(x.id) && x.d).slice(0, KEEP).map(x => ({ id: x.id, d: clean({ ...EMPTY, ...x.d }) }));
+    if (!mine.some(x => x.id === cur)) cur = null;
+    const called = x => x.d.name.trim() || "Your card";
+    /* who a bond can name: every real card, then your other saved cards */
+    const known = but => [...cards, ...mine.filter(x => x.id !== but).map(x => ({ key: x.id, name: called(x) }))];
+    const saved = () => mine.map(x => Object.assign(card(x.d, null, known(x.id), x.id), { custom: true }));
+    const keep = () => { store.set("mine", mine); store.set("cur", cur); };
     // these give their whole team extra numbers, which would change the card you just made
     const mates = pool.filter(c => !c.kws.some(k => ["failed", "blueprint", "worshippers"].includes(k)));
     let d = clean({ ...EMPTY, ...store.get("card", {}) }), art = null;
@@ -128,14 +139,15 @@ const Builder = (() => {
     <aside class="b-side"><div class="b-card"></div>
       <div class="b-points" aria-live="polite"><div><b></b><span></span></div><div class="b-bar"><i></i></div></div>
       <div class="looks" role="group" aria-label="Version of the card">${Object.entries(FINISH).map(([k, t]) => `<button data-v="${k}">${t}</button>`).join("")}</div>
-      <div class="row"><button class="b main" id="b-save">Save picture</button><button class="b" id="b-play">Play with it</button></div>
-      <div class="row"><button class="b" id="b-link">Copy link</button><button class="b" id="b-new">Start over</button></div>
-      <p class="hint" id="b-note"></p></aside>`;
+      <div class="row"><button class="b main" id="b-keep">Save to my cards</button><button class="b" id="b-play">Try it against Sini</button></div>
+      <div class="row"><button class="b" id="b-save">Download picture</button><button class="b" id="b-link">Copy link</button><button class="b" id="b-new">New card</button></div>
+      <p class="hint" id="b-note"></p>
+      <div class="b-mine"><h2>My cards</h2><div class="b-list"></div><p class="hint">Saved cards show up in the Database with the real ones, so you can put them in builds and test them against Sini or a friend. They stay in this browser. Pictures aren't kept.</p></div></aside>`;
     const TEXTS = ["name", "species", "role", "feet", "inches", "cls", "power", "effect", "partner", "gains", "spot"], left = () => BUDGET[d.rarity] - cost(d);
 
     function fill() { for (const k of TEXTS) $("#b-" + k).value = d[k]; }
     function draw() {
-      const c = card(d, art, cards), rest = left(), have = BUDGET[d.rarity], custom = d.ability === "custom";
+      const c = card(d, art, known(cur)), rest = left(), have = BUDGET[d.rarity], custom = d.ability === "custom";
       if (d.finish === "giant" && c.solid) d.finish = "";
       const face = bigEl(c, c.sides, d.finish), stand = $(".stand", face);
       if (art) {                         // the same loaded picture every time, so nothing flashes
@@ -153,9 +165,31 @@ const Builder = (() => {
       $$(".b-sides select", box).forEach((s, i) => { s.value = d.sides[i]; });
       $("#b-custom").hidden = !custom; $("#b-where").hidden = !Turf.symbol(d.gains); $("#b-count").textContent = `${d.effect.length} of 140`;
       $('.looks [data-v="giant"]', box).hidden = c.solid; $("#b-noart").hidden = !art;
-      $("#b-note").textContent = "This card only exists here. \"Play with it\" starts a practice duel against Sini" + (custom ? ", but she can't play custom abilities, so there it only has its other values." : ".");
-      for (const id of ["b-save", "b-play", "b-link"]) $("#" + id).disabled = rest < 0;
+      $("#b-note").textContent = custom ? "A custom ability is only words: in a match the card plays with its numbers, symbols and bond." : "";
+      $("#b-note").hidden = !custom;
+      for (const id of ["b-save", "b-play", "b-link", "b-keep"]) $("#" + id).disabled = rest < 0;
+      $("#b-keep").textContent = cur ? "Save changes" : "Save to my cards";
       store.set("card", d);
+    }
+    function list() {
+      $(".b-list", box).replaceChildren(...mine.map(x => {
+        const chip = el("span", "b-chip"), open = el("button", "b", esc(called(x))), del = el("button", "b", "✕");
+        open.style.setProperty("--rc", RARE[x.d.rarity]); open.setAttribute("aria-pressed", x.id === cur); open.title = "Open in the builder";
+        open.onclick = () => edit(x.id);
+        del.setAttribute("aria-label", `Delete ${called(x)}`); del.title = "Delete";
+        del.onclick = () => {
+          if (!confirm(`Delete ${called(x)}? It comes out of your builds too.`)) return;
+          mine = mine.filter(y => y !== x); if (cur === x.id) cur = null;
+          keep(); list(); draw(); changed?.(); toast(`${called(x)} deleted`);
+        };
+        chip.append(open, del); return chip;
+      }));
+      if (!mine.length) $(".b-list", box).innerHTML = '<p class="hint" style="margin:0">Nothing saved yet.</p>';
+    }
+    function edit(id) {
+      const x = mine.find(y => y.id === id);
+      if (!x) return;
+      drop(); d = clean({ ...EMPTY, ...x.d }); cur = id; keep(); fill(); draw(); list();
     }
     const set = (k, v) => { d = clean({ ...d, [k]: v }); draw(); }, tap = (q, then) => $$(q, box).forEach(b => b.onclick = () => then(b.dataset.v));
     for (const k of TEXTS) $("#b-" + k).addEventListener("input", e => set(k, e.target.value));
@@ -192,15 +226,29 @@ const Builder = (() => {
       } catch (x) { console.error(x); toast("That didn't work. Try again"); }
       b.textContent = "Save picture"; b.disabled = left() < 0;
     };
-    $("#b-play").onclick = () => {
+    /* your card, its bond partner if it has one, and cards that suit them */
+    const hand = () => {
       const c = card(d, art, cards), mate = mates.find(x => x.key === c.bond?.with), start = mate && Turf.fits(mate, [c]) ? [c, mate] : [c];
       const mix = [...mates].sort(() => Math.random() - .5);
-      play(Turf.fill(Turf.fill(start, mix.slice(0, 12)), mates));
+      return Turf.fill(Turf.fill(start, mix.slice(0, 12)), mates);
+    };
+    $("#b-play").onclick = () => play(hand());
+    $("#b-keep").onclick = () => {
+      if (left() < 0) return;
+      const was = mine.find(x => x.id === cur);
+      if (was) was.d = clean(d);
+      else {
+        if (mine.length >= KEEP) return toast(`You can keep ${KEEP} cards. Delete one first`);
+        cur = "mine:" + Array.from(crypto.getRandomValues(new Uint8Array(6)), n => "abcdefghijklmnopqrstuvwxyz0123456789"[n % 36]).join("");
+        mine.push({ id: cur, d: clean(d) });
+      }
+      keep(); list(); draw(); changed?.();
+      toast(was ? `${d.name.trim() || "Your card"} updated` : `${d.name.trim() || "Your card"} saved. It's in the Database now, under Custom cards`, 4500);
     };
     $("#b-link").onclick = () => copy(`${location.origin}${location.pathname}?card=${pack(d)}`, art ? "Link copied. The picture isn't in it" : "Link copied");
-    $("#b-new").onclick = () => { if (confirm("Start over with an empty card?")) { drop(); d = clean(EMPTY); fill(); draw(); } };
-    fill(); draw();
-    return { load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; fill(); draw(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
+    $("#b-new").onclick = () => { if (cur || confirm("Start a new, empty card? This one isn't saved to My cards.")) { drop(); d = clean(EMPTY); cur = null; keep(); fill(); draw(); list(); } };
+    fill(); draw(); list();
+    return { hand, saved, edit, get name() { return d.name.trim(); }, get made() { return !!d.name.trim() || d.sides.some(v => v !== 0); }, load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; cur = null; keep(); fill(); draw(); list(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
   }
   return { init, cost, clean, pack, unpack, card, dress, BUDGET, ABILITY };
 })();
