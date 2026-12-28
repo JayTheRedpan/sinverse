@@ -1,0 +1,16 @@
+{
+  "rarity": {
+    "Common": 42,
+    "Uncommon": 17,
+    "Cherished": 25,
+    "Rare": 11,
+    "Epic": 4,
+    "Legendary": 1
+  },
+  "finish": {
+    "foil": 8,
+    "holo": 3,
+    "giant": 1,
+    "gilded": 0.5
+  }
+}

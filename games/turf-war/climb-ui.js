@@ -1,0 +1,488 @@
+/* The Climb on screen: making your card, the city map, your team, the face-off before
+   a duel, rewards, the shop, the end. The rules of a run are in climb.js. The duel itself
+   is the normal one (duel.js). One run is kept in this browser under "climb" and picked
+   up again where it stopped. */
+const ClimbUI = (() => {
+  const ICON = {
+    duel: '<rect x="9" y="13" width="17" height="25" rx="3" transform="rotate(-14 17 26)" fill="none" stroke="currentColor" stroke-width="3"/><rect x="22" y="10" width="17" height="25" rx="3" transform="rotate(12 30 22)"/>',
+    hard: '<rect x="12" y="6" width="24" height="36" rx="4"/><g stroke="var(--cut,#1c1210)" stroke-width="3.4" stroke-linecap="round"><path d="M18 30l6-14M23 33l6-14M28 36l4-9"/></g>',
+    shop: '<path d="M18 9h12l-3 7c7 3 11 9 11 15 0 6-5 9-14 9s-14-3-14-9c0-6 4-12 11-15z"/><path d="M17 6h14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+    rest: '<mask id="m"><rect width="48" height="48" fill="#fff"/><circle cx="32" cy="18" r="13" fill="#000"/></mask><circle cx="23" cy="26" r="16" mask="url(#m)"/>',
+    event: '<path d="M24 4 44 24 24 44 4 24z"/><path d="M19.5 19.5a4.6 4.6 0 1 1 6.6 4.1c-1.5.8-2.1 1.7-2.1 3.4" fill="none" stroke="var(--cut,#1c1210)" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="33" r="2.1" fill="var(--cut,#1c1210)"/>',
+    boss: '<path d="M7 34 4 13l11 9 9-14 9 14 11-9-3 21z"/><rect x="8" y="37" width="32" height="5" rx="1.5"/>',
+    nerve: '<path d="M25 3c1 9 12 13 12 25a13 13 0 0 1-26 0c0-6 3-9 6-13 .6 4 2.2 6 4 6.5-1.5-6.5 0-12.5 4-18.5z"/>',
+    coin: '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="11.5" fill="none" stroke="var(--cut,#1c1210)" stroke-width="2.6"/><path d="M24 17v14M20 20.5h6a3 3 0 0 1 0 6h-6" fill="none" stroke="var(--cut,#1c1210)" stroke-width="2.6" stroke-linecap="round"/>',
+    train: '<g fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 25 24 11l14 14"/><path d="M10 39 24 25l14 14"/></g>',
+    trophy: '<path d="M14 7h20v11a10 10 0 0 1-20 0z"/><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M14 10H8v3a7 7 0 0 0 7 7"/><path d="M34 10h6v3a7 7 0 0 1-7 7"/></g><rect x="22" y="27" width="4" height="8"/><rect x="14" y="35" width="20" height="6" rx="1.5"/>',
+    quirk: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M24 8a16 16 0 0 0 0 32z"/>',
+    perk: '<rect x="5.0" y="5.0" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="18.5" y="5.0" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="32.0" y="5.0" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="5.0" y="18.5" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="18.5" y="18.5" width="11" height="11" rx="2.5" opacity="1"/><rect x="32.0" y="18.5" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="5.0" y="32.0" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="18.5" y="32.0" width="11" height="11" rx="2.5" opacity="0.38"/><rect x="32.0" y="32.0" width="11" height="11" rx="2.5" opacity="0.38"/>',
+    mentor: '<g fill="none" stroke="currentColor" stroke-width="4.2"><circle cx="18" cy="24" r="10.5"/><circle cx="30" cy="24" r="10.5"/></g>',
+    rank: '<polygon points="24.0,7.0 28.4,18.9 41.1,19.4 31.1,27.3 34.6,39.6 24.0,32.5 13.4,39.6 16.9,27.3 6.9,19.4 19.6,18.9"/>'
+  };
+  ICON.perk_first = '<path d="M16 5l11 13h-7v23h-8V18H5z"/><path d="M32 43L21 30h7V7h8v23h7z"/>';        // who goes first: one up, one down
+  ICON.perk_pockets = '<ellipse cx="24" cy="12" rx="15" ry="6"/><path d="M9 18c0 3.3 6.7 6 15 6s15-2.7 15-6v6c0 3.3-6.7 6-15 6S9 27.3 9 24z"/><path d="M9 30c0 3.3 6.7 6 15 6s15-2.7 15-6v6c0 3.3-6.7 6-15 6S9 39.3 9 36z"/>';
+  ICON.perk_wind = '<path d="M24 43S5 31 5 17a10.5 10.5 0 0 1 19-6 10.5 10.5 0 0 1 19 6c0 14-19 26-19 26z"/><path fill="var(--cut,#170f14)" d="M21 14h6v6h6v6h-6v6h-6v-6h-6v-6h6z"/>';
+  const KIND = { recruit: "duel", train: "train", symbol: "hard", path: "rank", mentor: "mentor", perk: "perk", quirk: "quirk", nerve: "nerve", faction: "rank" };
+  const CREST = { "The Pack": "pack", "The Resistance": "resistance", "SinCorp": "sincorp", "The Paws": "paws" };
+  const SIDE = ["Top", "Right", "Bottom", "Left"];
+  /* the map: how tall each kind of stop's building is, how far apart the rows are (px),
+     where the lanes are (% across), and each city's far-off skyline: [colour, how tall] */
+  const TALL = { duel: 30, hard: 44, shop: 22, rest: 20, event: 34, boss: 72 }, STEP = 104, LANE = [18, 50, 82];
+  const SKY = { marisol: ["#7a3558", .5], alea: ["#4a2a6e", .8], angora: ["#31476e", 1] };
+  const icon = (k, size = 22) => `<svg class="ci" viewBox="0 0 48 48" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`;
+  let cards, by, toast, store, builder, changed, run = null, next = null;
+  /* the Nerve and coins the screen last showed. When the run has moved on from these,
+     the next screen shows the change as it happens, not just the new number */
+  let seen = { nerve: 0, coins: 0 };
+  const caught = () => { seen = { nerve: run?.nerve ?? 0, coins: run?.coins ?? 0 }; };
+  const pct = n => Math.max(0, Math.min(100, n / Climb.NERVE * 100));
+  const meter = n => `<span class="c-meter" title="Nerve">${icon("nerve")}<i class="m-bar"><i class="m-was" style="width:${pct(n)}%"></i><i class="m-now" style="width:${pct(n)}%"></i></i><b>${n}</b></span>`;
+  const purse = n => `<span class="c-coins" title="Coins">${icon("coin")}<b>${n}</b></span>`;
+  /* a number counting from one value to another, with the difference floating off it */
+  function tally(m, from, to, delay, quiet = false) {
+    if (!m || from === to) return false;
+    setTimeout(() => {
+      if (!m.isConnected) return;
+      const b = $("b", m), chip = el("em", "chip " + (to > from ? "up" : "down"), `${to > from ? "+" : "−"}${Math.abs(to - from)}`), t0 = performance.now();
+      if (!quiet) m.append(chip);
+      chip.animate([{ opacity: 0, transform: "translateY(8px) scale(.7)" }, { opacity: 1, transform: "none", offset: .15 }, { opacity: 1, transform: "none", offset: .7 }, { opacity: 0, transform: "translateY(-16px)" }], { duration: 1900, fill: "forwards" }).onfinish = () => chip.remove();
+      const tick = t => { const k = Math.min(1, (t - t0) / 700); b.textContent = Math.round(from + (to - from) * k); if (k < 1 && m.isConnected) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }, delay);
+    return true;
+  }
+  /* the Nerve bar moving. Down: the bar drops and what was lost lingers pale, then
+     drains away. Up: what's gained shows pale first, then fills in. */
+  function move(m, from, to, delay = 450) {
+    if (!tally(m, from, to, delay)) return;
+    setTimeout(() => {
+      if (!m.isConnected) return;
+      const now = $(".m-now", m), was = $(".m-was", m), up = to > from;
+      m.classList.add(up ? "up" : "down"); setTimeout(() => m.classList.remove("up", "down"), 1700);
+      (up ? was : now).style.width = pct(to) + "%";
+      setTimeout(() => { (up ? now : was).style.width = pct(to) + "%"; }, up ? 300 : 650);
+    }, delay);
+  }
+  /* +1 on a side of a card that's on screen: the number jumps and the gain floats off it */
+  function pop(card, i, text) {
+    const s = $$(".plate .s", card)[i];
+    if (!s) return;
+    s.animate([{ transform: "translate(-50%,-50%) scale(1)", filter: "none" }, { transform: "translate(-50%,-50%) scale(2)", filter: "drop-shadow(0 0 10px #ffcf5a)", offset: .35 }, { transform: "translate(-50%,-50%) scale(1)", filter: "none" }], { duration: 700, easing: "ease-out" });
+    if (!text) return;
+    const up = el("em", "c-plus", text), r = s.getBoundingClientRect();
+    up.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top}px`; document.body.append(up);
+    up.animate([{ opacity: 0, transform: "translate(-50%,0) scale(.6)" }, { opacity: 1, transform: "translate(-50%,-26px) scale(1.15)", offset: .3 }, { opacity: 0, transform: "translate(-50%,-64px) scale(1)" }], { duration: 1000, easing: "ease-out" }).onfinish = () => up.remove();
+  }
+  /* claw and shield drawn in their own colours */
+  const sym = (s, size = 40) => `<u class="c-sym" role="img" aria-label="${s}" style="${mask(s)};--fc:var(--${s});width:${size}px;height:${size}px"></u>`;
+  /* text of ours with the card symbols in it (the star for "on every side" and so on) */
+  const tell = t => `<span class="rich">${rich(esc(t).replace(/&lt;(Pack|Resistance|Paws|SinCorp)&gt;/g, "<$1>"))}</span>`;
+
+  const box = () => $("#climb .panel");
+  const save = () => { store.set("climb", run); changed?.(); };
+  const me = () => Climb.sigCard(run, by);
+  const fight = k => k === "duel" || k === "hard" || k === "boss";
+  const place = () => Climb.PLACES[Math.min(run.district, Climb.DISTRICTS - 1)];
+  const boss = (p = place()) => by.get(p.boss)?.name ?? p.crowd ?? "The boss";
+  const show4 = sides => sides.join(" / ");
+  function show(html) {
+    box().innerHTML = html; $("#climb").hidden = false; $("#climb").scrollTop = 0;
+    if (run && $(".c-top", box())) { move($(".c-top .c-meter", box()), seen.nerve, run.nerve); tally($(".c-top .c-coins", box()), seen.coins, run.coins, 450); }
+    caught();
+  }
+  /* a row of far-off buildings, different for every city, as a background picture */
+  function skyline(seed, [fill, tall]) {
+    let s = seed * 7919 + 17, x = 0, out = "";
+    const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    while (x < 400) { const w = 12 + r() * 26, h = (24 + r() * 116) * tall; out += `<rect x='${x.toFixed(0)}' y='${(160 - h).toFixed(0)}' width='${w.toFixed(0)}' height='${h.toFixed(0)}'/>`; x += w + 2; }
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160' preserveAspectRatio='none' fill='${fill}'>${out}</svg>`)}")`;
+  }
+  const top = () => `<div class="c-top">${meter(seen.nerve)}${purse(seen.coins)}
+    <span>${esc(place().name)}</span><span>${run.wins} ${run.wins === 1 ? "win" : "wins"}</span><span class="c-links"><button class="c-x" data-do="close">Save and leave</button><button class="c-x warn" data-do="abandon">Abandon run</button></span></div>`;
+  const small = (c, cls = "") => { const b = el("button", "c-card " + cls); b.append(bigEl(c)); b.setAttribute("aria-label", c.name); return b; };
+  /* one thing you can take: a picture (the card itself, for a recruit or a mentor), a name, what it does */
+  /* the round picture for something that isn't a card: a symbol, a faction's crest, two
+     rings with the symbol a bond gives, or the icon for that kind of thing */
+  function disc(o, size = 38) {
+    const f = o.faction && FACTION[o.faction];
+    const inner = o.kind === "mentor" ? `${icon("mentor", size + 14)}<i class="gives">${sym(o.gains, size * .55)}</i>` : o.symbol ? sym(o.symbol, size + 6)
+      : f ? `<u class="c-sym" role="img" aria-label="${esc(o.faction)}" style="${mask(f[0])};--fc:${f[1]};width:${size + 6}px;height:${size + 6}px"></u>` : icon(ICON[`perk_${o.perk}`] ? `perk_${o.perk}` : KIND[o.kind] ?? "duel", size);
+    return `<span class="disc ${o.kind === "mentor" ? "bond " + o.gains : o.kind === "nerve" ? "nerve" : o.symbol ?? ""}"${f ? ` style="border-color:${f[1]}"` : ""}>${inner}</span>`;
+  }
+  /* A card is shown only when the card itself is what you get (a recruit). Under it, a way to read it properly. */
+  function option(o, i, off = false) {
+    const w = el("div", "c-optw"), b = el("button", "c-opt"), c = o.kind === "recruit" && by.get(o.key);
+    b.dataset.i = i; b.disabled = off;
+    b.innerHTML = `<span class="vis">${c ? "" : disc(o)}</span><b>${esc(o.name)}</b><span class="say">${tell(o.say)}</span>`;
+    w.append(b);
+    if (c) { $(".vis", b).append(bigEl(c)); const look = el("button", "c-x", "Read the card"); look.onclick = () => zoom(c); w.append(look); }
+    return w;
+  }
+  const options = (list, off = () => false) => {
+    const d = el("div", "c-opts"), tiles = list.map((o, i) => option(o, i, off(o)));
+    d.style.setProperty("--n", list.length);
+    // every tile the same height: one without a card keeps the room the "Read the card" button takes under the others
+    if (tiles.some(w => w.children.length > 1)) for (const w of tiles) if (w.children.length === 1) { const gap = el("span", "c-x", "Read the card"); gap.style.visibility = "hidden"; gap.setAttribute("aria-hidden", "true"); w.append(gap); }
+    d.append(...tiles); return d;
+  };
+
+  /* Dragging a card with a mouse, or by holding a finger on it for a moment (a quick
+     swipe still scrolls the page). done(where, n) gets the data-drop it was let go over. */
+  function draggable(card, done) {
+    let ghost = null, timer = 0, x0 = 0, y0 = 0, live = false, moved = false;
+    const zone = (x, y) => document.elementFromPoint(x, y)?.closest("[data-drop]") ?? null;
+    const at = (x, y) => {
+      ghost.style.transform = `translate(${x - ghost.offsetWidth / 2}px,${y - ghost.offsetHeight * .6}px) rotate(3deg)`;
+      const z = zone(x, y); $$("#climb [data-drop]").forEach(e => e.classList.toggle("over", e === z));
+    };
+    const begin = (x, y) => {
+      const r = card.getBoundingClientRect();
+      live = moved = true; ghost = card.cloneNode(true); ghost.classList.add("c-ghost");
+      ghost.style.cssText = `position:fixed;left:0;top:0;width:${r.width}px;--b:${r.width}px;pointer-events:none;z-index:400;margin:0;padding:0;border:0;background:none`;
+      document.body.append(ghost); $("#climb").classList.add("dragging"); card.classList.add("lifted"); at(x, y);
+    };
+    const end = (x, y, ok) => {
+      clearTimeout(timer);
+      if (!live) return;
+      live = false; ghost.remove(); $("#climb").classList.remove("dragging"); card.classList.remove("lifted");
+      const z = ok ? zone(x, y) : null; $$("#climb [data-drop]").forEach(e => e.classList.remove("over"));
+      if (z) done(z.dataset.drop, +z.dataset.n);
+    };
+    card.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch" || e.button) return;
+      x0 = e.clientX; y0 = e.clientY; moved = false;
+      const move = m => { if (!live && Math.hypot(m.clientX - x0, m.clientY - y0) > 6) begin(m.clientX, m.clientY); if (live) at(m.clientX, m.clientY); };
+      const up = u => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); end(u.clientX, u.clientY, true); };
+      addEventListener("pointermove", move); addEventListener("pointerup", up);
+    });
+    card.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; moved = false; timer = setTimeout(() => { begin(x0, y0); navigator.vibrate?.(12); }, 260); }, { passive: true });
+    card.addEventListener("touchmove", e => { const t = e.touches[0]; if (live) { e.preventDefault(); at(t.clientX, t.clientY); } else if (Math.hypot(t.clientX - x0, t.clientY - y0) > 8) clearTimeout(timer); }, { passive: false });
+    card.addEventListener("touchend", e => { const t = e.changedTouches[0]; end(t.clientX, t.clientY, true); });
+    card.addEventListener("touchcancel", () => end(0, 0, false));
+    card.addEventListener("click", e => { if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);      // a drag isn't also a tap
+    card.addEventListener("contextmenu", e => e.preventDefault());
+  }
+
+  /* ---------------------------------------------------------------- your card -- */
+  /* a picture of your own, made small enough to keep with the run. solid = it has no see-through background */
+  async function readArt(file) {
+    const url = URL.createObjectURL(file), i = new Image();
+    try {
+      i.src = url; await i.decode();
+      const k = Math.min(1, 900 / i.naturalHeight, 700 / i.naturalWidth), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+      const x = c.getContext("2d"); x.drawImage(i, 0, 0, c.width, c.height);
+      const px = x.getImageData(0, 0, c.width, c.height).data, solid = [0, c.width - 1, (c.height - 1) * c.width, c.height * c.width - 1].every(n => px[n * 4 + 3] > 250);
+      let art = c.toDataURL("image/webp", .85);
+      if (art.length > 500000) art = c.toDataURL("image/webp", .6);
+      return { art, solid };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function create() {
+    const mine = { name: String(store.get("name", "")).slice(0, 24), species: "", cls: "Giantess", art: "", solid: false };
+    show(`<h2>The Climb</h2><p>Fight your way through three mega-cities with a card of your own, and face the Matriarch of each. You start weak, with four rookies beside you. Every win makes you stronger, and every duel wears down your Nerve. At 0 the run is over.</p>
+      <div class="c-make"><div class="c-me"></div><div class="c-form">
+        <label><span>Your card's name</span><input id="c-name" maxlength="24" autocomplete="off" /></label>
+        <label><span>Species</span><input id="c-species" maxlength="30" autocomplete="off" placeholder="Optional" /></label>
+        <div class="c-pic"><label class="go alt">Use your own picture<input id="c-art" type="file" accept="image/*" hidden /></label><button class="c-x" data-do="noart" hidden>Remove it</button></div>
+        <p class="hint">The picture stays in this browser. A cut-out with a see-through background looks best.</p></div></div>
+      <h3>Your class, for the whole run</h3><div class="c-classes">${Climb.CLASSES.map(c => `<button class="c-class" data-cls="${c.id}"><b>${c.id}</b><span>${esc(c.say)}</span></button>`).join("")}</div>
+      <button class="go" data-do="begin">Start the climb</button><button class="go alt" data-do="close">Not now</button>`);
+    const preview = () => {
+      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [2, 2, 2, 2], kw: null, faction: null, bond: null } }, by)));
+      $$(".c-class", box()).forEach(b => b.setAttribute("aria-pressed", b.dataset.cls === mine.cls));
+      $("[data-do=noart]", box()).hidden = !mine.art;
+    };
+    $("#c-name").value = mine.name;
+    $("#c-name").oninput = e => { mine.name = e.target.value.trim(); preview(); };
+    $("#c-species").oninput = e => { mine.species = e.target.value.trim(); preview(); };
+    $$(".c-class", box()).forEach(b => b.onclick = () => { mine.cls = b.dataset.cls; preview(); });
+    $("#c-art").onchange = async e => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f) return;
+      try { Object.assign(mine, await readArt(f)); preview(); } catch { toast("That picture didn't work. Try another"); }
+    };
+    $("[data-do=noart]", box()).onclick = () => { mine.art = ""; mine.solid = false; preview(); };
+    $("[data-do=begin]", box()).onclick = () => {
+      if (!mine.name) return toast("Give your card a name first");
+      run = Climb.start(mine); caught(); save(); draw();
+    };
+    preview();
+  }
+
+  /* ----------------------------------------------------------------- the city -- */
+  function map() {
+    const p = place(), nodes = run.map.nodes, can = new Set(Climb.choices(run).map(n => n.id)), been = new Set(run.path ?? []), high = (Climb.ROWS + 1) * STEP + 64;
+    const y = n => high - 64 - n.row * STEP;                                     // street level of a stop, px from the top
+    const roads = nodes.flatMap(n => n.to.map(t => { const m = nodes[t], cls = n.id === run.at ? "go" : been.has(n.id) && (been.has(m.id) || m.id === run.at) ? "was" : "";
+      return `<line class="${cls}" x1="${LANE[n.lane]}" y1="${y(n)}" x2="${LANE[m.lane]}" y2="${y(m)}"/>`; })).sort((a, b) => a.includes('"go"') - b.includes('"go"')).join("");
+    const stops = nodes.map(n => `<button class="c-stop ${n.kind}${n.id === run.at ? " here" : can.has(n.id) ? " can" : been.has(n.id) ? " done" : ""}" data-id="${n.id}" style="--h:${TALL[n.kind]}px;left:${LANE[n.lane]}%;top:${y(n)}px"${can.has(n.id) ? "" : " disabled"}>
+      ${n.id === run.at ? '<span class="pin"><b>You</b></span>' : ""}<span class="sign">${icon(n.kind, 24)}${n.faction && FACTION[n.faction] ? `<i class="crest" style="--fc:${FACTION[n.faction][1]}"><u class="c-sym" style="${mask(FACTION[n.faction][0])}"></u></i>` : ""}</span><span class="bld"></span><span class="lab">${n.id === run.at ? "You are here" : n.kind === "boss" ? esc(boss(p)) : n.faction ? esc(n.faction.replace(/^The /, "")) + (n.kind === "hard" ? ", hard" : "") : Climb.STOPS[n.kind]}</span></button>`).join("")
+      + (run.at == null ? `<span class="c-gate" style="left:${LANE[nodes[0].lane]}%;top:${y(nodes[0]) + 26}px"><span class="pin"><b>You</b></span>The city gate</span>` : "");
+    show(`${top()}<div class="c-main"><div class="c-side"><div class="c-me"></div><button class="go alt" data-do="team">Your team (${run.roster.length + 1})</button></div>
+      <div class="c-city ${p.id}" style="--sky:${skyline(run.district + 1, SKY[p.id])};height:${high + 70}px" aria-label="${esc(p.name)}: the roads from where you are up to the Matriarch">
+        <i class="deco"></i><div class="c-place"><b>City ${run.district + 1} of ${Climb.DISTRICTS}</b>${esc(p.name)}<small>${esc(p.say)}</small></div>
+        <div class="c-grid" style="height:${high}px"><svg viewBox="0 0 100 ${high}" preserveAspectRatio="none" aria-hidden="true">${roads}</svg>${stops}</div></div></div>
+      <p class="vs-status">${run.note ? esc(run.note) + " " : ""}${run.at == null ? "Your first stop is a duel." : "Follow a road to your next stop."}</p>`);
+    run.note = "";
+    $(".c-me", box()).append(bigEl(me()));
+    ($(".c-stop.can", box()) ?? $(".c-stop.here", box()))?.scrollIntoView({ block: "center" });
+    $("[data-do=team]", box()).onclick = () => team(map);
+    $$(".c-stop.can", box()).forEach(b => b.onclick = () => {
+      const n = nodes[+b.dataset.id];
+      if (fight(n.kind)) return faceoff(n);
+      Climb.enter(run, n.id, cards); save(); draw();
+    });
+  }
+
+  /* ---------------------------------------------------------------- your team -- */
+  /* the hand is always four places, some of them maybe empty (null) */
+  function seats(n) { const t = (run.team ?? []).map(i => i != null && i < n ? i : null); run.team = [0, 1, 2, 3].map(k => t[k] ?? null); }
+  /* Your card is always in. The other four places are filled from the roster: drag cards
+     between your hand and the bench, or tap them. This is also where you let cards go. */
+  function team(back) {
+    const s = run.sig, mate = s.bond && by.get(s.bond.with), facts = [
+      s.cls || "No class", s.kw ? `Ability: ${Turf.ABILITIES[s.kw][0]}` : "No ability yet",
+      s.faction ? `Symbol: ${s.faction}` : "", mate ? `Bond: ${mate.name} (your ${s.bond.side} side becomes a ${s.bond.gains} with them in your hand)` : "",
+      ...[...new Set(run.quirks)].map(q => { const x = Climb.QUIRKS.find(y => y.id === q); return x ? `Quirk: ${x.name}. ${x.say}` : ""; }),
+      ...run.perks.map(p => { const x = Climb.PERKS.find(y => y.id === p); return x ? `Perk: ${x.name}. ${x.say}` : ""; })].filter(Boolean);
+    show(`${top()}<h2>Your team</h2><div class="c-make"><div class="c-me"></div><ul class="c-facts">${facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>
+      <h3>Your hand: your card, and four more</h3><div class="c-hand"></div>
+      <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench" data-drop="bench"></div>
+      <div class="c-letgo" data-drop="letgo">Drop a card here to let it go for good</div>
+      <p class="hint">Drag a card to move it, or tap it. On a phone, hold a card for a moment to pick it up.</p>
+      <button class="go" data-do="back">Done</button>`);
+    $(".c-me", box()).append(bigEl(me()));
+    const all = Climb.roster(run, by), line = $(".c-hand", box()), bench = $(".bench", box());
+    seats(all.length);
+    const put = (i, n) => {                       // card i into place n of the hand. Whoever was there swaps with it, or goes back to the bench
+      const from = run.team.indexOf(i), there = run.team[n];
+      if (from >= 0) run.team[from] = there ?? null;
+      run.team[n] = i;
+    };
+    const drop = i => (where, n) => {
+      if (where === "slot") put(i, n);
+      else if (where === "bench") run.team = run.team.map(x => x === i ? null : x);
+      else if (where === "letgo") return letGo(i);
+      save(); lay();
+    };
+    const letGo = i => {
+      if (run.roster.length <= 4) return toast("You need at least four cards besides your own");
+      if (!confirm(`Let ${all[i].name} go? They're gone for the rest of the run.`)) return;
+      Climb.dismiss(run, i); save(); team(back);
+    };
+    const piece = (c, i, tap) => { const b = small(c); b.onclick = tap; draggable(b, drop(i)); return b; };
+    /* Nothing moves but the card you moved: a place in the hand stays empty when its card
+       leaves, and every card keeps its own seat on the bench (empty while it's in your hand). */
+    function lay() {
+      const mine = small(me(), "sig"); mine.onclick = () => zoom(me());
+      line.replaceChildren(mine, ...[0, 1, 2, 3].map(n => {
+        const i = run.team[n], slot = el("div", "c-slot"); slot.dataset.drop = "slot"; slot.dataset.n = n;
+        if (i != null) slot.append(piece(all[i], i, () => { run.team[n] = null; save(); lay(); }));
+        return slot;
+      }));
+      bench.replaceChildren(...all.map((c, i) => {
+        const w = el("div", "c-seat");
+        if (run.team.includes(i)) { w.classList.add("away"); w.append(el("span", "c-card empty"), el("span", "c-x", "In your hand")); return w; }
+        const out = el("button", "c-x warn", "Let go");
+        out.onclick = () => letGo(i);
+        w.append(piece(c, i, () => { const n = run.team.indexOf(null); if (n >= 0) { run.team[n] = i; save(); lay(); } else toast("Your hand is full. Take one out first"); }), out);
+        return w;
+      }));
+    }
+    lay();
+    $("[data-do=back]", box()).onclick = () => { save(); back(); };
+  }
+
+  /* -------------------------------------------- the face-off before a duel -- */
+  function faceoff(n) {
+    next = next?.id === n.id && next.district === run.district ? next : (Climb.enter(run, n.id, cards), { id: n.id, district: run.district, kind: n.kind, foe: Climb.foe(run, n.kind, cards, undefined, n.faction) });
+    run.going = n.id;
+    const all = Climb.roster(run, by), need = Math.min(4, all.length); seats(all.length); const fan = (c, i, cls = "") => { const b = small(c, cls); b.style.setProperty("--i", i); b.style.setProperty("--d", Math.abs(i - 2)); b.onclick = () => zoom(c); return b; };
+    const mine = [all[run.team[0]], all[run.team[1]], me(), all[run.team[2]], all[run.team[3]]], short = need - run.team.filter(i => i != null).length;
+    const led = n.kind === "boss", theirs = led ? [1, 2, 0, 3, 4].map(i => next.foe.hand[i]) : next.foe.hand;        // a boss stands in the middle of her crew
+    show(`${top()}<div class="c-vs"><div class="c-crew foe${led ? " led" : ""}"><h2>${esc(next.foe.name)}</h2><p>${next.foe.title ? esc(next.foe.title) + "." : Climb.STOPS[n.kind] + "."} Tap a card to read it.</p><div class="c-fan"></div></div>
+      <div class="c-mid"><span>VS</span></div>
+      <div class="c-crew mine"><div class="c-fan"></div><p>${short > 0 ? `You're ${short === 1 ? "a card" : `${short} cards`} short. Fill your hand first.` : "Your hand for this duel."}</p></div></div>
+      ${Climb.has(run, "first") ? `<div class="c-order" role="group" aria-label="Who plays first"><span>Opening move:</span><button data-second="0" aria-pressed="${!run.second}">You play first</button><button data-second="1" aria-pressed="${!!run.second}">They play first</button></div>` : ""}
+      <button class="go" data-do="fight"${short > 0 ? " disabled" : ""}>Fight</button><button class="go alt" data-do="team">Change your team</button><button class="go alt" data-do="back">Back to the city</button>`);
+    $(".foe .c-fan", box()).append(...theirs.map((c, i) => fan(c, i, led && i === 2 ? "sig" : "")));
+    $(".mine .c-fan", box()).append(...mine.map((c, i) => { if (!c) { const e = el("span", "c-card empty"); e.style.setProperty("--i", i); e.style.setProperty("--d", -Math.abs(i - 2)); return e; } const b = fan(c, i, i === 2 ? "sig" : ""); b.style.setProperty("--d", -Math.abs(i - 2)); return b; }));
+    $$(".c-order button", box()).forEach(b => b.onclick = () => { run.second = b.dataset.second === "1"; save(); $$(".c-order button", box()).forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    $("[data-do=back]", box()).onclick = () => { run.going = null; save(); map(); };
+    $("[data-do=team]", box()).onclick = () => team(() => faceoff(n));
+    $("[data-do=fight]", box()).onclick = () => duel(next);
+  }
+  function duel({ kind, foe }) {
+    run.fighting = true; save(); $("#climb").hidden = true;
+    const back = () => {                     // however the duel screen closes
+      if (run.fighting) { run.fighting = false; Climb.quit(run); run.note = `You walked out of that one: ${Climb.QUIT_COST} Nerve.`; save(); }
+      next = null; draw();
+    };
+    Duel.start(Climb.hand(run, by), cards, foe.play, back, {
+      foe: { name: foe.name, hand: foe.hand }, setup: Climb.setup(run), tag: { text: `${place().name} · ${run.nerve} Nerve`, kind: "std" },
+      again: () => Duel.quit(),
+      after: ({ won, box: b }) => {
+        const coins = run.coins, nerve = run.nerve;
+        Climb.fought(run, won, Duel.state.match.score()[1], cards); run.fighting = false; save();
+        // what the duel cost shows here; anything won back on top of it (a boss, a perk) shows on the next screen
+        const left = Math.max(0, nerve - run.last.cost), gain = run.coins - coins, tale = el("div", "c-tale", meter(nerve) + (gain ? purse(0) : ""));
+        const say = run.over === "lost" ? "That was the last of your Nerve." : run.over === "won" ? "Sin’s chosen are beaten. She lets you stay." : won ? "" : "You can try that stop again, or take another road.";
+        b.append(tale, ...(say ? [el("p", "vs-status", say)] : []));
+        move($(".c-meter", tale), nerve, left, 900); tally($(".c-coins", tale), 0, gain, 1500, true);
+        seen = { nerve: left, coins: run.coins };
+        $("#again").textContent = "Continue"; $("#change").hidden = true;
+      }
+    });
+  }
+
+  /* -------------------------------------------------------- rewards and stops -- */
+  /* a reward that needs sides picked: one for a symbol, two for training */
+  function sides(o, done) {
+    const want = o.needs === "sides2" ? 2 : 1, got = [], s = run.sig.sides, open = i => Number.isInteger(s[i]) && (o.kind !== "train" || s[i] < 10);
+    const need = Math.min(want, [0, 1, 2, 3].filter(open).length);
+    show(`${top()}<h2>${esc(o.name)}</h2><p>${tell(o.say)} Pick ${need === 2 ? "two sides" : "a side"}.</p>
+      <div class="c-cross"><div class="c-me"></div>${SIDE.map((n, i) => `<button class="c-pick p${i}" data-i="${i}"${open(i) ? "" : " disabled"}>${n}<b>${open(i) ? (o.symbol ? sym(o.symbol, 28) : "+1") : "–"}</b></button>`).join("")}</div>
+      <button class="go" data-do="ok" disabled>Confirm</button><button class="go alt" data-do="back">Back</button>`);
+    $(".c-me", box()).append(bigEl(me()));
+    $$(".c-pick", box()).forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, at = got.indexOf(i);
+      if (at >= 0) got.splice(at, 1); else { if (got.length === need) got.shift(); got.push(i); }
+      $$(".c-pick", box()).forEach(x => x.setAttribute("aria-pressed", got.includes(+x.dataset.i)));
+      $("[data-do=ok]", box()).disabled = got.length !== need;
+    });
+    $("[data-do=ok]", box()).onclick = () => {
+      $$("button", box()).forEach(b => b.disabled = true);
+      settled(got, o.symbol ? "" : "+1", () => done(got));
+    };
+    $("[data-do=back]", box()).onclick = draw;
+  }
+  /* your card on this screen takes its new numbers, which jump; then the run moves on */
+  function settled(list, text, change, then) {
+    change();
+    const card = bigEl(me()); $(".c-me", box()).replaceChildren(card);
+    requestAnimationFrame(() => list.forEach(i => pop(card, i, text)));
+    if (then) setTimeout(then, 1150);
+  }
+  /* take something. false = it couldn't be taken, and nothing changed */
+  function take(o, then) {
+    if (o.kind === "recruit" && run.roster.length >= Climb.ROSTER && !run.roster.some(r => r.made)) { toast("Your roster is full. Let someone go first, in Your team", 4500); return false; }
+    const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); };
+    if (o.needs) sides(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
+    return true;
+  }
+  const onward = () => { Climb.onward(run); save(); draw(); };
+  /* a screen of things to take: your card, the choices side by side, maybe a way to skip */
+  function offer(title, say, { skip = "", pick }) {
+    const w = run.wait;
+    show(`${top()}<h2>${title}</h2><p>${say}</p><div class="c-me"></div><div class="c-put"></div><button class="go alt" data-do="team">Your team</button>${skip ? `<button class="go alt" data-do="on">${skip}</button>` : ""}`);
+    $(".c-me", box()).append(bigEl(me()));
+    $(".c-put", box()).replaceWith(options(w.options));
+    $$(".c-opt", box()).forEach(b => b.onclick = () => pick(w.options[+b.dataset.i]));
+    $("[data-do=team]", box()).onclick = () => team(draw);
+    if (skip) $("[data-do=on]", box()).onclick = onward;
+  }
+  /* after a win: first your card grows, then you pick a reward */
+  function reward() {
+    const w = run.wait, s = run.sig.sides;
+    if (w.boss) {
+      show(`${top()}<h2>${esc(boss())} ${place().crowd ? "are" : "is"} beaten</h2><p>${esc(place().name)} is yours to walk through. ${esc(run.sig.name)} comes out of it stronger.</p><div class="c-me"></div>
+        <div class="c-gain"><p><b>${boost("+1")} on every side</b>${show4(w.boss.before)} <i>→</i> ${show4(s)}</p><p><b>+${w.boss.heal} Nerve</b>You catch your breath.</p></div><button class="go" data-do="ok">Continue</button>`);
+      const card = bigEl(me()); $(".c-me", box()).append(card);
+      const before = w.boss.before;
+      setTimeout(() => card.isConnected && [0, 1, 2, 3].forEach(i => Number.isInteger(before[i]) && s[i] !== before[i] && pop(card, i, "+1")), 500);
+      $("[data-do=ok]", box()).onclick = () => { w.boss = null; save(); draw(); };
+      return;
+    }
+    if (w.grow) {
+      show(`${top()}<h2>${esc(run.sig.name)} grows</h2><p>Every win makes your card a little stronger. Pick the side that gets +${w.grow.by}.</p>
+        <div class="c-cross"><div class="c-me"></div>${w.grow.sides.map(i => `<button class="c-pick grow p${i}" data-i="${i}">${SIDE[i]}<b>+${Math.min(w.grow.by, 10 - s[i])}</b></button>`).join("")}</div>`);
+      $(".c-me", box()).append(bigEl(me()));
+      $$(".c-pick", box()).forEach(b => b.onclick = () => {
+        const i = +b.dataset.i, by = w.grow.by;
+        $$(".c-pick", box()).forEach(x => { x.disabled = true; x.setAttribute("aria-pressed", x === b); });
+        settled([i], `+${by}`, () => { Climb.grow(run, i, by); w.grow = null; save(); }, draw);
+      });
+      return;
+    }
+    offer("Pick one", "And something to take with you.", { pick: o => take(o, onward) });
+  }
+  /* The shop: cards for sale along the top, each with its price under it, and three
+     things on the counter below. One card is marked down. What's bought leaves a gap. */
+  function shop() {
+    const w = run.wait;
+    const good = (o, i) => {
+      const g = el("div", "c-good " + (o.shelf === "card" ? "g-top" : "g-low") + (o.sold ? " sold" : "")), c = o.key && by.get(o.key), poor = run.coins < o.cost;
+      if (o.sold) { g.innerHTML = '<span class="stamp">Sold</span>'; return g; }
+      g.innerHTML = `${o.was ? '<span class="sale">Sale</span>' : ""}<button class="it" aria-label="${esc(o.name)}">${c ? "" : disc(o, 34)}</button>
+        ${c ? "" : `<b>${esc(o.name)}</b><span class="say">${tell(o.say)}</span>`}<button class="tag${poor ? " poor" : ""}"${poor ? " disabled" : ""}>${icon("coin", 18)}${o.was ? `<s>${o.was}</s>` : ""}<b>${o.cost}</b></button>`;
+      if (c) { $(".it", g).append(bigEl(c)); $(".it", g).onclick = () => zoom(c); } else $(".it", g).onclick = () => $(".tag", g).click();
+      $(".tag", g).onclick = () => { if (run.coins >= o.cost) take(o, () => { if (Climb.buy(run, o)) o.sold = true; run.note = ""; save(); draw(); }); };
+      return g;
+    };
+    show(`${top()}<div class="c-shop"><div class="c-awning"><h2>The shop</h2><p>Tap a card to read it. Tap a price to buy.</p></div>
+      <div class="c-rug"><div class="c-shelf s-top"></div><div class="c-shelf s-low"></div></div></div><button class="go alt" data-do="team">Your team</button><button class="go" data-do="on">Leave the shop</button>`);
+    const all = w.options.map((o, i) => [o, good(o, i)]);
+    $(".c-shelf.s-top", box()).append(...all.filter(([o]) => o.shelf === "card").map(x => x[1]));
+    $(".c-shelf.s-low", box()).append(...all.filter(([o]) => o.shelf !== "card").map(x => x[1]));
+    $("[data-do=on]", box()).onclick = onward;
+    $("[data-do=team]", box()).onclick = () => team(draw);
+  }
+
+  /* ------------------------------------------------------------------ the end -- */
+  function over() {
+    const won = run.over === "won", c = me(), s = run.sig;
+    const line = `${won ? "Climbed all three cities" : `Reached ${place().name}`} · ${run.wins} ${run.wins === 1 ? "win" : "wins"}, ${run.losses} ${run.losses === 1 ? "loss" : "losses"}`;
+    show(`<h2>${won ? "The cities are yours" : "The climb ends here"}</h2><p>${esc(line)}</p><div class="c-me final"></div><p hidden>Right-click the card (or hold your finger on it) to copy or save it.</p>
+      <div><button class="go" data-do="new">New run</button><button class="go alt" data-do="close">Close</button></div>`);
+    const frame = $(".c-me", box()), card = bigEl(c); frame.append(card);
+    // the card as a real picture, so it can be copied or saved the usual way. Until it's drawn (or if that fails) the card itself shows
+    setTimeout(() => CardPicture.make(c, c.sides, "").then(({ blob }) => {
+      if (!frame.isConnected) return;
+      const img = el("img"); img.alt = `${s.name}, ${show4(s.sides)}`; img.src = URL.createObjectURL(blob);
+      img.onload = () => { if (!frame.isConnected) return; frame.replaceChildren(img); const tip = frame.nextElementSibling; if (tip) tip.hidden = false; };
+    }).catch(x => console.error(x)), 400);
+    $("[data-do=new]", box()).onclick = fresh;
+  }
+  const fresh = () => { run = null; next = null; store.set("climb", null); changed?.(); create(); };
+
+  function draw() {
+    if (!run) return create();
+    const k = run.over ? "over" : run.wait?.kind;
+    if (k === "over") over();
+    else if (k === "reward") reward();
+    else if (k === "shop") shop();
+    else if (k === "rest") offer("A quiet corner", "Somewhere to sit down for a minute. Take one.", { pick: o => take(o, onward) });
+    else map();
+  }
+  const kept = () => { const r = store.get("climb", null); return r && r.v === 2 && r.sig && Array.isArray(r.map?.nodes) ? r : null; };
+  function open() {
+    run = kept();
+    if (run) {                               // a run saved under older rules
+      run.nerve = Math.min(run.nerve, Climb.NERVE);
+      if (run.wait?.options) run.wait.options = run.wait.options.filter(o => o.kind !== "drill");
+      if (run.wait?.kind === "event") { run.wait = null; run.going = null; }
+      for (const n of run.map.nodes) if (n.kind === "event") n.kind = "rest";
+      run.perks = run.perks.filter(p => Climb.PERKS.some(x => x.id === p));
+    }
+    caught();
+    if (run?.over) { run = null; store.set("climb", null); changed?.(); }        // a finished run isn't one to come back to
+    if (run?.fighting) { run.fighting = false; Climb.quit(run); run.note = `You left in the middle of a duel: ${Climb.QUIT_COST} Nerve.`; save(); }
+    draw();
+  }
+  /* for the Play tab: is there a run to pick up? */
+  function status() {
+    const r = kept();
+    return r && !r.over ? `${Climb.PLACES[r.district]?.name ?? ""}, ${r.nerve} Nerve, ${r.wins} ${r.wins === 1 ? "win" : "wins"}. Picks up where you left off.` : "";
+  }
+  function init(o) {
+    ({ cards, toast, store, builder, changed } = o);
+    by = new Map(cards.map(c => [c.key, c]));
+    $("#climb").addEventListener("click", e => {
+      if (e.target.closest("[data-do=close]")) $("#climb").hidden = true;
+      else if (e.target.closest("[data-do=abandon]") && confirm("Abandon this run? Your card and everything you've gathered are gone, and you start again from nothing.")) fresh();
+    });
+    return { open, status };
+  }
+  return { init, get run() { return run; } };
+})();

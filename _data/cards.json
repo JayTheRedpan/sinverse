@@ -32,7 +32,7 @@
     "name": "Sandy",
     "rarity": "Rare",
     "enabled": true,
-    "game": {"top": 5, "right": 4, "bottom": 9, "left": 3, "keyword": null}
+    "game": {"top": 5, "right": 4, "bottom": 9, "left": 3, "keyword": "crush"}
   },
   {
     "id": "canon:lucile",
@@ -138,14 +138,14 @@
     "name": "Brandy",
     "rarity": "Rare",
     "enabled": true,
-    "game": {"top": 7, "right": 0, "bottom": 4, "left": 8, "keyword": null}
+    "game": {"top": 7, "right": 0, "bottom": 4, "left": 8, "keyword": "crush"}
   },
   {
     "id": "canon:rhonda",
     "name": "Rhonda",
     "rarity": "Common",
     "enabled": true,
-    "game": {"top": 9, "right": 3, "bottom": 3, "left": 5, "keyword": null}
+    "game": {"top": 9, "right": 3, "bottom": 3, "left": 5, "keyword": "crush"}
   },
   {
     "id": "canon:jenny",
@@ -165,14 +165,14 @@
     "name": "Anna",
     "rarity": "Uncommon",
     "enabled": true,
-    "game": {"top": 9, "right": 0, "bottom": 6, "left": 4, "keyword": null}
+    "game": {"top": 9, "right": 0, "bottom": 6, "left": 4, "keyword": "crush"}
   },
   {
     "id": "canon:eve",
     "name": "Eve",
     "rarity": "Rare",
     "enabled": true,
-    "game": {"top": 4, "right": 8, "bottom": 1, "left": 7, "keyword": null}
+    "game": {"top": 4, "right": 8, "bottom": 1, "left": 7, "keyword": "loyal"}
   },
   {
     "id": "canon:lady",
@@ -233,14 +233,14 @@
   {
     "id": "canon:meg",
     "name": "Meg",
-    "rarity": "Rare",
+    "rarity": "Epic",
     "enabled": true,
     "game": {
       "top": 6,
       "right": "claw",
       "bottom": 2,
       "left": 0,
-      "keyword": null,
+      "keyword": "house_edge",
       "bond": {
         "with": "fan:candy",
         "gains": "shield",
@@ -294,16 +294,16 @@
   {
     "id": "canon:hannah",
     "name": "Hannah",
-    "rarity": "Uncommon",
+    "rarity": "Epic",
     "enabled": true,
-    "game": {"top": 7, "right": 2, "bottom": "shield", "left": 6, "keyword": null}
+    "game": {"top": 7, "right": 2, "bottom": "shield", "left": 6, "keyword": "island_time"}
   },
   {
     "id": "canon:daisy",
     "name": "Daisy",
     "rarity": "Common",
     "enabled": true,
-    "game": {"top": 9, "right": 5, "bottom": 5, "left": 1, "keyword": null}
+    "game": {"top": 9, "right": 5, "bottom": 5, "left": 1, "keyword": "crush"}
   },
   {
     "id": "canon:tonya",
@@ -324,42 +324,42 @@
     "name": "Mini",
     "rarity": "Rare",
     "enabled": true,
-    "game": {"top": 0, "right": "claw", "bottom": 4, "left": 7, "keyword": null}
+    "game": {"top": 0, "right": "claw", "bottom": 4, "left": 7, "keyword": "macro"}
   },
   {
     "id": "canon:usiku",
     "name": "Usiku",
     "rarity": "Common",
     "enabled": true,
-    "game": {"top": 6, "right": 8, "bottom": 4, "left": 2, "keyword": null}
+    "game": {"top": 4, "right": 6, "bottom": 2, "left": "claw", "keyword": "macro"}
   },
   {
     "id": "canon:lucy",
     "name": "Lucy",
     "rarity": "Uncommon",
     "enabled": true,
-    "game": {"top": 3, "right": "claw", "bottom": 2, "left": 6, "keyword": null}
+    "game": {"top": 3, "right": "claw", "bottom": 2, "left": 6, "keyword": "macro"}
   },
   {
     "id": "canon:gina",
     "name": "Gina",
     "rarity": "Common",
     "enabled": true,
-    "game": {"top": 6, "right": "claw", "bottom": 4, "left": 2, "keyword": null}
+    "game": {"top": 6, "right": "claw", "bottom": 4, "left": 2, "keyword": "macro"}
   },
   {
     "id": "canon:xena",
     "name": "Xena",
     "rarity": "Common",
     "enabled": true,
-    "game": {"top": "claw", "right": 7, "bottom": 2, "left": 3, "keyword": null}
+    "game": {"top": "claw", "right": 7, "bottom": 2, "left": 3, "keyword": "macro"}
   },
   {
     "id": "canon:ira",
     "name": "Ira",
     "rarity": "Rare",
     "enabled": true,
-    "game": {"top": 0, "right": 7, "bottom": "claw", "left": 5, "keyword": null}
+    "game": {"top": 0, "right": 7, "bottom": "claw", "left": 5, "keyword": "macro"}
   },
   {
     "id": "canon:prima",
@@ -398,7 +398,7 @@
     "name": "Bailly",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 0, "right": 8, "bottom": 5, "left": 7, "keyword": null}
+    "game": {"top": 1, "right": 8, "bottom": 6, "left": 7, "keyword": "crush"}
   },
   {
     "id": "fan:haven",
@@ -406,9 +406,9 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 3,
-      "right": 2,
-      "bottom": 4,
+      "top": 4,
+      "right": 3,
+      "bottom": 5,
       "left": 9,
       "keyword": null,
       "bond": {
@@ -423,7 +423,7 @@
     "name": "Rosi",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 0, "right": 3, "bottom": 7, "left": 8, "keyword": null}
+    "game": {"top": 1, "right": 6, "bottom": 8, "left": 9, "keyword": null}
   },
   {
     "id": "fan:vex",
@@ -431,10 +431,10 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 7,
-      "right": 6,
+      "top": 8,
+      "right": 7,
       "bottom": 0,
-      "left": 3,
+      "left": 4,
       "keyword": null,
       "bond": {
         "with": "fan:mia",
@@ -451,9 +451,9 @@
     "game": {
       "top": 3,
       "right": 3,
-      "bottom": 4,
+      "bottom": 3,
       "left": "claw",
-      "keyword": null,
+      "keyword": "macro",
       "bond": {
         "with": "fan:vex",
         "gains": "shield",
@@ -466,14 +466,14 @@
     "name": "Adhara",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 4, "right": 6, "bottom": 8, "left": 0, "keyword": "unity"}
+    "game": {"top": 6, "right": 7, "bottom": 8, "left": 1, "keyword": "unity"}
   },
   {
     "id": "fan:alevia",
     "name": "Alevia",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 4, "right": 1, "bottom": "claw", "left": 5, "keyword": null}
+    "game": {"top": 6, "right": 4, "bottom": "claw", "left": 6, "keyword": null}
   },
   {
     "id": "fan:rona",
@@ -481,10 +481,10 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 3,
+      "top": 5,
       "right": 9,
-      "bottom": 3,
-      "left": 4,
+      "bottom": 5,
+      "left": 5,
       "keyword": null,
       "bond": {
         "with": "canon:libby",
@@ -497,21 +497,21 @@
     "name": "Defect",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 1, "right": 3, "bottom": 0, "left": 2, "keyword": "free_use"}
+    "game": {"top": 2, "right": 4, "bottom": 0, "left": 3, "keyword": "free_use"}
   },
   {
     "id": "fan:kraggovox",
     "name": "Kraggovox",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 2, "right": "claw", "bottom": 5, "left": 5, "keyword": null}
+    "game": {"top": 4, "right": "claw", "bottom": 6, "left": 6, "keyword": null}
   },
   {
     "id": "fan:tam",
     "name": "Tam",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 2, "right": 2, "bottom": 8, "left": 6, "keyword": null}
+    "game": {"top": 4, "right": 3, "bottom": 8, "left": 7, "keyword": "crush"}
   },
   {
     "id": "fan:serafin",
@@ -519,10 +519,10 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 5,
-      "right": 2,
-      "bottom": 1,
-      "left": 8,
+      "top": 6,
+      "right": 3,
+      "bottom": 3,
+      "left": 9,
       "keyword": null,
       "bond": {
         "with": "fan:haven",
@@ -536,42 +536,42 @@
     "name": "Candy",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 5, "right": 5, "bottom": 8, "left": 2, "keyword": null}
+    "game": {"top": 6, "right": 6, "bottom": 9, "left": 6, "keyword": null}
   },
   {
     "id": "fan:berry",
     "name": "Berry",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 6, "right": 1, "bottom": 9, "left": 3, "keyword": null}
+    "game": {"top": 7, "right": 4, "bottom": 9, "left": 5, "keyword": null}
   },
   {
     "id": "fan:dierdra",
     "name": "Dierdra",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 2, "right": 6, "bottom": 2, "left": 7, "keyword": "iron_grip"}
+    "game": {"top": 4, "right": 7, "bottom": 3, "left": 8, "keyword": "iron_grip"}
   },
   {
     "id": "fan:tess",
     "name": "Tess",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 3, "right": 7, "bottom": "shield", "left": 4, "keyword": null}
+    "game": {"top": 4, "right": 8, "bottom": "shield", "left": 5, "keyword": null}
   },
   {
     "id": "fan:cyan",
     "name": "Cyan",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 7, "right": 3, "bottom": 7, "left": 0, "keyword": "pack_hunt"}
+    "game": {"top": 8, "right": 4, "bottom": 7, "left": 0, "keyword": "pack_hunt"}
   },
   {
     "id": "fan:komatsu",
     "name": "Komatsu",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 5, "right": "shield", "bottom": 1, "left": 8, "keyword": null}
+    "game": {"top": 6, "right": "shield", "bottom": 3, "left": 8, "keyword": null}
   },
   {
     "id": "custom:enforcer",
@@ -595,7 +595,7 @@
     "role": ["Lab Caretaker"],
     "height": 114,
     "image": "symbol_sincorp.png",
-    "game": {"top": 8, "right": 4, "bottom": 6, "left": 1, "keyword": "iron_grip"}
+    "game": {"top": 8, "right": 4, "bottom": 6, "left": 1, "keyword": "loyal"}
   },
   {
     "id": "custom:tracker",
@@ -696,6 +696,14 @@
     "name": "Koko",
     "rarity": "Cherished",
     "enabled": true,
-    "game": {"top": 3, "right": 3, "bottom": 0, "left": 0, "keyword": "free_use"}
+    "game": {"top": 5, "right": 4, "bottom": 0, "left": 0, "keyword": "free_use"}
+  },
+  {
+    "id": "fan:ember",
+    "name": "Ember",
+    "rarity": "Cherished",
+    "enabled": true,
+    "class": ["Toy"],
+    "game": {"top": 3, "right": 2, "bottom": 1, "left": 3, "keyword": "free_use"}
   }
 ]

@@ -1,7 +1,7 @@
 /* Puts the cards together: numbers, rarities and bonds from _data/cards.json (the file Sini
    reads too), and names, species, heights, factions and art from the character files. */
 const CardData = (() => {
-  const SITE = ["species", "height", "faction", "class", "role", "image", "profile_image", "artist"];
+  const SITE = ["species", "height", "faction", "class", "role", "image", "profile_image", "artist", "height_correction", "headroom_pct"];
   const grab = async (url, need) => {
     const r = await fetch(url, { cache: "no-cache" });
     if (!r.ok) { if (need) throw Error(`${url} (${r.status})`); return []; }
@@ -32,6 +32,8 @@ const CardData = (() => {
       species, role, cls: kind[0] || "", tall: tall(entry.height), text: plays ? text(game, names) : [],
       face: entry.profile_image || "", full: /:\/\//.test(entry.image || "") ? entry.image : "",
       wiki: /^(canon|fan):/.test(entry.id) ? entry.id.split(":")[1] : null,
+      // for the height scale next to the art: how tall in inches, and the room the ears take
+      inches: (+entry.height || 0) * (+entry.height_correction || 1), head: +entry.headroom_pct || 0,
       // who drew the picture: "artist": "Name" on the card in cards.json, or on the character in characters.json
       artist: typeof entry.artist === "string" ? entry.artist.replace(/\s+/g, " ").trim().slice(0, 40) : ""
     };
@@ -49,5 +51,11 @@ const CardData = (() => {
       return make({ ...facts, ...c }, names);
     });
   }
-  return { load, make, text };
+  /* How often Sini drops what: _data/drops.json, { rarity: { Common: 42, ... }, finish: { foil: 8, ... } }.
+     Sini reads the same file. null if it isn't there. */
+  async function drops(base = "../../_data/") {
+    try { const d = await grab(base + "drops.json"); return d && d.rarity && typeof d.rarity === "object" ? { rarity: d.rarity, finish: d.finish || {} } : null; }
+    catch { return null; }
+  }
+  return { load, make, text, drops };
 })();

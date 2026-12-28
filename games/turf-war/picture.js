@@ -70,6 +70,7 @@ const CardPicture = (() => {
             y.shadowColor = colour; y.shadowBlur = blur; y.shadowOffsetX = sx; put();
           }
           y.shadowColor = "transparent"; put();
+          if (!sym && c.full) ruler(card, c, { naturalWidth: i.width, naturalHeight: i.height });      // the page's copy may not have loaded its art yet
           if (free) {                    // free above the waist, tucked in below: the mask of .f-giant .stand
             const m = sheet(free.width, free.height), q = m.getContext("2d"), g = q.createLinearGradient(0, t + pad.y, 0, t + pad.y + h);
             g.addColorStop(.3, "#000"); g.addColorStop(.37, "transparent"); q.fillStyle = g; q.fillRect(0, 0, m.width, m.height);
@@ -81,6 +82,10 @@ const CardPicture = (() => {
         else if (k.contains("shade")) {
           const g = x.createLinearGradient(0, t, 0, t + h); g.addColorStop(.44, "rgba(14,10,9,0)"); g.addColorStop(.63, "rgba(14,10,9,.97)");
           x.fillStyle = g; round(x, l, t, w, h, W * .05); x.fill();
+        }
+        else if (k.contains("rule")) {      // the height scale: its marks, then its numbers
+          for (const m of e.querySelectorAll("i")) { const [a, b, mw] = box(m), thick = parseFloat(css(m).borderTopWidth); x.fillStyle = "rgba(0,0,0,.55)"; if (m.classList.contains("m")) x.fillRect(a, b + 2, mw, thick); x.fillStyle = css(m).borderTopColor; x.fillRect(a, b, mw, thick); }
+          x.save(); x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 4; await write(e); x.restore();
         }
         else if (k.contains("frame") && k.contains("under")) { const i = await bg(e); layer(q => q.drawImage(i, 0, 0, W, H)); }
         else if (k.contains("frame") && k.contains("low")) {
@@ -146,5 +151,28 @@ const CardPicture = (() => {
       const watch = setInterval(() => { if (!card.isConnected) { clearInterval(watch); URL.revokeObjectURL(url); } }, 5000);
     } catch (e) { console.warn("This card can't be copied as one picture:", e.message); }     // the character itself still can
   }
-  return { make, over };
+  /* Many files in one .zip, stored as they are (a PNG is already packed). parts: [{ name, blob }] */
+  const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  async function zip(parts) {
+    const out = [], dir = [], text = new TextEncoder(), now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    let at = 0;
+    for (const { name, blob } of parts) {
+      const bytes = new Uint8Array(await blob.arrayBuffer()), file = text.encode(name);
+      let crc = 0xffffffff; for (const b of bytes) crc = CRC[(crc ^ b) & 255] ^ (crc >>> 8); crc = (crc ^ 0xffffffff) >>> 0;
+      const head = (sig, extra) => {              // the fields a local header and a directory entry share
+        const h = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0;
+        const u16 = v => { h.setUint16(p, v, true); p += 2; }, u32 = v => { h.setUint32(p, v, true); p += 4; };
+        u32(sig); if (extra) u16(20); u16(20); u16(0x0800); u16(0); u16(time); u16(date); u32(crc); u32(bytes.length); u32(bytes.length); u16(file.length); u16(0);
+        if (extra) { u16(0); u16(0); u16(0); u32(0); u32(at); }
+        return h;
+      };
+      out.push(head(0x04034b50, false), file, bytes); dir.push(head(0x02014b50, true), file);
+      at += 30 + file.length + bytes.length;
+    }
+    const size = dir.reduce((n, d) => n + d.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, parts.length, true); end.setUint16(10, parts.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+    return new Blob([...out, ...dir, end], { type: "application/zip" });
+  }
+  return { make, over, zip };
 })();

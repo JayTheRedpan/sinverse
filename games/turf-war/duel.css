@@ -126,3 +126,208 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .draft .got .gap{width:var(--b);aspect-ratio:5/7;border:1px dashed rgba(255,255,255,.22);border-radius:6px}
 .draft .panel>.vs-status{margin:0 0 8px}
 .sheet .streak{font:600 26px/1 var(--display);color:var(--gold);margin:0}
+/* The Climb */
+.climb{place-items:start center;background:#120b0d}
+.climb .panel{max-width:min(98vw,860px);width:100%;padding:14px 10px 30px}
+.climb .panel>*{animation:c-in .22s ease-out both}@keyframes c-in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.climb .panel>*{animation:none}}
+.climb h2{font:600 clamp(34px,8vw,46px)/1.05 var(--display);margin:4px 0 6px}
+.climb h3{font:400 13px/1 var(--caps);letter-spacing:.12em;color:var(--soft);margin:20px 0 10px}
+.climb .panel>p{max-width:34em;margin:0 auto 14px;color:var(--light)}
+.climb .hint{font-size:14px;color:var(--soft);margin:0}
+.climb .ci{flex:0 0 auto;vertical-align:-.2em}
+.climb .go[disabled]{opacity:.5;cursor:default}
+.climb .c-top{position:sticky;top:-14px;z-index:5;background:#120b0d;padding:14px 0 10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center;font-size:16px;color:var(--light);margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.climb .c-top span{display:inline-flex;gap:6px;align-items:center}
+/* Nerve as a bar and coins as a count, here and on the screen after a duel. They move when the number does */
+.c-meter,.c-coins{position:relative;display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}.c-meter .ci,.c-coins .ci{flex:0 0 auto}
+.c-meter{color:#ff8a5c}.c-coins{color:var(--gold);--cut:#1c1210}.c-meter b,.c-coins b{font-weight:400;min-width:1.2em;text-align:left}
+.c-meter .m-bar{position:relative;display:block;width:74px;height:8px;border-radius:4px;background:#3a211c;overflow:hidden}
+.c-meter .m-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.c-meter .m-now{background:linear-gradient(90deg,#ff5d3c,#ffa05c);transition:width .45s ease-out}.c-meter .m-was{background:#fff3e6;transition:width .7s ease-in}
+.c-meter.up .m-was{background:#9be7a5}.c-meter.down{animation:c-hit .45s}.c-meter.down .m-bar{box-shadow:0 0 0 2px rgba(255,90,70,.7)}.c-meter.up .m-bar{box-shadow:0 0 0 2px rgba(155,231,165,.7)}
+@keyframes c-hit{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.c-meter .chip,.c-coins .chip{position:absolute;right:0;bottom:100%;margin:0 0 1px;font:700 1.05em/1.5 var(--body);font-style:normal;white-space:nowrap;padding:0 7px;border-radius:9px;background:#170f14;pointer-events:none;z-index:3}
+.chip.down{color:#ff6a55;box-shadow:0 0 0 1px #ff6a55}.chip.up{color:#9be7a5;box-shadow:0 0 0 1px #9be7a5}.c-coins .chip.up{color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.c-tale{display:grid;justify-items:center;gap:12px;margin:6px 0 16px;font-size:24px}.c-tale .c-meter .m-bar{width:min(52vw,230px);height:16px;border-radius:8px}.c-tale .c-meter .m-bar i{border-radius:8px}
+.c-tale .ci{width:30px;height:30px}.c-tale .chip{right:auto;bottom:auto;left:100%;top:50%;margin:-.75em 0 0 8px}.c-tale .c-coins b::before{content:"+"}
+.c-plus{position:fixed;z-index:500;pointer-events:none;font:700 30px/1 var(--body);font-style:normal;color:var(--gold);text-shadow:0 2px 6px #000,0 0 12px rgba(255,207,90,.8)}
+.c-sym{display:inline-block;vertical-align:middle;background:var(--fc);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+@media(prefers-reduced-motion:reduce){.c-meter.down{animation:none}}
+.climb .c-x{font-size:13.5px;line-height:1.2;color:var(--light);padding:5px 11px;border-radius:999px;border:1px solid #6b5648;background:#241511}
+.climb button.c-x:hover{border-color:var(--gold);color:var(--ink)}.climb button.c-x.warn:hover{border-color:#ff8a8a;color:#ffb0a8}
+.climb span.c-x{border:0;background:none;padding:5px 0}
+.climb .c-me{--b:min(52vw,220px);display:grid;justify-items:center;margin:0 auto 14px}.climb .c-me.final{--b:min(70vw,300px)}
+/* making your card */
+.climb .c-make{display:flex;flex-wrap:wrap;gap:16px 26px;justify-content:center;align-items:center}.climb .c-make .c-me{margin:0}
+.climb .c-form{display:grid;gap:12px;justify-items:start;text-align:left;max-width:300px}.climb .c-form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.climb .c-form input:not([type=file]){font:inherit;font-size:17px;color:var(--ink);background:#241511;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 12px;width:min(80vw,280px)}
+.climb .c-pic{display:flex;align-items:center;gap:8px}.climb .c-pic .go{margin:0;font-size:16px;padding:10px 18px;cursor:pointer}
+.climb .c-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:680px;margin:0 auto 18px}
+.climb .c-class{display:grid;gap:6px;align-content:start;text-align:left;padding:12px;border-radius:14px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:14px;line-height:1.35}
+.climb .c-class b{font:italic 400 24px/1 var(--display);color:var(--ink)}.climb .c-class[aria-pressed=true]{border-color:var(--gold);background:#3a2418;box-shadow:inset 0 0 0 1px var(--gold)}
+.climb .c-facts{list-style:none;margin:0;padding:0;display:grid;gap:7px;text-align:left;max-width:330px;font-size:15px;color:var(--light)}.climb .c-facts li{padding-left:14px;border-left:2px solid var(--gold)}
+/* the city: a night skyline, roads between the stops, each stop a building with a sign */
+.climb .c-links{gap:2px 10px!important;flex-wrap:wrap;justify-content:center}
+.climb .c-main{display:flex;gap:22px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.climb .c-side{display:grid;justify-items:center;gap:6px;position:sticky;top:60px}.climb .c-side .c-me{margin:0;--b:min(44vw,220px)}.climb .c-side .go{font-size:16px;padding:10px 18px}
+.climb .c-city{position:relative;flex:0 1 400px;min-width:min(94vw,340px);border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:linear-gradient(var(--s1),var(--s2) 45%,var(--s3) 80%,#140c10);--win:255,214,150}
+.climb .c-city.marisol{--s1:#2b1c4d;--s2:#8a3a62;--s3:#e0774a;--road:#3a2233;--glow:#ffb35c}
+.climb .c-city.alea{--s1:#12082e;--s2:#3b1466;--s3:#7a1f6a;--road:#241536;--glow:#ff5fd2;--win:255,150,235}
+.climb .c-city.angora{--s1:#060d22;--s2:#12284a;--s3:#27496e;--road:#16233a;--glow:#9fd0ff;--win:190,225,255}
+.climb .c-city::before{content:"";position:absolute;inset:0;background:var(--sky) center bottom/130% 46% no-repeat,var(--sky) 30% bottom/220% 30% no-repeat;opacity:.6;pointer-events:none}
+.climb .c-city .deco{position:absolute;inset:0;pointer-events:none}
+.climb .c-city.marisol .deco{background:radial-gradient(circle at 76% 70%,#ffe2a0 0 34px,rgba(255,190,110,.45) 35px 60px,transparent 100px),linear-gradient(transparent 88%,rgba(40,150,170,.55) 88%)}
+.climb .c-city.alea .deco{background:radial-gradient(circle at 18% 30%,rgba(255,95,210,.35),transparent 30%),radial-gradient(circle at 84% 55%,rgba(255,200,80,.28),transparent 28%),radial-gradient(circle at 40% 82%,rgba(90,200,255,.22),transparent 30%)}
+.climb .c-city.angora .deco{background:radial-gradient(circle at 80% 9%,#eaf4ff 0 16px,rgba(200,225,255,.3) 17px 34px,transparent 60px),radial-gradient(1.5px 1.5px at 12% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 34% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 6%,#fff,transparent),radial-gradient(1.5px 1.5px at 22% 24%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 20%,#fff,transparent)}
+.climb .c-place{position:relative;z-index:2;display:grid;gap:3px;justify-items:center;padding:14px 8px 0;font:italic 400 28px/1 var(--display);color:var(--ink);text-shadow:0 2px 8px #000}
+.climb .c-place b{font:400 12px/1 var(--caps);letter-spacing:.14em;color:var(--gold)}.climb .c-place small{font:400 14px/1.2 var(--body);font-style:normal;color:var(--light)}
+.climb .c-grid{position:relative;z-index:1}
+.climb .c-grid svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.climb .c-grid line{stroke:var(--road);stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9}
+.climb .c-grid line.was{stroke:#6a5a66}.climb .c-grid line.go{stroke:var(--gold);stroke-width:5;stroke-dasharray:1 11;animation:c-road 1.2s linear infinite}
+@keyframes c-road{to{stroke-dashoffset:-24}}@media(prefers-reduced-motion:reduce){.climb .c-grid line.go{animation:none}}
+.climb .c-stop{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;width:84px;color:var(--neon,#f3e6d8);--cut:#170f14;--lit:.3}
+.climb .c-stop.hard{--neon:#ff7a66}.climb .c-stop.shop{--neon:#ffd27a}.climb .c-stop.rest{--neon:#9fd0ff}.climb .c-stop.event{--neon:#dcb4ff}.climb .c-stop.boss{--neon:#ffd36e;width:112px}
+.climb .c-stop .sign{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#170f14;border:2px solid currentColor;margin-bottom:-8px;transition:transform .15s}
+.climb .c-stop .bld{width:60px;height:var(--h);border-radius:4px 4px 0 0;border:1px solid rgba(255,255,255,.18);border-bottom:0;background-color:#1b1522;
+  background-image:repeating-linear-gradient(0deg,#1b1522 0 7px,transparent 7px 13px),repeating-linear-gradient(90deg,rgba(var(--win),var(--lit)) 0 6px,transparent 6px 12px);background-position:4px 6px}
+.climb .c-stop.boss .bld{width:76px;border-radius:30px 30px 0 0;border-color:rgba(255,211,110,.55)}
+.climb .c-stop .lab{position:absolute;top:100%;margin-top:5px;font-size:12.5px;white-space:nowrap;color:var(--ink);text-shadow:0 1px 4px #000,0 0 8px #000}
+.climb .c-stop[disabled]{cursor:default}
+.climb .c-stop .sign{box-shadow:0 2px 6px rgba(0,0,0,.6)}.climb .c-stop .bld{box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.climb .c-stop.done{--neon:#a79aa6;--lit:.08}.climb .c-stop.done .sign{border-style:dashed;background:#2a2029}
+.climb .c-stop.can{--lit:.85}.climb .c-stop.can .sign{box-shadow:0 0 14px currentColor;animation:c-pulse 1.6s ease-in-out infinite}
+.climb .c-stop.can:hover .sign,.climb .c-stop.can:focus-visible .sign{transform:translateY(-4px) scale(1.1);animation:none}
+@keyframes c-pulse{50%{box-shadow:0 0 4px currentColor}}@media(prefers-reduced-motion:reduce){.climb .c-stop.can .sign{animation:none}}
+.climb .c-stop.here{--lit:.5}.climb .c-stop.here .sign{background:var(--gold);color:#24130c;border-color:var(--gold)}.climb .c-stop.here .lab{color:var(--gold);font:400 11px/1 var(--caps);letter-spacing:.1em}
+/* your team: a hand of five and a bench, with cards dragged between them */
+.climb .c-hand{display:flex;justify-content:center;align-items:center;gap:6px;--b:min(17.5vw,118px);margin-bottom:6px}
+.climb .c-hand .sig{--b:min(20vw,132px);filter:drop-shadow(0 0 10px rgba(232,184,90,.6));cursor:zoom-in}
+.climb .c-slot{width:var(--b);aspect-ratio:5/7;border-radius:8px;border:1px dashed rgba(255,255,255,.3);display:grid;place-items:center}.climb .c-slot:has(.c-card){border-color:transparent}
+.climb [data-drop].over{outline:2px solid var(--gold);outline-offset:3px;background:rgba(232,184,90,.12)}
+.climb .c-cards.bench{min-height:90px;border-radius:14px;padding:10px 6px;border:1px solid rgba(255,255,255,.1);--b:min(21.5vw,118px);align-items:flex-start}
+.climb .c-seat{display:grid;justify-items:center;gap:5px}.climb .c-seat .c-x{font-size:12.5px;padding:3px 10px}
+.climb .c-card{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.climb .c-card.lifted{opacity:.3}
+.climb .c-letgo{display:none;margin:10px auto;max-width:420px;padding:16px;border-radius:14px;border:2px dashed #b14a60;color:#ff9aa8;font-size:15px}
+.climb.dragging .c-letgo{display:block}.climb .c-letgo.over{background:rgba(177,74,96,.25);outline-color:#ff7a8c}
+.c-ghost{filter:drop-shadow(0 14px 22px rgba(0,0,0,.7))}
+/* what a win gave your card */
+.climb .c-gain{display:grid;gap:8px;max-width:360px;margin:0 auto 16px}.climb .c-gain p{margin:0;padding:10px 14px;border-radius:12px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:16px}
+.climb .c-gain p>b{display:block;font:italic 400 22px/1.15 var(--display);color:var(--gold)}.climb .c-gain i,.climb .c-pick i{font-style:normal;color:var(--gold)}
+.climb .c-pick.grow{min-width:130px;padding:14px 16px;font-size:16px}.climb .c-pick.grow b{font-size:28px}.climb .c-pick.grow:hover{border-color:var(--gold);background:#3a2418}
+/* picking a side: the buttons sit round your card, each on the side it changes */
+.climb .c-cross{display:grid;grid-template-areas:". t ." "l c r" ". b .";grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;justify-items:center;max-width:540px;margin:0 auto 16px}
+.climb .c-cross .c-me{grid-area:c;margin:0;--b:min(42vw,210px)}
+.climb .c-cross .c-pick{min-width:0;width:min(100%,124px);padding:10px 6px}.climb .c-cross .c-pick b{font-size:clamp(17px,5vw,24px);display:flex;gap:4px;align-items:center;justify-content:center}
+.climb .c-cross .p0{grid-area:t}.climb .c-cross .p1{grid-area:r;justify-self:start}.climb .c-cross .p2{grid-area:b}.climb .c-cross .p3{grid-area:l;justify-self:end}
+.climb .c-cross .c-pick:not([disabled]):hover{border-color:var(--gold)}.climb .c-cross .c-pick.grow[aria-pressed=true]{border-color:var(--gold);background:#3a2418;opacity:1}
+.climb .disc.claw{border-color:var(--claw);box-shadow:0 0 16px rgba(255,143,143,.3)}.climb .disc.shield{border-color:var(--shield);box-shadow:0 0 16px rgba(127,208,255,.3)}
+/* the shop: an awning, a rug, cards along the top with a price under each, a counter below */
+.climb .c-shop{max-width:600px;margin:0 auto 14px}
+.climb .c-awning{position:relative;padding:34px 10px 6px;border-radius:14px 14px 0 0;background:#1c120d;border:1px solid #8a6a3a;border-bottom:0}
+.climb .c-awning::before{content:"";position:absolute;left:0;right:0;top:0;height:26px;border-radius:13px 13px 0 0;background:repeating-linear-gradient(90deg,#8f2f47 0 30px,#ead9c0 30px 60px)}
+.climb .c-awning::after{content:"";position:absolute;left:0;right:0;top:20px;height:12px;background:radial-gradient(circle at 15px 0,#8f2f47 0 11px,transparent 12px) 0 0/60px 12px repeat-x,radial-gradient(circle at 45px 0,#ead9c0 0 11px,transparent 12px) 0 0/60px 12px repeat-x}
+.climb .c-awning h2{margin:6px 0 2px}.climb .c-awning p{margin:0;font-size:14px;color:var(--soft)}
+.climb .c-rug{padding:16px 10px 14px;border-radius:0 0 14px 14px;border:1px solid #8a6a3a;background:linear-gradient(#4a1c28,#35141d);box-shadow:inset 0 0 0 5px #35141d,inset 0 0 0 6px rgba(232,184,90,.55),inset 0 0 0 10px #35141d,inset 0 0 0 11px rgba(232,184,90,.25);display:grid;gap:18px}
+.climb .c-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-items:center;align-items:start;padding:0 8px}
+.climb .c-shelf.s-low{padding-top:16px;border-top:1px dashed rgba(232,184,90,.4)}
+.climb .c-good{position:relative;display:grid;justify-items:center;gap:6px;width:100%;--b:min(25vw,150px);color:var(--light)}
+.climb .c-good .it{padding:0;border-radius:8px;transition:transform .15s}.climb .c-good.g-top .it{display:block;width:var(--b);aspect-ratio:5/7}.climb .c-good .it:hover{transform:translateY(-4px)}
+.climb .c-good .disc{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#170f14;border:2px solid var(--gold);color:var(--gold);--cut:#170f14}
+.climb .c-good>b{font:italic 400 clamp(16px,4.4vw,20px)/1.1 var(--display);color:var(--ink)}.climb .c-good .say{font-size:clamp(12px,3.2vw,14px);line-height:1.3}
+.climb .c-good .tag{display:inline-flex;gap:5px;align-items:center;padding:6px 14px 6px 10px;border-radius:999px;background:#1c120d;border:1px solid var(--gold);color:var(--gold);font:400 18px/1.2 var(--body);letter-spacing:0;--cut:#1c120d;transition:transform .15s,background .15s}
+.climb .c-good .tag b{font-weight:700}.climb .c-good .tag s{color:var(--soft);font-size:.8em}
+.climb .c-good .tag:not([disabled]):hover{background:var(--gold);color:#24130c;transform:scale(1.06)}.climb .c-good .tag:not([disabled]):hover s{color:#5a3a1a}
+.climb .c-good .tag.poor{border-color:#8a4a4a;color:#ff7a70;cursor:default}
+.climb .c-good .sale{position:absolute;z-index:2;left:-2px;top:-8px;transform:rotate(-10deg);font:400 12px/1 var(--caps);letter-spacing:.12em;color:#24130c;background:var(--gold);padding:4px 8px;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.climb .c-good.sold{align-content:center;border:1px dashed rgba(255,255,255,.25);border-radius:10px}.climb .c-good.sold.g-top{width:var(--b);aspect-ratio:5/7}.climb .c-good.sold.g-low{min-height:120px}
+.climb .c-good .stamp{font:400 15px/1 var(--caps);letter-spacing:.14em;color:#ff8a8a;border:2px solid #ff8a8a;border-radius:6px;padding:5px 8px;transform:rotate(-8deg)}
+/* cards in rows, the face-off */
+.climb .c-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--b:min(21.5vw,124px);margin-bottom:14px}.climb .c-cards.roster{--b:min(29vw,150px)}
+.climb .c-card{padding:0;border-radius:8px;position:relative;transition:transform .15s}.climb .c-card.empty{display:block;width:var(--b);aspect-ratio:5/7;border:1px dashed rgba(255,255,255,.28);border-radius:8px}
+.climb .c-vs{max-width:640px;margin:0 auto}
+.climb .c-crew{padding:12px 4px 22px;border-radius:18px}.climb .c-crew h2{font-size:clamp(28px,7vw,38px)}.climb .c-crew p{margin:0 0 12px;font-size:15px;color:var(--light)}
+.climb .c-crew.foe{background:linear-gradient(rgba(190,50,60,.28),rgba(190,50,60,0))}
+.climb .c-crew.mine{background:linear-gradient(rgba(232,184,90,0),rgba(232,184,90,.16));padding-top:14px}.climb .c-crew.mine p{margin:14px 0 0}
+.climb .c-fan{display:flex;justify-content:center;align-items:center;--b:min(18.5vw,112px)}
+.climb .c-fan .c-card{margin:0 calc(var(--b)*-.05);transform:rotate(calc((var(--i) - 2)*5deg)) translateY(calc(var(--d)*7px))}
+.climb .c-fan .c-card.sig{--b:min(24vw,146px);z-index:2;transform:translateY(-6px);filter:drop-shadow(0 0 12px rgba(232,184,90,.65))}
+.climb .c-fan .c-card:not(.empty):hover{transform:translateY(-10px) scale(1.07);z-index:3}
+.climb .c-mid{display:grid;place-items:center;height:58px;position:relative;z-index:4}
+.climb .c-mid::before{content:"";position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.climb .c-mid span{position:relative;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#120b0d;border:2px solid var(--gold);color:var(--gold);font:600 22px/1 var(--display);box-shadow:0 0 18px rgba(232,184,90,.4)}
+.climb .c-cards.bench .c-card:hover{transform:translateY(-5px)}
+/* things to take, side by side */
+.climb .c-opts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;max-width:calc(var(--n,3)*250px);margin:6px auto 16px;--b:min(27vw,200px)}
+.climb .c-optw{display:grid;grid-template-rows:1fr auto;gap:6px;justify-items:center}.climb .c-optw .c-opt{width:100%}.climb .c-optw>.c-x{font-size:13.5px}
+.climb .c-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px 14px;border-radius:16px;background:linear-gradient(#2c1a15,#221410);border:1px solid #7a6251;color:var(--ink);--cut:#2c1a15;transition:transform .15s,border-color .15s}
+.climb .c-opt:hover:not([disabled]){border-color:var(--gold);transform:translateY(-4px)}.climb .c-opt[disabled]{opacity:.45;cursor:default}
+.climb .c-opt .vis{display:grid;place-items:center;min-height:calc(var(--b)*1.4)}
+.climb .c-opt .disc{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#170f14;border:2px solid var(--gold);color:var(--gold);box-shadow:0 0 16px rgba(232,184,90,.3);--cut:#170f14}
+.climb .c-opt>b{font:italic 400 clamp(17px,4.6vw,22px)/1.1 var(--display)}.climb .c-opt>.say{font-size:clamp(12.5px,3.3vw,14.5px);line-height:1.3;color:var(--light)}
+.climb .c-opt>em{font-style:normal;color:var(--gold);display:inline-flex;gap:5px;align-items:center;margin-top:auto}
+.climb .c-sides{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 16px}
+.climb .c-pick{display:grid;gap:2px;min-width:72px;padding:9px 10px;border-radius:12px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:14px}
+.climb .c-pick b{font:400 22px/1 var(--body);color:var(--ink)}.climb .c-pick[aria-pressed=true]{border-color:var(--gold);background:#3a2418}.climb .c-pick[disabled]{opacity:.4;cursor:default}
+@media(max-width:560px){.climb .c-classes{grid-template-columns:1fr}.climb .c-side{position:static}}
+/* the coin that decides who goes first: two metal faces, a ridged rim, some thickness */
+#banner .toss{display:inline-grid;justify-items:center;gap:14px;perspective:700px}
+#banner .flip{position:relative;display:block;width:150px;height:150px;transform-style:preserve-3d}
+#banner .flip>*{position:absolute;inset:0;border-radius:50%}
+#banner .flip b{background:linear-gradient(90deg,#4e4a40,#a39a84 30%,#e4dcc6 50%,#a39a84 70%,#4e4a40)}
+#banner .flip i{display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(7px);
+  background:radial-gradient(circle at 34% 28%,#fbeec0,#dcb866 34%,#b58a36 62%,#7d5a1b 92%);
+  box-shadow:inset 0 0 0 2px #f3dfa2,inset 0 0 0 9px #a27a2c,inset 0 0 0 10px #6e4f17,inset 0 0 0 11.5px #e9cf8c,inset 0 10px 14px rgba(255,255,255,.22),inset 0 -12px 16px rgba(40,24,0,.38)}
+/* fine ridges round the rim, and a soft band of light across the face */
+#banner .flip i::before{content:"";position:absolute;inset:2px;border-radius:50%;background:repeating-conic-gradient(rgba(60,38,6,.55) 0 1.5deg,rgba(255,240,190,.25) 1.5deg 3deg);-webkit-mask:radial-gradient(circle,transparent 62.5%,#000 63.5%);mask:radial-gradient(circle,transparent 62.5%,#000 63.5%)}
+#banner .flip i::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.32) 44%,transparent 56%)}
+#banner .flip svg{position:relative;width:62%;height:62%;fill:#8a651f;filter:drop-shadow(0 1.5px 0 rgba(255,243,200,.85)) drop-shadow(0 -1px 0 rgba(50,30,0,.6))}
+#banner .flip i.b{transform:rotateX(180deg) translateZ(7px);
+  background:radial-gradient(circle at 34% 28%,#fbfcfd,#cfd4da 34%,#99a1ab 62%,#5b626c 92%);
+  box-shadow:inset 0 0 0 2px #eef1f4,inset 0 0 0 9px #8b939d,inset 0 0 0 10px #555c66,inset 0 0 0 11.5px #dfe3e8,inset 0 10px 14px rgba(255,255,255,.28),inset 0 -12px 16px rgba(10,16,26,.4)}
+#banner .flip i.b::before{background:repeating-conic-gradient(rgba(30,36,46,.55) 0 1.5deg,rgba(255,255,255,.3) 1.5deg 3deg)}
+#banner .flip i.b svg{fill:#646c77;filter:drop-shadow(0 1.5px 0 rgba(255,255,255,.9)) drop-shadow(0 -1px 0 rgba(20,26,36,.6))}
+#banner .fall{width:120px;height:16px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.75),transparent 70%)}
+#zoom .now{margin:0;text-align:center;font-size:17px;color:var(--light)}#zoom .now b{color:var(--gold);font-weight:400;font-size:1.15em}#zoom .now small{color:var(--soft);font-size:.8em}
+/* card symbols in text that isn't on a card */
+.rich u.k{text-decoration:none;font-family:var(--caps);font-size:.82em;border:1px solid var(--dim);border-radius:3px;padding:0 .3em;color:var(--soft)}
+.rich u.i{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:var(--fc);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.rich .st{font-size:1.35em}
+.climb .c-opt .disc.claw,.climb .c-good .disc.claw{border-color:var(--claw)}.climb .c-opt .disc.shield,.climb .c-good .disc.shield{border-color:var(--shield)}
+/* a thing that lifts when the mouse is over it keeps hold of the mouse: the strip it lifted off still counts as the thing */
+@media(hover:hover){
+.hand .card:not(.sel):hover::after{content:"";position:absolute;left:-8%;right:-8%;top:99%;height:32%}
+.draft .opt:hover::after,.climb .c-opt:hover::after,.climb .c-good .it:hover::after,.climb .c-fan .c-card:hover::after,.climb .c-cards.bench .c-card:hover::after{content:"";position:absolute;left:0;right:0;top:99%;height:16px}
+}
+.climb .c-good .it{position:relative}
+/* where you are on the map: a marker that bobs over your stop (or at the gate, before the first one) */
+.climb .pin{position:absolute;right:calc(50% + 27px);top:8px;z-index:3;display:grid;place-items:center;width:28px;height:28px;border-radius:50% 0 50% 50%;rotate:45deg;background:var(--gold);box-shadow:0 0 0 2px #24130c,0 0 12px rgba(255,207,90,.9);pointer-events:none;animation:c-bob 1.1s ease-in-out infinite alternate}
+.climb .pin b{rotate:-45deg;font:400 8.5px/1 var(--caps);letter-spacing:.04em;color:#24130c}
+@keyframes c-bob{to{translate:-6px 0}}@media(prefers-reduced-motion:reduce){.climb .pin{animation:none}}
+.climb .c-stop.here .sign{box-shadow:0 0 0 4px rgba(255,207,90,.35),0 0 22px var(--gold)}.climb .c-stop.here{z-index:2}
+.climb .c-gate{position:absolute;transform:translateX(-50%);padding-top:2px;font:400 11px/1 var(--caps);letter-spacing:.1em;color:var(--gold);text-shadow:0 1px 4px #000;white-space:nowrap}
+.climb .c-gate .pin{position:relative;right:auto;top:auto;margin:0 auto 10px;width:26px;height:26px;border-radius:50% 50% 0 50%;animation:none}.climb .c-gate .pin b{font-size:8px}
+/* a bond: two rings, with what it gives you in the middle */
+.climb .disc.bond{position:relative;color:rgba(232,184,90,.55)}.climb .disc.bond>.ci{opacity:.9}
+.climb .disc .gives{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:58%;height:58%;border-radius:50%;background:#170f14;box-shadow:0 0 0 2px var(--gold),0 0 10px rgba(0,0,0,.8)}
+/* who plays first, with the Opening move perk */
+.climb .c-order{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;margin:0 0 14px;font-size:15px;color:var(--soft)}
+.climb .c-order button{padding:8px 14px;border-radius:999px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:15px}.climb .c-order button[aria-pressed=true]{border-color:var(--gold);background:#3a2418;color:var(--ink)}
+.climb .c-seat.away .c-card.empty{opacity:.5}.climb .c-seat.away .c-x{color:var(--dim)}
+.climb .c-cross .c-pick b{color:var(--gold)}.climb .c-cross .c-pick[disabled] b{color:var(--soft)}
+.climb .c-crew.foe.led .c-fan .c-card.sig{transform:translateY(8px);filter:drop-shadow(0 0 12px rgba(255,90,90,.6))}
+.climb .c-me.final img{display:block;width:var(--b);height:auto;border-radius:calc(var(--b)*.045);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.climb .c-me.final+p{font-size:14px;color:var(--soft);margin-top:8px}
+.climb .disc.nerve{color:#ff8a5c!important;border-color:#ff8a5c!important;box-shadow:0 0 16px rgba(255,138,92,.3)}
+/* a faction's own ground: its crest over the ×2. A card that isn't theirs scores 1 there, and the ×2 goes */
+.tile.gold.turf{box-shadow:inset 0 0 0 2px var(--fc),inset 0 0 22px color-mix(in srgb,var(--fc) 45%,transparent)}
+.tile.gold.turf::after{content:"";position:absolute;left:50%;top:12%;width:38%;aspect-ratio:1;translate:-50%;background:var(--fc);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;pointer-events:none}
+.tile.gold.turf:not(.full)::before{place-items:end center;padding-bottom:11%;font-size:calc(var(--w)*.3)}
+.tile.gold.turf.full::after{display:none}.tile.gold.turf.full::before{background:var(--fc)}.tile.gold.turf.flat::before{display:none}
+.climb .c-stop .sign{position:relative}
+.climb .c-stop .crest{position:absolute;right:-12px;top:-12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#170f14;box-shadow:0 0 0 2px var(--fc),0 2px 6px rgba(0,0,0,.7)}
+.climb .c-stop .crest .c-sym{width:19px;height:19px}
+/* Iron Grip is waiting for you to pick a card to take */
+.tile.target{cursor:pointer;animation:t-target .7s ease-in-out infinite alternate;z-index:3}
+@keyframes t-target{from{box-shadow:0 0 0 3px #f0527a,0 0 10px rgba(240,82,122,.5)}to{box-shadow:0 0 0 4px #ff9db5,0 0 26px rgba(240,82,122,.95)}}

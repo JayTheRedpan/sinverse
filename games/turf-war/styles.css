@@ -137,3 +137,16 @@
 .b-mine{width:100%;margin-top:1.2rem;padding-top:.9rem;border-top:1px solid var(--border-mid);text-align:left}.b-mine h2{margin:0 0 .5rem}
 .b-list{display:flex;flex-wrap:wrap;gap:.4rem}.b-chip{display:inline-flex}.b-chip .b{border-radius:var(--radius) 0 0 var(--radius);border-left:3px solid var(--rc)}.b-chip .b+.b{border-radius:0 var(--radius) var(--radius) 0;border-left:0;padding-inline:.6rem;color:var(--text-muted)}
 .b-chip .b[aria-pressed=true]{background:var(--bg-panel);border-color:var(--gold);border-left-color:var(--rc)}
+/* an ability that needs a class or faction says so, and is plainly out of reach until the card has it */
+.b-abilities small{grid-column:1/-1;font:400 .74rem/1.2 var(--font-caps);letter-spacing:.08em;color:var(--gold);opacity:.85}
+.b-abilities button:disabled{opacity:.42;cursor:not-allowed;border-style:dashed}.b-abilities button:disabled:hover{border-color:var(--border-mid)}
+.b-abilities button:disabled small{color:#ff9d9d;opacity:1}
+/* Sini's drop odds in the Database: a closed line that opens into two small tables */
+.drops{margin:-.4rem 0 1rem;color:var(--text-secondary);font-size:.95rem}
+.drops summary{cursor:pointer;color:var(--text-muted);width:fit-content}.drops summary:hover{color:var(--text-primary)}
+.drops>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.8rem 2rem;max-width:640px;margin:.7rem 0 .3rem;padding:.8rem 1rem;background:var(--bg-card);border:1px solid var(--border-mid);border-radius:var(--radius)}
+.drops table{border-collapse:collapse;width:100%}.drops caption{text-align:left;font:400 .78rem/1.6 var(--font-caps);letter-spacing:.1em;color:var(--text-muted)}
+.drops th{text-align:left;font-weight:400;padding:.16rem .6rem .16rem 0;white-space:nowrap}.drops td{padding:.16rem 0}.drops td:last-child{text-align:right;padding-left:.6rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.drops td:nth-child(2){width:100%}.drops td i{display:block;height:.5rem;border-radius:.25rem;background:var(--gold);opacity:.75}
+.drops p{margin:.2rem 0 0;font-size:.88rem;color:var(--text-muted)}
+#zoom .rare{width:fit-content;margin:.5rem auto 0;padding:.4rem .9rem;text-align:center;color:#f3e6d8;font-size:.98rem;background:#1a110e;border:1px solid var(--border,#4a3a31);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.5)}

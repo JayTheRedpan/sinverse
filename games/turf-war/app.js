@@ -9,7 +9,8 @@
   const and = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 
   let cards;
-  try { cards = await CardData.load(); }
+  let odds = null;
+  try { cards = await CardData.load(); odds = await CardData.drops(); }
   catch (e) {
     console.error(e);
     $("#cards-tab").innerHTML = '<p class="empty">The cards didn\'t load. Try again in a minute.</p>';
@@ -105,6 +106,17 @@
     return "One Epic or Legendary at most";
   };
   const cells = new Map();
+  let listed = [];                          // the cards the Database is showing now
+  /* Sini's drops: the rarity is rolled first, then any card of that rarity. 1 in how many drops is this card? */
+  function oneIn(c, finish = null) {
+    if (!odds || c.custom) return 0;
+    const here = new Set(cards.map(x => x.rarity)), whole = [...here].reduce((n, r) => n + (+odds.rarity[r] || 0), 0), share = +odds.rarity[c.rarity] || 0;
+    // finish = null: any version. "" = the regular one, which is what's left after the special ones
+    const special = Object.entries(odds.finish).filter(([k]) => FINISH[k]).reduce((n, [, v]) => n + (+v || 0), 0);
+    const part = finish === null ? 1 : finish === "" ? Math.max(0, 100 - special) / 100 : (+odds.finish[finish] || 0) / 100;
+    return whole && share && part ? Math.round(whole / share * cards.filter(x => x.rarity === c.rarity).length / part) : 0;
+  }
+  const rarely = (c, finish) => { const n = oneIn(c, finish); return n ? `${finish ? FINISH[finish] + " " : ""}${c.name}: 1 in ${n.toLocaleString("en-US")} of Sini’s drops` : ""; };
   function cell(c) {
     const e = el("div", "cell"), open = el("button", "open"), does = el("div", "does");
     open.setAttribute("aria-label", `${c.name}, ${c.rarity}`); open.append(bigEl(c)); open.onclick = () => look(c); carry(open, c);
@@ -120,11 +132,20 @@
     let list = everything().filter(wanted);
     if (sort === "helps") { const w = new Map(list.map(c => [c, Turf.fits(c, h) && c.plays ? Turf.worth([...h, c]) : -1])); list.sort((a, b) => w.get(b) - w.get(a) || name(a, b)); }
     else list.sort(sort === "name" ? name : (a, b) => rank(a) - rank(b) || name(a, b));
+    listed = list;
     const box = $(".grid");
     box.replaceChildren(...list.map(c => { if (!cells.has(c)) cells.set(c, cell(c)); return cells.get(c); }));
     if (!list.length) box.innerHTML = '<p class="empty" style="grid-column:1/-1">No cards match that.</p>';
     const have = own ? cards.filter(c => own[c.key]).length : 0;
     $(".count").textContent = `${list.length} of ${cards.length + mine.length} cards` + (own ? `. You have ${have}.` : "") + (mine.length ? ` ${mine.length} custom.` : "");
+    if (odds && !$(".drops")) {              // how often Sini drops what: two small tables, closed until asked for
+      const whole = Object.values(odds.rarity).reduce((n, v) => n + (+v || 0), 0), show = v => `${+(+v).toFixed(1)}%`;
+      const rows = (t, of, name) => Object.entries(t).filter(([, v]) => +v > 0).map(([k, v]) => `<tr><th>${esc(name(k))}</th><td><i style="width:${Math.max(2, v / of * 100)}%"></i></td><td>${show(v / of * 100)}</td></tr>`).join("");
+      const fin = Object.fromEntries(Object.entries(odds.finish).filter(([k]) => FINISH[k])), special = Object.values(fin).reduce((n, v) => n + (+v || 0), 0);
+      const d = el("details", "drops", `<summary>Drop Rates</summary><div><table aria-label="Rarity"><caption>Rarity</caption>${rows(odds.rarity, whole, k => k)}</table>
+        <table aria-label="Version"><caption>Version of the card</caption>${rows({ "": Math.max(0, 100 - special), ...fin }, 100, k => FINISH[k])}</table></div><p>Open a card to see how rare it is in each version.</p>`);
+      d.open = true; $(".count").after(d);
+    }
     marks();
   }
   function marks() {
@@ -153,10 +174,12 @@
       x.onclick = () => {
         look.finish = k; const next = bigEl(c, sides, k); $("#zoom .big").replaceWith(next); CardPicture.over(next, c, sides, k);
         $$("button", looks).forEach(y => y.setAttribute("aria-pressed", y === x));
+        rare.textContent = rarely(c, k);
       };
       looks.append(x);
     }
-    const under = el("div", "under"); under.append(looks, acts);
+    const rare = el("p", "rare", rarely(c, look.finish ?? ""));        // how rare this version of it is
+    const under = el("div", "under"); under.append(looks, ...(rare.textContent ? [rare] : []), acts);
     zoom(c, sides, under, look.finish);
   }
 
@@ -240,11 +263,13 @@
     const lines = [];
     h.forEach(c => {
       if (c.bond) lines.push([c.bonded, `${esc(c.name)} ${c.bonded ? "is bonded with" : "has a bond with"} ${esc(c.bond.name)}`]);
-      if (c.kws.includes("pack_hunt") || c.kws.includes("iron_grip")) {
+      if (c.kws.includes("iron_grip")) { const n = h.filter(o => o.factions.includes("SinCorp")).length; lines.push([n >= 3, n >= 3 ? `${esc(c.name)} can close a line of <SinCorp> cards` : `${esc(c.name)} wants three <SinCorp> cards in the build for a line`]); }
+      if (c.kws.includes("pack_hunt")) {
         const n = c.sides.reduce((m, v, i) => Math.max(m, Turf.symbol(v) || Turf.symbol(c.base[i]) ? 0 : v - c.base[i]), 0);
-        lines.push([n > 0, n > 0 ? `${esc(c.name)} gets +${n} on every side` : c.kws.includes("iron_grip") ? `${esc(c.name)} wants a {shield} in the build` : `${esc(c.name)} wants other <Pack> cards`]);
+        lines.push([n > 0, n > 0 ? `${esc(c.name)} gets +${n} on every side` : `${esc(c.name)} wants other <Pack> cards`]);
       }
     });
+    h.forEach(c => { if (c.kws.includes("huntress")) { const ok = h.some(o => o !== c && o.factions.includes("The Paws")); lines.push([ok, ok ? `${esc(c.name)} can flank with your other <Paws> cards` : `${esc(c.name)} wants another <Paws> card to flank with`]); } });
     const toys = h.filter(c => c.toy).length, epic = k => h.find(c => c.kws.includes(k));
     let e;
     if (e = epic("blueprint")) { const n = h.filter(c => c.sylph && c !== e).length; lines.push([n > 0, n ? `${n === 1 ? "A [Sylph] gets" : `${n} [Sylphs] get`} +3 from ${esc(e.name)}` : `${esc(e.name)} wants other [Sylphs]`]); }
@@ -272,6 +297,32 @@
     for (const b of builds) { const good = legal(b.hand.filter(k => by.has(k))); if (good.join() !== b.hand.join()) { b.hand = good; delete b.sini; } }
     save(); refresh();
   }
+  /* Every card listed, each as its own picture, in one zip: for printing the game. One at
+     a time, so a phone keeps up; a card whose art won't load is left out and counted. */
+  $("#f-print").onclick = async e => {
+    const b = e.currentTarget, was = b.textContent, list = [...listed], parts = [], used = new Set();
+    if (!list.length) return toast("No cards are listed");
+    if (list.length > 20 && !confirm(`Make ${list.length} pictures? It takes a minute or two and the file is large.`)) return;
+    b.disabled = true; let missed = 0;
+    for (const [n, c] of list.entries()) {
+      b.textContent = `${n + 1} of ${list.length}…`;
+      try {
+        const { blob } = await CardPicture.make(c, c.sides, "");
+        let name = `${c.rarity} - ${c.name}`.replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "card";
+        for (let k = 2, base = name; used.has(name.toLowerCase()); k++) name = `${base} ${k}`;
+        used.add(name.toLowerCase()); parts.push({ name: name + ".png", blob });
+      } catch (x) { console.error(c.name, x); missed++; }
+      await new Promise(r => setTimeout(r));
+    }
+    b.textContent = "Packing…";
+    try {
+      if (!parts.length) throw Error("nothing drawn");
+      const url = URL.createObjectURL(await CardPicture.zip(parts)), a = document.createElement("a");
+      a.href = url; a.download = "turf-war-cards.zip"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast(missed ? `${parts.length} pictures saved. ${missed} couldn't be drawn (their art didn't load)` : `${parts.length} pictures saved`, 5000);
+    } catch (x) { console.error(x); toast("That didn't work. Try again, or filter to fewer cards", 5000); }
+    b.textContent = was; b.disabled = false;
+  };
   $("#f-made").onclick = e => { e.currentTarget.setAttribute("aria-pressed", !onlyMade()); grid(); };
   $("#pick").onchange = e => { use = +e.target.value; changed(); };
   $("#title").oninput = e => { builds[use].name = e.target.value.slice(0, 30) || "My build"; delete builds[use].sini; save(); $("#pick").options[use].textContent = `${builds[use].name} (${builds[use].hand.length})`; teams(); };
@@ -328,7 +379,9 @@
      "mine", "starter", "random" or "draft", and list is the five cards (null if not fixed). */
   const MODES = [
     { id: "sini", name: "Sini", blurb: "Practice against the bot. Any card, no prizes.", go: "Play Sini", start: c => play(c) },
-    { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs. Nothing is won or counted.", go: "Open a room", start: () => versus.open() }
+    { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs. Nothing is won or counted.", go: "Open a room", start: () => versus.open() },
+    // solo = brings its own cards, so the Cards row is hidden
+    { id: "climb", name: "The Climb", blurb: "A run through three mega-cities with a card of your own that grows as you go, and a Matriarch to beat in each. Every duel costs Nerve; at 0 it's over. Saved in this browser.", go: "Start the climb", solo: true, start: () => climb.open() }
   ];
   const FORMATS = [
     { id: "build", name: "A build", blurb: "Five cards you chose." },
@@ -421,8 +474,10 @@
     $$(".modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === mode));
     $$(".formats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === format));
     $$(".mode-panel").forEach(x => { x.hidden = x.dataset.mode !== mode; });
-    $("#start").textContent = m.go; $("#start").disabled = !now && mode !== "friend";      // with a friend you pick in the room
-    $("#start-what").textContent = mode !== "friend" && !now ? "Pick a build first, or try a draft." : mode === "friend" ? (format === "draft" ? "You'll each draft once they join." : "You can still change your cards in the room.") : now.kind === "mine" || now.kind === "starter" ? `With ${now.name}.` : "";
+    $("#cards-set").hidden = !!m.solo;
+    const going = m.solo ? climb.status() : "";
+    $("#start").textContent = going ? "Continue the climb" : m.go; $("#start").disabled = !now && mode === "sini";      // only Sini needs your cards up front
+    $("#start-what").textContent = m.solo ? going : mode !== "friend" && !now ? "Pick a build first, or try a draft." : mode === "friend" ? (format === "draft" ? "You'll each draft once they join." : "You can still change your cards in the room.") : now.kind === "mine" || now.kind === "starter" ? `With ${now.name}.` : "";
   }
   function setMode(id) { mode = MODES.some(m => m.id === id) ? id : MODES[0].id; store.set("mode", mode); teams(); }
   function setFormat(id) { format = FORMATS.some(f => f.id === id) ? id : FORMATS[0].id; store.set("format", format); teams(); }
@@ -430,12 +485,13 @@
   const seg = (box, list, set) => $(box).append(...list.map(x => { const b = el("button", "b", x.name); b.dataset.v = x.id; b.onclick = () => set(x.id); return b; }));
   seg(".modes", MODES, setMode); seg(".formats", FORMATS, setFormat);
   $("#starters-toggle").onclick = () => { open = !open; store.set("starters", open); teams(); };
-  $("#start").onclick = () => { const now = current(); if (now || mode === "friend") MODES.find(m => m.id === mode).start(now); };
+  $("#start").onclick = () => { const now = current(); if (now || mode !== "sini") MODES.find(m => m.id === mode).start(now); };
   $("#play").onclick = () => begin(hand(), builds[use].name);
   $$(".level button").forEach(b => { b.onclick = () => setLevel(+b.dataset.v); });
   setLevel(level);
   $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
+  const climb = ClimbUI.init({ cards, toast, store, builder, changed: () => teams() });
   const versus = Versus.init({ cards, toast, copy, store, choices, picked: () => choices().findIndex(c => is(c, current())), format: () => format === "draft" ? "draft" : "build" });
 
   /* ------------------------------------------------------------------------ tabs */

@@ -33,9 +33,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Cormorant+SC:wght@300;400;600&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../_shared/styles-global.css?v=1780202227" />
-  <link rel="stylesheet" href="cards.css?v=1790000000" />
-  <link rel="stylesheet" href="styles.css?v=1790000000" />
-  <link rel="stylesheet" href="duel.css?v=1790000000" />
+  <link rel="stylesheet" href="cards.css?v=1810000000" />
+  <link rel="stylesheet" href="styles.css?v=1810000000" />
+  <link rel="stylesheet" href="duel.css?v=1810000000" />
 </head>
 <body>
 <main class="tw">
@@ -61,6 +61,7 @@
         <select id="f-mine" aria-label="Which cards to show" hidden><option value="all">Every card</option><option value="mine">Only my cards</option><option value="missing">Cards I don't have</option></select>
         <button class="b" id="mine-forget" hidden>Remove my cards</button>
         <button class="b" id="f-made" aria-pressed="false" hidden>Custom cards</button>
+        <button class="b" id="f-print" title="Every card listed below as its own picture, in one zip file. Each is 750 × 1050, which prints at 2.5 × 3.5 inches (poker size) at 300 dpi.">Download pictures</button>
       </div>
       <p class="count" aria-live="polite"></p>
       <div class="grid"></div>
@@ -96,7 +97,7 @@
           <label><span>Got a code from them?</span><span class="join"><input id="vs-code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="b" id="vs-join">Join</button></span></label>
         </div>
       </div>
-      <div class="set">
+      <div class="set" id="cards-set">
         <h2>Cards</h2>
         <div>
           <div class="seg formats" role="group" aria-label="Cards"></div><p class="hint" id="format-blurb"></p>
@@ -147,17 +148,20 @@
 <section class="sheet end" id="end" hidden><div><h2></h2><p></p><div class="next" id="next"></div><button class="go" id="again">Play again</button><button class="go alt" id="change">Leave</button></div></section>
 <section class="sheet room" id="room" hidden><div class="panel"></div></section>
 <section class="sheet room draft" id="draft" hidden><div class="panel"></div></section>
+<section class="sheet room climb" id="climb" hidden><div class="panel"></div></section>
 <div id="zoom" hidden role="dialog" aria-modal="true" tabindex="-1"></div>
-<script src="engine.js?v=1790000000"></script>
-<script src="codes.js?v=1790000000"></script>
-<script src="data.js?v=1790000000"></script>
-<script src="picture.js?v=1790000000"></script>
-<script src="cards.js?v=1790000000"></script>
-<script src="duel.js?v=1790000000"></script>
-<script src="builder.js?v=1790000000"></script>
-<script src="draft.js?v=1790000000"></script>
-<script src="versus.js?v=1790000000"></script>
-<script src="app.js?v=1790000000"></script>
+<script src="engine.js?v=1810000000"></script>
+<script src="codes.js?v=1810000000"></script>
+<script src="data.js?v=1810000000"></script>
+<script src="picture.js?v=1810000000"></script>
+<script src="cards.js?v=1810000000"></script>
+<script src="duel.js?v=1810000000"></script>
+<script src="builder.js?v=1810000000"></script>
+<script src="draft.js?v=1810000000"></script>
+<script src="climb.js?v=1810000000"></script>
+<script src="climb-ui.js?v=1810000000"></script>
+<script src="versus.js?v=1810000000"></script>
+<script src="app.js?v=1810000000"></script>
 <script src="../../_shared/nav.js?v=1782400000"></script>
 <script>initNav('games');</script>
 </body>

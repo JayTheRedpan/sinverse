@@ -19,21 +19,36 @@ const Turf = (() => {
         "Pack Hunt",
         "+1 on every side for each other <Pack> card you brought, up to +2."
     ],
+    // the data still calls this one "huntress": it used to be another ability under that name
     "huntress": [
-        "Huntress",
-        "+1 on every side for each [Toy] on the board when you place this."
+        "Flank",
+        "Captures an enemy caught between this and another <Paws> card of yours."
+    ],
+    // the Giantesses' two: only they have these, as Free Use and Extraction are the Toys'
+    "crush": [
+        "Crush",
+        "A {shield} counts as 0 against this card."
+    ],
+    "macro": [
+        "Macro",
+        "When placed, if her {claw} points at an empty space (not the ×2), the {stomp} moves there."
+    ],
+    // the Sylphs' own
+    "loyal": [
+        "Loyal",
+        "−2 on every side while the enemy holds him."
     ],
     "iron_grip": [
         "Iron Grip",
-        "+1 on every side if you brought a {shield}."
+        "When this completes a row or column of <SinCorp> cards, capture one enemy card anywhere on the board."
     ],
     "unity": [
         "Unity",
-        "Can’t be captured next to another <Resistance> card of yours."
+        "Gains {lock} while next to another <Resistance> card of yours."
     ],
     "property": [
         "Property of Sin",
-        "Cards she captures can’t be taken back."
+        "Cards she captures gain {lock}."
     ],
     "everybody": [
         "Everybody’s Toy",
@@ -52,21 +67,38 @@ const Turf = (() => {
         "Growing Girl",
         "+1 on every side every turn, in your hand and on the board."
     ],
+    "island_time": [
+        "Island Time",
+        "When placed, you may take a card next to her into your hand."
+    ],
+    "house_edge": [
+        "House Edge",
+        "Her sides capture on a tie."
+    ],
     "worshippers": [
         "Worshippers",
-        "Your [Toys] get +3 on every side, and can’t be captured next to her."
+        "Your [Toys] get +3 on every side, and gain {lock} while next to her."
     ]
   };
-  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, free_use: 14, everybody: 22, extraction: 14, property: 3, huntress: 1, worshippers: 1, growing: 12};
+  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, free_use: 14, everybody: 22, extraction: 14, property: 3, huntress: 1, crush: 3, macro: 3, loyal: 2, house_edge: 5, island_time: 6, worshippers: 1, growing: 12};
+  /* a card changes hands. A Loyal one is 2 weaker on every side while it isn't with whoever played it */
+  const taken = (cell, team, locked) => {
+    const c = { ...cell, team, locked };
+    if (cell.c.kws.includes("loyal")) { c.full = cell.full ?? cell.sides; c.own = cell.own ?? cell.team; c.sides = team === c.own ? c.full : add(c.full, -2); }
+    return c;
+  };
+  const PAWS = "The Paws", paws = c => !!c.factions?.includes(PAWS), corp = c => !!c.factions?.includes("SinCorp");
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]];
+  const might = cell => cell.sides.reduce((n, v) => n + (symbol(v) ? 8 : v), 0);        // how much of a card it is, for picking what Iron Grip takes
   const BOOSTS = { free_use: ["big", 1], everybody: ["big", 2], extraction: ["resistance", 1] };
   const symbol = v => v === "claw" || v === "shield";
-  const add = (sides, n) => sides.map(v => symbol(v) ? v : Math.min(10, v + n));
+  const add = (sides, n) => sides.map(v => symbol(v) ? v : Math.max(0, Math.min(10, v + n)));
 
   /* cards as they come from the data file -> with everything their team gives them */
   function bring(hand) {
     const keys = new Set(hand.map(c => c.key));
     const out = hand.map(c => {
-      c = { ...c, sides: [...c.sides], kws: [...c.kws], bonded: false };
+      c = { ...c, sides: [...c.sides], kws: [...c.kws], bonded: false, plainSides: [...c.sides] };      // plainSides: as printed, for showing what a match added
       if (c.bond && keys.has(c.bond.with)) {
         c.bonded = true;
         if (symbol(c.bond.gains)) c.sides[SIDES.indexOf(c.bond.side)] = c.bond.gains;
@@ -83,7 +115,6 @@ const Turf = (() => {
       if (c.sylph && others("blueprint")) n += BOOST;
       if (c.toy && others("worshippers")) n += BOOST;
       if (c.rarity === "Common" && others("failed")) n += 1;
-      if (c.kws.includes("iron_grip") && shields) n += 1;
       if (c.kws.includes("pack_hunt")) n += Math.min(2, packs - pack[i]);
       c.base = c.sides;
       c.sides = add(c.sides, n);
@@ -100,13 +131,14 @@ const Turf = (() => {
   }
   /* roughly how strong some cards are together */
   function worth(hand) {
-    const team = bring(hand), toys = team.filter(c => c.toy).length, allies = team.filter(c => c.resistance).length;
+    const team = bring(hand), hunters = team.filter(paws).length, allies = team.filter(c => c.resistance).length;
     let total = 0;
     for (const c of team) {
       for (const v of c.sides) total += WORTH[v] ?? v;
       for (const k of c.kws)
         if (allies > 1 || (k !== "unity" && k !== "extraction")) total += WORTH[k] ?? 0;
-      if (c.kws.includes("huntress")) total += 2 * toys;
+      if (c.kws.includes("huntress")) total += 3 * (hunters - paws(c));        // Flank needs another of The Paws
+      if (c.kws.includes("iron_grip") && corp(c)) total += [0, 0, 5, 7, 8][Math.min(4, team.filter(corp).length - 1)];        // Iron Grip needs a line of three SinCorp
     }
     return total;
   }
@@ -137,7 +169,10 @@ const Turf = (() => {
   }
 
   class Match {
-    constructor(hands, { first, blocked, gold } = {}) {
+    /* goldFor: a faction's name. The 2-point tile is then that faction's ground: only a
+       card of theirs scores 2 on it, anyone else 1. (The Climb's faction duels.) */
+    constructor(hands, { first, blocked, gold, goldFor } = {}) {
+      this.goldFor = goldFor ?? null;
       const r = n => Math.floor(Math.random() * n);
       this.cells = Array(9).fill(null);
       this.blocked = blocked ?? r(9);
@@ -151,11 +186,17 @@ const Turf = (() => {
     }
     get over() { return this.turn >= this.order.length; }
     get team() { return this.over ? null : this.order[this.turn]; }
-    points(i) { return i === this.gold ? 2 : 1; }
+    points(i, cells = this.cells) { return i === this.gold && (!this.goldFor || cells[i]?.c.factions?.includes(this.goldFor)) ? 2 : 1; }
     score() {
       const s = [0, 0];
       this.cells.forEach((c, i) => { if (c) s[c.team] += this.points(i); });
       return s;
+    }
+    /* Who won: 0 or 1. Most boards can't tie (nine points between two). A faction's
+       ground can make it eight, and then whoever holds the ×2 space takes it. */
+    winner() {
+      const [a, b] = this.score();
+      return a !== b ? +(b > a) : this.cells[this.gold]?.team ?? 1 - this.order[0];
     }
     empty() { return this.cells.flatMap((c, i) => c || i === this.blocked ? [] : [i]); }
     around(cells, i) {
@@ -173,49 +214,80 @@ const Turf = (() => {
     }
     ready(card, team) {
       let n = this.boosted(card, team) ? BOOST : 0;
-      if (card.kws.includes("huntress")) n += this.cells.filter(c => c && c.c.toy).length;
       if (card.kws.includes("growing")) n += this.cells.filter(Boolean).length;      // one card is placed every turn
       return add(card.sides, n);
     }
     /* What placing a card here would do, on a copy of the board */
-    put(i, card, team) {
+    put(i, card, team, target = null, lift = null) {
       const cells = [...this.cells], sides = this.ready(card, team), met = [];
       for (const [d, j] of this.around(cells, i)) {
         if (cells[j].team === team) continue;
-        const a = sides[d], b = cells[j].sides[(d + 2) % 4];
-        const wins = a !== "shield" && b !== "shield" &&
-          (a === "claw" || a > (b === "claw" ? 0 : b));
-        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took" });
+        const a = sides[d], there = cells[j].sides[(d + 2) % 4], b = there === "shield" && card.kws.includes("crush") ? 0 : there;        // Crush: a shield is a 0
+        const far = beside(j, d), flank = card.kws.includes("huntress") && far !== null && !!cells[far] && cells[far].team === team && paws(cells[far].c);        // Flank: one of The Paws on the other side
+        const low = b === "claw" ? 0 : b, wins = flank || (a !== "shield" && b !== "shield" &&
+          (a === "claw" || (card.kws.includes("house_edge") ? a >= low : a > low)));        // House Edge: a tie is enough
+        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b });
       }
       cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
-      cells[i] = { c: card, team, sides, locked: false };
+      cells[i] = { c: card, team, sides, locked: false, own: team };
       const took = met.filter(m => m.how === "took").map(m => m.tile);
-      for (const j of took) cells[j] = { ...cells[j], team, locked: card.kws.includes("property") };
-      return { cells, took, met, sides };
+      for (const j of took) cells[j] = taken(cells[j], team, card.kws.includes("property"));
+      /* Iron Grip: this card finished a row or column of SinCorp cards, whoever holds
+         the other two. One enemy card anywhere changes hands: the one asked for, or
+         else the most valuable. grips = the ones that could be taken. */
+      let grip = null, grips = [];
+      if (card.kws.includes("iron_grip") && LINES.some(l => l.includes(i) && l.every(j => cells[j] && corp(cells[j].c)))) {
+        grips = cells.flatMap((c, j) => c && c.team !== team && !this.safe(j, cells) ? [j] : []);
+        if (grips.length) {
+          grip = grips.includes(target) ? target : grips.reduce((best, j) => { const v = this.points(j, cells) * 100 + might(cells[j]); return v > best[0] ? [v, j] : best; }, [-1, null])[1];
+          cells[grip] = taken(cells[grip], team, card.kws.includes("property"));
+        }
+      }
+      /* Island Time: one card next to her, anyone's and locked or not, may go to the hand
+         of whoever played her: theirs to play from then on. lift = its space, -1 for
+         nobody; not told, she takes whichever leaves this side's board looking best, or
+         nobody. lifts = the ones that could go. back = { card, to } for the hand it goes to. */
+      let lifted = null, lifts = [], back = null;
+      if (card.kws.includes("island_time")) {
+        lifts = this.around(cells, i).map(([, j]) => j);
+        if (lifts.includes(lift)) lifted = lift;
+        else if (lift !== -1) lifted = lifts.reduce((best, j) => { const v = this.judge(cells.map((c, k) => k === j ? null : c), team, .5); return v > best[0] ? [v, j] : best; }, [this.judge(cells, team, .5), null])[1];
+        if (lifted !== null) { back = { card: cells[lifted].c, to: team }; cells[lifted] = null; }
+      }
+      /* Macro: she stamps where her claw points. If that space is empty, the stomped
+         space moves there (never onto the ×2 space, which has to stay in play). With
+         more than one claw, the first that points at an empty space: top, right, bottom, left. */
+      let stomp = this.blocked;
+      if (card.kws.includes("macro")) {
+        const d = sides.findIndex((v, d) => { const j = beside(i, d); return v === "claw" && j !== null && !cells[j] && j !== this.blocked && j !== this.gold; });
+        if (d >= 0) stomp = beside(i, d);
+      }
+      return { cells, took: grip === null ? took : [...took, grip], met, sides, grip, grips, paw: stomp, lift: lifted, lifts, back };
     }
-    play(index, tile) {
+    play(index, tile, target = null, lift = null) {
       if (this.over || !this.empty().includes(tile)) throw Error("that tile can't be used");
       const team = this.team, [card] = this.hands[team].splice(index, 1);
-      const r = this.put(tile, card, team), used = this.boosted(card, team);
-      this.cells = r.cells;
+      const r = this.put(tile, card, team, target, lift), used = this.boosted(card, team);
+      this.cells = r.cells; this.blocked = r.paw;
+      if (r.back) this.hands[r.back.to].push(r.back.card);
       if (used) this.boosts[team][used]--;
       for (const k of card.kws) if (BOOSTS[k]) this.boosts[team][BOOSTS[k][0]] += BOOSTS[k][1];
       this.turn++;
       return { ...r, card, team, tile, used };
     }
-    judge(cells, team, caution) {
+    judge(cells, team, caution, blocked = this.blocked) {
       let total = 0;
       cells.forEach((c, i) => {
         if (!c) return;
         let safe = 1;
         if (!this.safe(i, cells)) for (let d = 0; d < 4; d++) {
           const j = beside(i, d);
-          if (j !== null && j !== this.blocked && !cells[j]) {
+          if (j !== null && j !== blocked && !cells[j]) {
             const v = { claw: 0, shield: 10 }[c.sides[d]] ?? c.sides[d];
             safe *= 1 - caution * Math.min(1, (10 - v) * .055);
           }
         }
-        const worth = (2 * safe - 1) * this.points(i);
+        const worth = (2 * safe - 1) * this.points(i, cells);
         total += c.team === team ? worth : -worth;
       });
       return total;
@@ -232,7 +304,7 @@ const Turf = (() => {
           gain += Math.min(BOOSTS[k][1], rest.filter(c => c[BOOSTS[k][0]]).length);
         if (this.boosted(card, t)) gain--;
         for (const tile of this.empty()) {
-          const v = this.judge(this.put(tile, card, t).cells, t, caution) + .8 * caution * gain +
+          const r = this.put(tile, card, t), v = this.judge(r.cells, t, caution, r.paw) + .8 * caution * gain +
             sloppiness * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
           if (!best || v > best[0]) best = [v, i, tile];
         }

@@ -8,24 +8,28 @@ const pic = n => `url(img/${n}.webp)`, mask = n => `--m:${pic(n)}`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 /* a card of two factions shows both backgrounds, split along the diagonal */
-const second = (c, kind = "scene-") => { const f = c.factions.filter(x => FACTION[x])[1]; return f ? `<div class="scene2" style="background-image:${pic(kind + FACTION[f][0])}"></div>` : ""; };
-const crest = c => c.factions.map(x => FACTION[x]).find(Boolean);
-const beast = c => /bunny|rabbit|hare/i.test(c.species) ? "bunny" : "bear";
+const second = (c, kind = "scene-") => { const f = !c.plainScene && c.factions.filter(x => FACTION[x])[1]; return f ? `<div class="scene2" style="background-image:${pic(kind + FACTION[f][0])}"></div>` : ""; };
+const crest = c => c.plainScene ? undefined : c.factions.map(x => FACTION[x]).find(Boolean);        // plainScene: wears a faction's symbol but keeps its own picture
+/* the stand-in figure for a card with no art. c.sil names another one (img/<name>-full.webp) */
+const beast = c => c.sil || (/bunny|rabbit|hare/i.test(c.species) ? "bunny" : "bear");
 const badges = c => c.factions.filter(f => FACTION[f]).map(f => `<u title="${esc(f)}" style="${mask(FACTION[f][0])};--fc:${FACTION[f][1]}"></u>`).join("");
 /* art appears when it has loaded; until then there's a silhouette */
-function photo(box, url) {
+function photo(box, url, then) {
   if (!url) return;
   const i = new Image();
   i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async";
   i.onload = () => {
     // wide art on a giant card is short: it stands on the panel, not in mid-air
     box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * i.naturalHeight / i.naturalWidth).toFixed(3));
-    box.classList.add("ok");
+    box.classList.add("ok"); then?.(i);
   }; i.onerror = () => i.remove(); i.src = url;
   box.append(i);
 }
+/* "+3 on every side" as one symbol: a four-pointed star (one point per side) with the number in it */
+const boost = n => `<span class="st" role="img" aria-label="${n} on every side"><u style="${mask("star")}"></u><b${n[0] === "+" ? "" : ' class="neg"'}>${n}</b></span>`;
 function rich(t) {
-  return t.replace(/\[(.+?)\]/g, '<u class="k">$1</u>')
+  return t.replace(/([+−-]\d+) on every side/g, (_, n) => boost(n)).replace(/up to ([+−-]\d+)/g, (_, n) => "up to " + boost(n))
+    .replace(/\[(.+?)\]/g, '<u class="k">$1</u>')
     .replace(/\{(.+?)\}/g, (_, s) => `<u class="i" role="img" aria-label="${s}" style="${mask(s)};--fc:var(--${s})"></u>`)
     .replace(/<(Pack|Resistance|Paws|SinCorp)>/g, (_, f) => { const x = FACTION["The " + f] || FACTION[f]; return `<u class="i" role="img" aria-label="${f}" style="${mask(x[0])};--fc:${x[1]}"></u>`; });
 }
@@ -43,8 +47,8 @@ function art(c) {
 }
 function setSides(box, sides, base, count) {
   $$(".s", box).forEach((s, i) => {
-    const v = sides[i], up = !Turf.symbol(v) && !Turf.symbol(base[i]) && v > base[i], old = s.dataset.v;
-    s.className = `s s${i}` + (Turf.symbol(v) ? " " + v : "") + (up ? " up" : "");
+    const v = sides[i], num = !Turf.symbol(v) && !Turf.symbol(base[i]), up = num && v > base[i], down = num && v < base[i], old = s.dataset.v;
+    s.className = `s s${i}` + (Turf.symbol(v) ? " " + v : "") + (up ? " up" : down ? " down" : "");
     s.dataset.v = v;
     s.innerHTML = Turf.symbol(v) ? `<u role="img" aria-label="${v}" style="${mask(v)}"></u>` : v;
     if (count && old !== undefined && old !== String(v))
@@ -63,6 +67,25 @@ function cardEl(c, t, sides = c.sides) {
   if (len > 1) $(".cap", e).style.zoom = Math.max(.7, 1 / len);
   return e;
 }
+/* The height scale beside the art, to scale, like on the cards Sini draws: a mark every
+   few feet, counted up from the character's feet. i = the loaded picture (for its shape).
+   All in units of the card's width; the art's box is the one in cards.css (.big .stand). */
+function ruler(e, c, i) {
+  const r = $(".rule", e), stand = $(".stand", e);
+  if (!r || !c.inches || !i?.naturalWidth || stand.classList.contains("solid") || stand.classList.contains("sym")) return;
+  const high = stand.classList.contains("high"), [bw, bh, top] = high ? [1.12, .78 * 1.4, .118 * 1.4] : [.84, .62 * 1.4, .05 * 1.4];
+  const tall = Math.min(bh, bw * i.naturalHeight / i.naturalWidth), feet = high ? top + tall : top + bh;
+  const foot = tall / (c.inches * (1 + c.head / 100)) * 12, step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(s => s * foot >= .112) ?? 2000;
+  // down to just above the name, wherever the text block starts on this card
+  const nm = $(".nm", e), txt = $(".txt", e), to = e.offsetWidth ? (txt.offsetTop + nm.offsetTop) / e.offsetWidth - .02 : .76;
+  const from = 140 / 750, at = y => `top:${(y / 1.4 * 100).toFixed(2)}%`;
+  let out = "";
+  for (let k = 0; feet - k * step * foot > from && k < 200; k++) for (let q = 0; q < 4; q++) {
+    const y = feet - (k + q / 4) * step * foot;
+    if (y > from && y < to) out += q ? `<i style="${at(y)}"></i>` : `<i class="m" style="${at(y)}"></i><b style="${at(y)}">${k * step}′</b>`;
+  }
+  r.innerHTML = out;
+}
 /* ---- the whole card, the way it looks in Discord */
 /* what only Gilded cards have: corners, a light that sweeps over, and glints */
 const GOLD = r => (r === "legendary" ? "" : `<div class="trim" style="background-image:${pic("gold-trim")}"></div>`) + '<div class="sweep"></div>' +
@@ -73,9 +96,9 @@ function bigEl(c, sides = c.sides, finish = "") {
   e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic((gold ? "gold-scene-" : "scene-") + (f ? f[0] : "none"))}`;
   const giant = finish === "giant", frame = `style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"`;
   e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}<div class="stand${sym ? " sym" : c.solid ? " solid" : c.rarity === "Legendary" ? " high" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
-    ${giant ? '<div class="city"></div>' : ""}<div class="shade"></div><div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
+    ${giant ? '<div class="city"></div>' : ""}<div class="shade"></div>${giant ? "" : '<div class="rule"></div>'}<div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
-    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div>${c.plays ? "No ability" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? FINISH[finish] + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by">Illus. ${esc(c.artist)}</div>` : ""}</div>`;
+    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div class="none">${c.plays ? "—" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? FINISH[finish] + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by"><u style="${mask("brush")}"></u>${esc(c.artist)}</div>` : ""}</div>`;
   if (c.plays) {
     setSides($(".plate", e), sides, c.base ?? c.sides);
     if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");
@@ -83,7 +106,7 @@ function bigEl(c, sides = c.sides, finish = "") {
   if (c.name.length > 8) $(".nm b", e).style.fontSize = 2.5 * 8 / c.name.length + "em";
   const long = c.text.flat().join("").length;                         // a lot to say: smaller letters
   if (long > 135) $(".ru", e).style.fontSize = Math.max(.76, 1.08 * Math.sqrt(135 / long)) + "em";
-  if (!sym) photo($(".stand", e), c.full);
+  if (!sym) photo($(".stand", e), c.full, i => ruler(e, c, i));
   return e;
 }
 /* ---- a card over everything. more = what to show under it */

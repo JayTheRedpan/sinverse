@@ -3,7 +3,7 @@
 @font-face{font-family:"TW Caps";src:url(fonts/caps.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"TW Body";src:url(fonts/body.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"TW Bold";src:url(fonts/bold.woff2) format("woff2");font-display:swap}
-:root{--gold:#ffcf5a;--red:#d04562;--blue:#4a8bd0;--claw:#ff8f8f;--shield:#7fd0ff;--ink:#f5ece0;--soft:#c4a882;--dim:#a08870;--light:#dbb89a;
+:root{--gold:#ffcf5a;--red:#d04562;--blue:#4a8bd0;--claw:#ff8f8f;--shield:#7fd0ff;--lock:#f3dcc0;--stomp:#d6a878;--ink:#f5ece0;--soft:#c4a882;--dim:#a08870;--light:#dbb89a;
 --display:"TW Name","Cormorant Garamond",Georgia,serif;--caps:"TW Caps","Cormorant SC",Georgia,serif;--body:"TW Body","EB Garamond",Georgia,serif;
 --w:110px;--h:calc(var(--w)*1.25);--gap:11px;--b:270px;--out:cubic-bezier(.2,.9,.25,1)}
 /* cards */
@@ -32,7 +32,7 @@ box-shadow:inset 0 0 0 2px var(--rare,#a89a8c),inset 0 0 14px #000}
 font:700 calc(var(--w)*.19)/1 var(--body);font-family:"TW Bold",var(--body);color:#fff;background:radial-gradient(circle at 35% 28%,#5a443a,#1d1411 72%);
 box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0,.7);transform:translate(-50%,-50%);text-shadow:0 1px 2px #000;font-variant-numeric:lining-nums}
 .s0{left:50%;top:8.5%}.s1{left:92%;top:41%}.s2{left:50%;top:91.5%}.s3{left:8%;top:41%}
-.s.up{color:var(--gold)}
+.s.up{color:var(--gold)}.s.down{color:#ff8f8f}
 .s u{width:72%;height:72%;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .s.claw{color:var(--claw)}.s.shield{color:var(--shield)}
 .fac{position:absolute;right:5.5%;top:4.5%;display:flex;flex-direction:column;gap:2px}
@@ -104,6 +104,27 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 /* the open card as one picture, for copying and saving. See picture.js */
 :is(#zoom,.b-card) .big>*{pointer-events:none}:is(#zoom,.b-card) .big :is(.stand,.flat){pointer-events:auto}
 .big .flat{z-index:9;opacity:0;max-width:none}
-/* the artist, small in the bottom of the frame */
-.big .by{position:absolute;left:0;right:0;bottom:calc(var(--b)*-.056);text-align:center;font:400 .52em/1 var(--caps);color:var(--soft);opacity:.8;white-space:nowrap}
+/* the artist, in the bottom of the frame, after a small paintbrush */
+.big .by{position:absolute;left:0;right:0;bottom:calc(var(--b)*-.047);display:flex;justify-content:center;align-items:center;gap:.3em;font:400 .74em/1 var(--caps);color:var(--soft);white-space:nowrap}
+.big .by u{width:1.15em;height:1.15em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .f-gilded .by{color:#f0b850}
+/* the height scale beside the art */
+.big .rule{inset:0;pointer-events:none}.big .rule i,.big .rule b{position:absolute}
+.big .rule i{left:3.2%;width:1.9%;height:0;border-top:max(1px,calc(var(--b)*.0027)) solid rgba(245,236,224,.43)}
+.big .rule i.m{width:4%;border-top-width:max(1px,calc(var(--b)*.004));border-top-color:rgba(245,236,224,.75)}
+.big .rule b{left:8.3%;transform:translateY(-58%);font:600 .77em/1 var(--body);color:rgba(245,236,224,.88);text-shadow:0 0 .14em #000,0 0 .3em rgba(0,0,0,.6)}
+/* the star that means "on every side", with the number in it */
+.st{position:relative;display:inline-grid;place-items:center;width:1.5em;height:1.5em;vertical-align:.04em;margin:-.4em -.06em;line-height:1}
+.st u{position:absolute;inset:0;background:#e8b85a;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.st b{position:relative;font:700 .76em/1 "TW Bold",var(--body)!important;font-variant-numeric:lining-nums;color:#24130c!important;text-shadow:none!important;font-style:normal;letter-spacing:-.13em;margin-right:.13em;transform:translateX(-.05em)}
+/* a card with no ability: a quiet mark where the text would be */
+.big .ru .none{text-align:center;color:#6b5446;letter-spacing:.3em}
+.st b.neg{transform:translateX(-.13em)}
+/* The frames have cut corners. Whatever lies under the frame (the scene, the bands, the
+   shine of a foil or holo) is cut to the same shape, so nothing shows past them. The
+   card's own background stays set for the picture export, but is drawn by ::before. */
+.big{--cut:polygon(4.6% 0,95.4% 0,100% 3.3%,100% 96.7%,95.4% 100%,4.6% 100%,0 96.7%,0 3.3%)}
+.big:not(.f-giant){background-size:0 0;background-repeat:no-repeat}
+.big:not(.f-giant)::before{content:"";position:absolute;inset:0;z-index:-1;background-image:inherit;background-size:cover;background-position:center;clip-path:var(--cut)}
+.big:not(.f-giant)>:is(.shine,.bands,.sweep){clip-path:var(--cut)}
+.big:not(.f-giant)>.scene2{clip-path:polygon(100% 4.8%,100% 96.7%,95.4% 100%,4.6% 100%,0 96.7%,0 76.2%)}

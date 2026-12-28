@@ -1,19 +1,24 @@
 /* Card builder: make a card of your own. Everything on it costs points. The prices come
    from simulating hundreds of made-up cards, so if the rules change they need another look. */
 const Builder = (() => {
-  const BUDGET = { Common: 28, Uncommon: 30, Cherished: 34, Rare: 34, Epic: 40, Legendary: 50 };
+  const BUDGET = { Common: 28, Uncommon: 30, Cherished: 32, Rare: 34, Epic: 40, Legendary: 50 };
   const ABOUT = {
     Common: "Simple and easy to fit in any build. Good for side characters and everyday faces.",
     Uncommon: "A step up from Common, usually with one thing it does really well.",
-    Cherished: "As strong as a Rare, but for fan characters. Most characters of your own belong here.",
+    Cherished: "For fan characters. Between an Uncommon and a Rare. Most characters of your own belong here.",
     Rare: "A strong card with a style of its own, for important characters in the story.",
     Epic: "A card you plan a whole build around. It shines with the right cards next to it.",
     Legendary: "A powerhouse that's strong all on its own. Only for the biggest names."
   };
-  const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 20, shield: 15 };
+  const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 16, shield: 12 };
   const SHIELD_AGAIN = 10;               // every shield after the first costs this much more
   // the ones that belong to a single character aren't in here
-  const ABILITY = { iron_grip: 3, unity: 3, huntress: 4, pack_hunt: 6, extraction: 15, free_use: 23 };
+  const ABILITY = { macro: 1, loyal: 4, huntress: 4, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, extraction: 15, free_use: 23 };
+  /* who may have what: a class's own abilities, and each faction's */
+  const ONLY = { crush: { cls: "Giantess" }, macro: { cls: "Giantess" }, loyal: { cls: "Sylph" }, free_use: { cls: "Toy" }, extraction: { cls: "Toy", faction: "The Resistance" },
+    pack_hunt: { faction: "The Pack" }, unity: { faction: "The Resistance" }, huntress: { faction: "The Paws" }, iron_grip: { faction: "SinCorp" } };
+  const needs = k => { const r = ONLY[k]; return !r ? "" : r.cls && r.faction ? `${r.faction} ${r.cls} only` : `${r.cls ?? r.faction} only`; };
+  const allowed = (k, d) => { const r = ONLY[k]; return !r || ((!r.cls || d.cls === r.cls) && (!r.faction || [d.faction].flat().includes(r.faction))); };
   const SIZES = { small: [4, "Small", "like Iron Grip"], medium: [12, "Medium", "like Extraction"], big: [23, "Big", "like Free Use"] };
   const bondCost = g => Math.ceil((SIDE[g] ?? ABILITY[g] ?? 0) / 2);       // it only works with the right partner
   const CLASSES = ["Giantess", "Sylph", "Toy"], LABEL = ["Top", "Right", "Bottom", "Left"];
@@ -31,6 +36,7 @@ const Builder = (() => {
   function clean(d) {
     const t = (k, n) => String(d[k] ?? "").replace(/\s+/g, " ").slice(0, n), num = (v, most) => v === "" || v == null || !(+v >= 0) ? "" : Math.min(most, Math.round(+v));
     const one = (k, from, or) => typeof d[k] === "string" && Object.hasOwn(from, d[k]) ? d[k] : or;
+    if (!allowed(d.ability, d)) d = { ...d, ability: "" };        // a bond may lend any ability: that's the partner's
     return { name: t("name", 20), species: t("species", 24), role: t("role", 24), feet: num(d.feet, 9999), inches: num(d.inches, 11),
       cls: CLASSES.includes(d.cls) ? d.cls : "", faction: [...new Set([d.faction].flat())].filter(f => typeof f === "string" && Object.hasOwn(FACTION, f)).slice(0, 2),
       rarity: one("rarity", BUDGET, "Common"), sides: [0, 1, 2, 3].map(i => side(d.sides?.[i])), ability: d.ability === "custom" ? "custom" : one("ability", ABILITY, ""),
@@ -123,7 +129,7 @@ const Builder = (() => {
       <p class="hint">The number is how many points it has to spend. A hand can only have one Epic or Legendary.</p>
       <h2>Sides</h2><div class="b-sides">${LABEL.map((l, i) => `<label class="s${i}"><span>${l}</span><select data-side="${i}">${Object.entries(SIDE).map(([v, n]) => opt(v, `${up(v)} (${n})`)).join("")}</select></label>`).join("")}</div>
       <p class="hint">In brackets is what each one costs. High numbers cost extra, and a second shield costs ${pts(SHIELD_AGAIN)} more.</p>
-      <h2>Ability</h2><div class="b-abilities" id="b-ability" role="group" aria-label="Ability"><button data-v=""><b>No ability</b><i>0</i></button>${Object.entries(ABILITY).map(([k, n]) => `<button data-v="${k}"><b>${Turf.ABILITIES[k][0]}</b><span>${rich(Turf.ABILITIES[k][1])}</span><i>${n}</i></button>`).join("")}<button data-v="custom"><b>Custom ability</b><span>Write your own</span><i>${SIZES.small[0]}-${SIZES.big[0]}</i></button></div>
+      <h2>Ability</h2><div class="b-abilities" id="b-ability" role="group" aria-label="Ability"><button data-v=""><b>No ability</b><i>0</i></button>${Object.entries(ABILITY).map(([k, n]) => `<button data-v="${k}"><b>${Turf.ABILITIES[k][0]}</b><span>${rich(Turf.ABILITIES[k][1])}</span><i>${n}</i>${needs(k) ? `<small>${needs(k)}</small>` : ""}</button>`).join("")}<button data-v="custom"><b>Custom ability</b><span>Write your own</span><i>${SIZES.small[0]}-${SIZES.big[0]}</i></button></div>
       <div class="b-more" id="b-custom">
         ${field("power", "Name of the ability", 'maxlength="24" placeholder="Bottomless Appetite"')}
         <label class="fld"><span>What it does <em id="b-count"></em></span><textarea id="b-effect" maxlength="140" rows="3" placeholder="When you place this next to a toy, she gets +2 on every side."></textarea></label>
@@ -138,9 +144,11 @@ const Builder = (() => {
     </div>
     <aside class="b-side"><div class="b-card"></div>
       <div class="b-points" aria-live="polite"><div><b></b><span></span></div><div class="b-bar"><i></i></div></div>
+      <div class="row"><button class="b" id="b-roll" title="Puts every point that's left into the four sides, at random. Claws, shields and numbers you've set stay.">Spend the rest at random</button></div>
       <div class="looks" role="group" aria-label="Version of the card">${Object.entries(FINISH).map(([k, t]) => `<button data-v="${k}">${t}</button>`).join("")}</div>
       <div class="row"><button class="b main" id="b-keep">Save to my cards</button><button class="b" id="b-play">Try it against Sini</button></div>
       <div class="row"><button class="b" id="b-save">Download picture</button><button class="b" id="b-link">Copy link</button><button class="b" id="b-new">New card</button></div>
+      <div class="row"><button class="b" id="b-json" title="This card as an entry for the site's cards.json">Copy for cards.json</button></div>
       <p class="hint" id="b-note"></p>
       <div class="b-mine"><h2>My cards</h2><div class="b-list"></div><p class="hint">Saved cards show up in the Database with the real ones, so you can put them in builds and test them against Sini or a friend. They stay in this browser. Pictures aren't kept.</p></div></aside>`;
     const TEXTS = ["name", "species", "role", "feet", "inches", "cls", "power", "effect", "partner", "gains", "spot"], left = () => BUDGET[d.rarity] - cost(d);
@@ -162,12 +170,15 @@ const Builder = (() => {
       $("i", p).style.width = Math.min(100, (have - rest) / have * 100) + "%";
       const on = (q, v) => $$(q, box).forEach(b => b.setAttribute("aria-pressed", [v].flat().includes(b.dataset.v)));
       on("#b-rarity button", d.rarity); on("#b-faction button", d.faction.length ? d.faction : ""); on("#b-size button", d.size); on("#b-ability button", d.ability); on(".looks button", d.finish);
+      for (const k of Object.keys(ONLY))
+        $$(`#b-ability button[data-v=${k}]`, box).forEach(b => { b.disabled = !allowed(k, d); b.title = b.disabled ? `${Turf.ABILITIES[k][0]}: ${needs(k)}. Set the class or faction first.` : ""; });
       $$(".b-sides select", box).forEach((s, i) => { s.value = d.sides[i]; });
       $("#b-custom").hidden = !custom; $("#b-where").hidden = !Turf.symbol(d.gains); $("#b-count").textContent = `${d.effect.length} of 140`;
       $('.looks [data-v="giant"]', box).hidden = c.solid; $("#b-noart").hidden = !art;
       $("#b-note").textContent = custom ? "A custom ability is only words: in a match the card plays with its numbers, symbols and bond." : "";
       $("#b-note").hidden = !custom;
-      for (const id of ["b-save", "b-play", "b-link", "b-keep"]) $("#" + id).disabled = rest < 0;
+      for (const id of ["b-save", "b-play", "b-link", "b-keep", "b-json"]) $("#" + id).disabled = rest < 0;
+      $("#b-roll").disabled = rest <= 0 || !d.sides.some(v => !Turf.symbol(v) && v < 10 && SIDE[v + 1] - SIDE[v] <= rest);
       $("#b-keep").textContent = cur ? "Save changes" : "Save to my cards";
       store.set("card", d);
     }
@@ -233,22 +244,53 @@ const Builder = (() => {
       return Turf.fill(Turf.fill(start, mix.slice(0, 12)), mates);
     };
     $("#b-play").onclick = () => play(hand());
+    const newId = () => "mine:" + Array.from(crypto.getRandomValues(new Uint8Array(6)), n => "abcdefghijklmnopqrstuvwxyz0123456789"[n % 36]).join("");
+    /* a card made somewhere else on the page (the Climb) goes into My cards. false = full */
+    function add(values) {
+      if (mine.length >= KEEP) return false;
+      mine.push({ id: newId(), d: clean({ ...EMPTY, ...values }) }); keep(); list(); changed?.();
+      return true;
+    }
     $("#b-keep").onclick = () => {
       if (left() < 0) return;
       const was = mine.find(x => x.id === cur);
       if (was) was.d = clean(d);
       else {
         if (mine.length >= KEEP) return toast(`You can keep ${KEEP} cards. Delete one first`);
-        cur = "mine:" + Array.from(crypto.getRandomValues(new Uint8Array(6)), n => "abcdefghijklmnopqrstuvwxyz0123456789"[n % 36]).join("");
+        cur = newId();
         mine.push({ id: cur, d: clean(d) });
       }
       keep(); list(); draw(); changed?.();
       toast(was ? `${d.name.trim() || "Your card"} updated` : `${d.name.trim() || "Your card"} saved. It's in the Database now, under Custom cards`, 4500);
     };
     $("#b-link").onclick = () => copy(`${location.origin}${location.pathname}?card=${pack(d)}`, art ? "Link copied. The picture isn't in it" : "Link copied");
+    /* Every point that's left goes into the sides, one step at a time. Each side gets a
+       pull of its own first, so the card comes out with strong and weak sides and not
+       four middling ones. What's already there stays. */
+    $("#b-roll").onclick = () => {
+      const sides = [...d.sides], pull = sides.map(() => Math.random() ** 2 + .05);
+      let rest = BUDGET[d.rarity] - cost(d);
+      for (let guard = 0; guard < 200; guard++) {
+        const can = [0, 1, 2, 3].filter(i => !Turf.symbol(sides[i]) && sides[i] < 10 && SIDE[sides[i] + 1] - SIDE[sides[i]] <= rest);
+        if (!can.length) break;
+        let roll = Math.random() * can.reduce((n, i) => n + pull[i], 0), i = can[0];
+        for (const k of can) { roll -= pull[k]; if (roll <= 0) { i = k; break; } }
+        rest -= SIDE[sides[i] + 1] - SIDE[sides[i]]; sides[i]++;
+      }
+      set("sides", sides);
+    };
+    /* the card as it goes in the site's cards.json. The id and the bond's partner are a
+       guess from the names: check them against the wiki. */
+    $("#b-json").onclick = () => {
+      const slug = t => t.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "name";
+      const game = { top: d.sides[0], right: d.sides[1], bottom: d.sides[2], left: d.sides[3], keyword: d.ability && d.ability !== "custom" ? d.ability : null };
+      if (bonded(d)) game.bond = { with: (known(cur).find(c => c.name.toLowerCase() === d.partner.trim().toLowerCase())?.key ?? "canon:" + slug(d.partner)), gains: d.gains, ...(Turf.symbol(d.gains) ? { side: Turf.SIDES[d.spot] } : {}) };
+      const text = `  {\n    "id": "canon:${slug(d.name)}",\n    "name": ${JSON.stringify(d.name.trim() || "Name")},\n    "rarity": "${d.rarity}",\n    "enabled": true,\n    "game": ${JSON.stringify(game).replace(/([{,])"/g, '$1"').replace(/":/g, '": ').replace(/,"/g, ', "')}\n  },`;
+      copy(text, d.ability === "custom" ? "Copied. A custom ability can't go in cards.json, so it has none" : "Copied. Paste it into cards.json and check the id");
+    };
     $("#b-new").onclick = () => { if (cur || confirm("Start a new, empty card? This one isn't saved to My cards.")) { drop(); d = clean(EMPTY); cur = null; keep(); fill(); draw(); list(); } };
     fill(); draw(); list();
-    return { hand, saved, edit, get name() { return d.name.trim(); }, get made() { return !!d.name.trim() || d.sides.some(v => v !== 0); }, load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; cur = null; keep(); fill(); draw(); list(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
+    return { hand, saved, edit, add, get name() { return d.name.trim(); }, get made() { return !!d.name.trim() || d.sides.some(v => v !== 0); }, load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; cur = null; keep(); fill(); draw(); list(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
   }
   return { init, cost, clean, pack, unpack, card, dress, BUDGET, ABILITY };
 })();

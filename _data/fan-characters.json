@@ -851,5 +851,46 @@
     "relationships": [
 
     ]
+  },
+  {
+    "id": 21,
+    "name": "Ember",
+    "active": true,
+    "species": ["Fox"],
+    "pronouns": "he/him",
+    "height": 69,
+    "height_correction": 0.70,
+    "headroom_pct": 8,
+    "weight": 170,
+    "length": 6,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/ember_height.webp",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/ember_profile.webp",
+    "wiki": "ember",
+    "faction": [
+
+    ],
+    "transformed_by": null,
+    "canonical": false,
+    "anatomy": { 
+      "breasts": false, 
+      "bustSize": "", 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "canine" 
+    },
+    "role": [
+      "Head Priest"
+    ],
+    "class": ["Toy"],
+    "relationships": [
+      { 
+        "name": "Prima", 
+        "type": "Former Girlfriend/Current Goddess", 
+        "note": "They dated prior to T-day, Ember now organizes the cult that worships and serves under her" 
+      }
+    ],
+    "contributor": "Ember"
   }
 ]
