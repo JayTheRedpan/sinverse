@@ -116,7 +116,11 @@
     const part = finish === null ? 1 : finish === "" ? Math.max(0, 100 - special) / 100 : (+odds.finish[finish] || 0) / 100;
     return whole && share && part ? Math.round(whole / share * cards.filter(x => x.rarity === c.rarity).length / part) : 0;
   }
-  const rarely = (c, finish) => { const n = oneIn(c, finish); return n ? `${finish ? FINISH[finish] + " " : ""}${c.name}: 1 in ${n.toLocaleString("en-US")} of Sini’s drops` : ""; };
+  /* this card in this version, and any card of its rarity in this version: a rarity with few cards in it gives each of them a bigger share */
+  const rarely = (c, finish) => {
+    const n = oneIn(c, finish), same = cards.filter(x => x.rarity === c.rarity).length, v = finish ? FINISH[finish] + " " : "";
+    return n ? `${v}${c.name}: 1 in ${n.toLocaleString("en-US")} of Sini’s drops` + (same > 1 ? `. Any ${v}${c.rarity}: 1 in ${Math.round(n / same).toLocaleString("en-US")}` : "") : "";
+  };
   function cell(c) {
     const e = el("div", "cell"), open = el("button", "open"), does = el("div", "does");
     open.setAttribute("aria-label", `${c.name}, ${c.rarity}`); open.append(bigEl(c)); open.onclick = () => look(c); carry(open, c);
