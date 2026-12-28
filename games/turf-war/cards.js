@@ -4,6 +4,8 @@ const FACTION = { "SinCorp": ["sincorp", "#f0527a"], "The Pack": ["pack", "#a9b4
 const RARE = { Common: "#a89a8c", Uncommon: "#8fae7c", Cherished: "#e88fae", Rare: "#7fa3cf", Epic: "#a678d8", Legendary: "#ffc890" };
 const RARITIES = ["Legendary", "Epic", "Rare", "Cherished", "Uncommon", "Common"];
 const FINISH = { "": "Regular", foil: "Foil", holo: "Holo", giant: "Giant", gilded: "Gilded" };
+/* a Toy doesn't grow: on a Toy the giant version is Micro, tiny under a huge paw */
+const isMicro = (c, finish) => finish === "giant" && !!c?.toy, finishName = (c, finish) => isMicro(c, finish) ? "Micro" : FINISH[finish];
 const pic = n => `url(img/${n}.webp)`, mask = n => `--m:${pic(n)}`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -92,13 +94,15 @@ const GOLD = r => (r === "legendary" ? "" : `<div class="trim" style="background
   [[17, 11.2, 30], [12.3, 31.4, 17], [31, 6.3, 13], [87.3, 28.6, 26], [79.7, 44.8, 15], [92, 37.9, 11], [18.7, 48, 21], [64.3, 6.9, 17]]
     .map(([x, y, s], i) => `<i class="glint" style="left:${x}%;top:${y}%;--s:${s / 330};--d:${-(i * 1.37 % 4).toFixed(2)}s"></i>`).join("");
 function bigEl(c, sides = c.sides, finish = "") {
-  const gold = finish === "gilded", f = crest(c), e = el("div", `big r-${c.rarity.toLowerCase()}` + (finish ? " f-" + finish : "")), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
+  const gold = finish === "gilded", f = crest(c), micro = isMicro(c, finish), e = el("div", `big r-${c.rarity.toLowerCase()}` + (finish ? " f-" + finish : "") + (micro ? " f-micro" : "")), r = c.rarity.toLowerCase(), sym = !c.full && !!f;
   e.style.cssText = `--rare:${RARE[c.rarity]};--scene:${pic((gold ? "gold-scene-" : "scene-") + (f ? f[0] : "none"))}`;
   const giant = finish === "giant", frame = `style="background-image:${pic((gold ? "gold-frame-" : "frame-") + r)}"`;
-  e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${second(c, gold ? "gold-scene-" : "scene-")}<div class="bands" style="background-image:${pic("bands-" + r)}"></div>${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}<div class="stand${sym ? " sym" : c.solid ? " solid" : c.rarity === "Legendary" ? " high" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>
-    ${giant ? '<div class="city"></div>' : ""}<div class="shade"></div>${giant ? "" : '<div class="rule"></div>'}<div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
+  const stand = `<div class="stand${sym ? " sym" : c.solid ? " solid" : c.rarity === "Legendary" && !micro ? " high" : ""}" style="--sil:${pic(beast(c) + "-full")};${sym ? mask(f[0]) : ""}"></div>`;
+  // Micro: its own lit scene, a paw through the broken top, and the character small on the ground (in front of the shade)
+  e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${micro ? "" : second(c, gold ? "gold-scene-" : "scene-") + `<div class="bands" style="background-image:${pic("bands-" + r)}"></div>`}${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}${micro ? `<div class="paw" style="background-image:${pic("micro-" + r)}"></div>` : stand}
+    ${giant && !micro ? '<div class="city"></div>' : ""}<div class="shade"></div>${micro ? stand : ""}${giant ? "" : '<div class="rule"></div>'}<div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
-    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div class="none">${c.plays ? "—" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? FINISH[finish] + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by"><u style="${mask("brush")}"></u>${esc(c.artist)}</div>` : ""}</div>`;
+    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div class="none">${c.plays ? "—" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? finishName(c, finish) + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by"><u style="${mask("brush")}"></u>${esc(c.artist)}</div>` : ""}</div>`;
   if (c.plays) {
     setSides($(".plate", e), sides, c.base ?? c.sides);
     if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");

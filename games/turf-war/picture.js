@@ -29,7 +29,7 @@ const CardPicture = (() => {
   }
 
   async function make(c, sides, finish) {
-    const host = document.createElement("div"), giant = finish === "giant", gold = finish === "gilded";
+    const host = document.createElement("div"), giant = finish === "giant", micro = isMicro(c, finish), gold = finish === "gilded";
     host.setAttribute("aria-hidden", "true"); host.style.cssText = `position:fixed;left:-4000px;top:0;--b:${W}px`;
     const card = bigEl(c, sides, finish); card.style.margin = 0; host.append(card); document.body.append(host);
     try {
@@ -63,10 +63,10 @@ const CardPicture = (() => {
         }
         else if (k.contains("stand")) {
           const sym = k.contains("sym"), i = sym ? await load(path(css(e).webkitMaskImage || css(e).maskImage)) : c.full ? await art(c.full) : await load(path(css(e).backgroundImage));
-          const z = Math.min(w / i.width, h / i.height), iw = i.width * z, ih = i.height * z, top = sym ? (h - ih) / 2 : giant ? W * parseFloat(css(e).getPropertyValue("--low") || 0) : k.contains("high") ? 0 : h - ih;
-          const pic = sym ? tinted(i, iw, ih, "#f3e6d8") : i, free = giant && !sym && sheet(w, H + pad.y), y = free ? free.getContext("2d") : x, put = () => y.drawImage(pic, l + (w - iw) / 2, t + top, iw, ih);
+          const z = Math.min(w / i.width, h / i.height), iw = i.width * z, ih = i.height * z, top = sym ? (h - ih) / 2 : giant && !micro ? W * parseFloat(css(e).getPropertyValue("--low") || 0) : k.contains("high") ? 0 : h - ih;
+          const pic = sym ? tinted(i, iw, ih, "#f3e6d8") : i, free = giant && !micro && !sym && sheet(w, H + pad.y), y = free ? free.getContext("2d") : x, put = () => y.drawImage(pic, l + (w - iw) / 2, t + top, iw, ih);
           y.save(); if (free) y.translate(-l, pad.y);
-          if (!sym) for (const [colour, blur, sx] of gold ? [["rgba(255,196,80,.9)", 26, 0], ["#ffe7a8", 7, 0]] : finish === "foil" || finish === "holo" ? [["rgba(255,110,170,.7)", 22, -12], ["rgba(100,200,255,.7)", 22, 12], ["rgba(255,255,255,.75)", 6, 0]] : giant ? [["rgba(10,6,5,.9)", 30, 0], [RARE[c.rarity], 9, 0]] : [["rgba(10,6,5,.8)", 20, 0]]) {
+          if (!sym) for (const [colour, blur, sx] of gold ? [["rgba(255,196,80,.9)", 26, 0], ["#ffe7a8", 7, 0]] : finish === "foil" || finish === "holo" ? [["rgba(255,110,170,.7)", 22, -12], ["rgba(100,200,255,.7)", 22, 12], ["rgba(255,255,255,.75)", 6, 0]] : micro ? [["#ffd27a", 14, 0], ["#fff1c4", 4, 0]] : giant ? [["rgba(10,6,5,.9)", 30, 0], [RARE[c.rarity], 9, 0]] : [["rgba(10,6,5,.8)", 20, 0]]) {
             y.shadowColor = colour; y.shadowBlur = blur; y.shadowOffsetX = sx; put();
           }
           y.shadowColor = "transparent"; put();
@@ -93,7 +93,7 @@ const CardPicture = (() => {
           g.addColorStop(.42, "transparent"); g.addColorStop(.475, "#000");
           q.drawImage(await bg(e), 0, 0, W, H); q.globalCompositeOperation = "destination-in"; q.fillStyle = g; q.fillRect(0, 0, W, H); x.drawImage(s, 0, 0);
         }
-        else if (k.contains("frame") || k.contains("trim") || k.contains("smash") || k.contains("city")) x.drawImage(await bg(e), l, t, w, h);
+        else if (k.contains("frame") || k.contains("trim") || k.contains("smash") || k.contains("paw") || k.contains("city")) x.drawImage(await bg(e), l, t, w, h);
         else if (k.contains("glint")) {
           const a = parseFloat(e.style.left) / 100 * W, b = parseFloat(e.style.top) / 100 * H, r = W * parseFloat(e.style.getPropertyValue("--s")) * .75;
           x.save(); x.shadowColor = "#ffd98a"; x.shadowBlur = r; x.fillStyle = "#fffdf0"; x.beginPath();
@@ -145,7 +145,7 @@ const CardPicture = (() => {
       const { blob, pad } = await make(c, sides, finish);
       if (!card.isConnected || !blob) return;
       const i = new Image(), url = URL.createObjectURL(blob);
-      i.className = "flat"; i.alt = `${c.name}, ${finish ? FINISH[finish] + " " : ""}${c.rarity}`;
+      i.className = "flat"; i.alt = `${c.name}, ${finish ? finishName(c, finish) + " " : ""}${c.rarity}`;
       i.style.cssText = `left:${-pad.x / W * 100}%;top:${-pad.y / H * 100}%;width:${(W + pad.x * 2) / W * 100}%;height:${(H + pad.y + pad.b) / H * 100}%`;
       i.src = url; card.append(i);
       const watch = setInterval(() => { if (!card.isConnected) { clearInterval(watch); URL.revokeObjectURL(url); } }, 5000);

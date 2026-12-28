@@ -174,7 +174,7 @@ const Builder = (() => {
         $$(`#b-ability button[data-v=${k}]`, box).forEach(b => { b.disabled = !allowed(k, d); b.title = b.disabled ? `${Turf.ABILITIES[k][0]}: ${needs(k)}. Set the class or faction first.` : ""; });
       $$(".b-sides select", box).forEach((s, i) => { s.value = d.sides[i]; });
       $("#b-custom").hidden = !custom; $("#b-where").hidden = !Turf.symbol(d.gains); $("#b-count").textContent = `${d.effect.length} of 140`;
-      $('.looks [data-v="giant"]', box).hidden = c.solid; $("#b-noart").hidden = !art;
+      $('.looks [data-v="giant"]', box).hidden = c.solid; $('.looks [data-v="giant"]', box).textContent = finishName(c, "giant"); $("#b-noart").hidden = !art;
       $("#b-note").textContent = custom ? "A custom ability is only words: in a match the card plays with its numbers, symbols and bond." : "";
       $("#b-note").hidden = !custom;
       for (const id of ["b-save", "b-play", "b-link", "b-keep", "b-json"]) $("#" + id).disabled = rest < 0;

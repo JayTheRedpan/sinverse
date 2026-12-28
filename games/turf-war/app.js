@@ -118,7 +118,7 @@
   }
   /* this card in this version, and any card of its rarity in this version: a rarity with few cards in it gives each of them a bigger share */
   const rarely = (c, finish) => {
-    const n = oneIn(c, finish), same = cards.filter(x => x.rarity === c.rarity).length, v = finish ? FINISH[finish] + " " : "";
+    const n = oneIn(c, finish), same = cards.filter(x => x.rarity === c.rarity).length, v = finish ? finishName(c, finish) + " " : "";
     return n ? `${v}${c.name}: 1 in ${n.toLocaleString("en-US")} of Sini’s drops` + (same > 1 ? `. Any ${v}${c.rarity}: 1 in ${Math.round(n / same).toLocaleString("en-US")}` : "") : "";
   };
   function cell(c) {
@@ -147,7 +147,7 @@
       const rows = (t, of, name) => Object.entries(t).filter(([, v]) => +v > 0).map(([k, v]) => `<tr><th>${esc(name(k))}</th><td><i style="width:${Math.max(2, v / of * 100)}%"></i></td><td>${show(v / of * 100)}</td></tr>`).join("");
       const fin = Object.fromEntries(Object.entries(odds.finish).filter(([k]) => FINISH[k])), special = Object.values(fin).reduce((n, v) => n + (+v || 0), 0);
       const d = el("details", "drops", `<summary>Drop Rates</summary><div><table aria-label="Rarity"><caption>Rarity</caption>${rows(odds.rarity, whole, k => k)}</table>
-        <table aria-label="Version"><caption>Version of the card</caption>${rows({ "": Math.max(0, 100 - special), ...fin }, 100, k => FINISH[k])}</table></div><p>Open a card to see how rare it is in each version.</p>`);
+        <table aria-label="Version"><caption>Version of the card</caption>${rows({ "": Math.max(0, 100 - special), ...fin }, 100, k => k === "giant" ? "Giant, or Micro on a Toy" : FINISH[k])}</table></div><p>Open a card to see how rare it is in each version.</p>`);
       d.open = true; $(".count").after(d);
     }
     marks();
@@ -173,7 +173,7 @@
     const looks = el("div", "looks");
     looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Version of the card");
     for (const [k, t] of Object.entries(FINISH)) {
-      const x = el("button", "", t);
+      const x = el("button", "", k ? finishName(c, k) : t);
       x.setAttribute("aria-pressed", k === look.finish);
       x.onclick = () => {
         look.finish = k; const next = bigEl(c, sides, k); $("#zoom .big").replaceWith(next); CardPicture.over(next, c, sides, k);
