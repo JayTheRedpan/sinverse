@@ -187,7 +187,9 @@ const ClimbUI = (() => {
         <div class="c-pic"><label class="go alt">Use your own picture<input id="c-art" type="file" accept="image/*" hidden /></label><button class="c-x" data-do="noart" hidden>Remove it</button></div>
         <p class="hint">The picture stays in this browser. A cut-out with a see-through background looks best.</p></div></div>
       <h3>Your class, for the whole run</h3><div class="c-classes">${Climb.CLASSES.map(c => `<button class="c-class" data-cls="${c.id}"><b>${c.id}</b><span>${esc(c.say)}</span></button>`).join("")}</div>
-      <button class="go" data-do="begin">Start the climb</button><button class="go alt" data-do="close">Not now</button>`);
+      <button class="go" data-do="begin">Start the climb</button><button class="go alt" data-do="close">Not now</button>${CODE("Your last reward code")}`);
+    const last = store.get("claim", null);                    // from the run before, while it's still good
+    if (last?.code && Date.now() - last.at < Claim.DAYS * 864e5) codeBox($(".c-code", box()), last.code);
     const preview = () => {
       $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [2, 2, 2, 2], kw: null, faction: null, bond: null } }, by)));
       $$(".c-class", box()).forEach(b => b.setAttribute("aria-pressed", b.dataset.cls === mine.cls));
@@ -367,7 +369,7 @@ const ClimbUI = (() => {
   /* take something. false = it couldn't be taken, and nothing changed */
   function take(o, then) {
     if (o.kind === "recruit" && run.roster.length >= Climb.ROSTER && !run.roster.some(r => r.made)) { toast("Your roster is full. Let someone go first, in Your team", 4500); return false; }
-    const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); };
+    const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); if (o.kind === "recruit" && !run.swapped) team(draw); };        // no Rookie left to swap out: straight to the team, to decide who plays
     if (o.needs) sides(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
     return true;
   }
@@ -434,6 +436,7 @@ const ClimbUI = (() => {
     const won = run.over === "won", c = me(), s = run.sig;
     const line = `${won ? "Climbed all three cities" : `Reached ${place().name}`} · ${run.wins} ${run.wins === 1 ? "win" : "wins"}, ${run.losses} ${run.losses === 1 ? "loss" : "losses"}`;
     show(`<h2>${won ? "The cities are yours" : "The climb ends here"}</h2><p>${esc(line)}</p><div class="c-me final"></div><p hidden>Right-click the card (or hold your finger on it) to copy or save it.</p>
+      ${CODE("Reward code")}
       <div><button class="go" data-do="new">New run</button><button class="go alt" data-do="close">Close</button></div>`);
     const frame = $(".c-me", box()), card = bigEl(c); frame.append(card);
     // the card as a real picture, so it can be copied or saved the usual way. Until it's drawn (or if that fails) the card itself shows
@@ -443,7 +446,21 @@ const ClimbUI = (() => {
       img.onload = () => { if (!frame.isConnected) return; frame.replaceChildren(img); const tip = frame.nextElementSibling; if (tip) tip.hidden = false; };
     }).catch(x => console.error(x)), 400);
     $("[data-do=new]", box()).onclick = fresh;
+    /* A reward code for Sini, once a city has fallen: which city you got through, and how many duels you won. It's made once
+       and kept with the run, so looking again shows the same code. */
+    const cities = won ? Climb.DISTRICTS : run.district, slot = $(".c-code", box());
+    if (cities > 0 && run.claim) codeBox(slot, run.claim);
+    else if (cities > 0) { const mine = run; Claim.make("climb", cities, Math.min(255, run.wins)).then(code => { mine.claim = code; store.set("claim", { code, at: Date.now() }); if (run === mine) save(); codeBox(slot, code); }).catch(x => console.error(x)); }
   }
+  /* Fill a reward code box and show it. The last code is also kept on its own for as long as it's good, so it can still be
+     copied from the first screen after the finished run is gone. */
+  function codeBox(slot, code) {
+    if (!slot?.isConnected) return;
+    $("code", slot).textContent = code; slot.hidden = false;
+    const b = $("[data-do=code]", slot);
+    b.onclick = () => navigator.clipboard.writeText(code).then(() => { b.textContent = "Copied"; setTimeout(() => { if (b.isConnected) b.textContent = "Copy"; }, 1600); }).catch(() => prompt("Copy this:", code));
+  }
+  const CODE = title => `<div class="c-code" hidden><b>${title}</b><code></code><button class="go alt" data-do="code">Copy</button><p>Give this to Sini in Discord: type <b>/credits</b> and paste it into <b>redeem</b>. It works once, and for ${Claim.DAYS} days.</p></div>`;
   const fresh = () => { run = null; next = null; store.set("climb", null); changed?.(); create(); };
 
   function draw() {

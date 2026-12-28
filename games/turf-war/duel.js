@@ -162,38 +162,49 @@ async function play(index, tile, sum, target = null, lift = null) {
   const id = game, who = match.team, turn = match.turn, before = match.cells.map((c, i) => c && match.safe(i));
   busy = true; drop();
   const mine = who === ME;
-  if (mine) {
-    const can = match.put(tile, match.hands[ME][index], ME).grips;
-    if (can.length > 1) { target = await choose(can); if (id !== game) return; }
-    // Island Time: which card next to her goes back to its owner's hand. Her own space = nobody
-    const near = match.put(tile, match.hands[ME][index], ME, target, -1).lifts;
-    lift = -1;
-    if (near.length) { const pick = await choose([...near, tile], '<span><b>Island Time.</b> Tap a card next to her to take it into your hand, or tap her own space to take nobody.</span>'); if (id !== game) return; if (pick !== tile) lift = pick; }
-  }
   const stomped = match.blocked;
   const src = mine ? handEls()[index] : $$(".foehand span")[index];
   const start = src.getBoundingClientRect(), cell = tiles()[tile], end = cell.getBoundingClientRect();
+  const [sx, sy] = mid(start), [ex, ey] = mid(end), k = start.width / end.width, tilt = (sx - ex) / 14;
+  // the card goes from the hand, up towards you, and down hard on its space. Gives back its element, or null if the duel is gone
+  const land = async (card, sides) => {
+    const el = cardEl(card, who, sides);
+    el.style.left = end.left + "px"; el.style.top = end.top + "px";
+    fx.append(el);
+    if (!mine) $(".inner", el).animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: .1 }, { transform: "rotateY(0)", offset: .7 }, { transform: "none" }], calm ? 1 : 620);
+    await el.animate([
+      { transform: `translate(${sx - ex}px,${sy - ey}px) scale(${k})` },
+      { transform: `translate(${(sx - ex) * .25}px,${(sy - ey) * .25 - 26}px) scale(1.34) rotate(${Math.max(-9, Math.min(9, tilt))}deg)`, offset: .68, easing: "cubic-bezier(.7,0,1,.6)" },
+      { transform: "none" }], { duration: calm ? 1 : mine ? 380 : 620, easing: "ease-out" }).finished;
+    if (id !== game) { el.remove(); return null; }
+    el.style.left = el.style.top = ""; cell.append(el); cell.classList.add("full"); cell.classList.remove("open");
+    if (cell.classList.contains("turf") && !el.card?.factions?.includes(match.goldFor)) cell.classList.add("flat");        // not theirs: just 1 here
+    ring(end); bits(ex, end.bottom - 8, "#c9a583", 12, 60); sound("land");
+    if (!calm) $(".board").animate([{ transform: "none" }, { transform: "translate(-3px,4px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 200);
+    return el;
+  };
+  let el = null;
+  if (mine) {
+    /* Iron Grip and Island Time ask you to pick a card. The card you played lands first, so you
+       can see the board you're choosing on; what it does comes after you've chosen. */
+    const card = match.hands[ME][index], first = match.put(tile, card, ME), can = first.grips, near = first.lifts;
+    lift = -1;
+    if (can.length > 1 || near.length) {
+      src.style.visibility = "hidden"; $("#duel").className = "waiting";
+      el = await land(card, first.sides); if (!el) return;
+      await wait(160); if (id !== game) return;
+    }
+    if (can.length > 1) { target = await choose(can); if (id !== game) return; }
+    // Island Time: which card next to her goes to your hand. Her own space = nobody
+    if (near.length) { const pick = await choose([...near, tile], '<span><b>Island Time.</b> Tap a card next to her to take it into your hand, or tap her own space to take nobody.</span>'); if (id !== game) return; if (pick !== tile) lift = pick; }
+  }
   const r = match.play(index, tile, target, lift);        // Sini decides for herself (lift = null)
   if (net && mine) net.send({ t: "move", n: turn, i: index, tile, g: r.grip, l: r.lift ?? -1, sum: digest(who) });
   if (net && !mine && sum !== digest(who)) return net.broken();
   src.remove();
-  const el = cardEl(r.card, who, r.sides);
-  el.style.left = end.left + "px"; el.style.top = end.top + "px";
-  fx.append(el);
   if (mine) fan(); else foeFan();
   $("#duel").className = "waiting"; info(about(r.card));
-  // from the hand, up towards you, and down hard
-  const [sx, sy] = mid(start), [ex, ey] = mid(end), k = start.width / end.width, tilt = (sx - ex) / 14;
-  if (!mine) $(".inner", el).animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: .1 }, { transform: "rotateY(0)", offset: .7 }, { transform: "none" }], calm ? 1 : 620);
-  await el.animate([
-    { transform: `translate(${sx - ex}px,${sy - ey}px) scale(${k})` },
-    { transform: `translate(${(sx - ex) * .25}px,${(sy - ey) * .25 - 26}px) scale(1.34) rotate(${Math.max(-9, Math.min(9, tilt))}deg)`, offset: .68, easing: "cubic-bezier(.7,0,1,.6)" },
-    { transform: "none" }], { duration: calm ? 1 : mine ? 380 : 620, easing: "ease-out" }).finished;
-  if (id !== game) return el.remove();
-  el.style.left = el.style.top = ""; cell.append(el); cell.classList.add("full"); cell.classList.remove("open");
-  if (cell.classList.contains("turf") && !el.card?.factions?.includes(match.goldFor)) cell.classList.add("flat");        // not theirs: just 1 here
-  ring(end); bits(ex, end.bottom - 8, "#c9a583", 12, 60); sound("land");
-  if (!calm) $(".board").animate([{ transform: "none" }, { transform: "translate(-3px,4px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 200);
+  if (!el) { el = await land(r.card, r.sides); if (!el) return; }
   await wait(r.met.length ? 230 : 120);
   // where it met enemies
   for (const m of r.met) {
@@ -214,6 +225,17 @@ async function play(index, tile, sum, target = null, lift = null) {
       fx.append(h); h.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none", offset: .25 }, { opacity: 0, transform: "translateY(-26px)" }], 950).onfinish = () => h.remove();
       await wait(140);
     }
+    if (id !== game) return;
+  }
+  if (r.across != null) {                    // Flank, corner to corner: the card in the middle turns
+    const t = tiles()[r.across], c = $(".card", t), box = t.getBoundingClientRect(), [x, y] = mid(box);
+    await beam(cell.getBoundingClientRect(), box); if (id !== game) return;
+    sound("take");
+    const inner = $(".inner", c), half = calm ? 1 : 170;
+    await inner.animate([{ transform: "none" }, { transform: "scale(1.14) rotateY(90deg)" }], { duration: half, easing: "ease-in" }).finished;
+    c.classList.replace(`t${1 - who}`, `t${who}`);
+    bits(x, y, who === ME ? "#ff8aa2" : "#8fc4ff", 16, 80);
+    await inner.animate([{ transform: "scale(1.14) rotateY(-90deg)" }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" }).finished;
     if (id !== game) return;
   }
   if (r.grip !== null) {                     // Iron Grip reaches across the board

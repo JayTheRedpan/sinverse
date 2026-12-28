@@ -1,0 +1,60 @@
+/* ===============================================
+   Sinverse -- Reward codes
+   games/claim.js
+
+   The site can't talk to Sini, so when a player earns something here, we show them a
+   code and they give it to her in Discord with /credits (its "redeem" box). Any game or page can use this:
+
+       const code = await Claim.make("climb", 2);        // "7K2Q-M9XD-R4TB-W8PA-…"
+
+   make(activity, result, extra = 0): activity is an id from ACTIVITIES below, result and
+   extra are numbers from 0 to 255 that mean whatever that activity says they mean. Sini
+   decides what a result is worth; the code only says what happened, and on which day.
+
+   A code holds 9 bytes (activity, result, extra, day, 4 random) and a 6-byte signature,
+   and the 9 are scrambled with the signature so nothing in it can be read. Sini's half is
+   services/claims.py in her repo, and the two must agree.
+
+   This is a speed bump, not a lock: the key below is on a public site. What keeps it
+   honest is on Sini's side. A code works once, for a week, a member gets a card from
+   codes only so often, and the mods can see who redeemed what.
+
+   A new activity: add it here and to ACTIVITIES in services/claims.py with the same
+   number, and say there what each result pays.
+   =============================================== */
+'use strict';
+
+const Claim = (() => {
+  const ACTIVITIES = { climb: 1 };
+  const EPOCH = Date.UTC(2026, 0, 1), ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  // the key, in two halves that only make sense together
+  const A = "9c04f1d2663b08e75a1dc3907ef2416b20d9b7135fa86ce4d37014a9bb52e68f", B = "c21bfd481d064cc1f2dc2365e3d92d1c332d3d18b97120c154d1a764b53d749b";
+  const hex = s => Uint8Array.from(s.match(/../g), h => parseInt(h, 16));
+  const key = () => hex(A).map((v, i) => v ^ hex(B)[i]);
+  const enc = new TextEncoder();
+  async function mac(label, data, size) {
+    const k = await crypto.subtle.importKey("raw", key(), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const msg = new Uint8Array([...enc.encode(label), ...data]);
+    return new Uint8Array(await crypto.subtle.sign("HMAC", k, msg)).slice(0, size);
+  }
+  function b32(bytes) {
+    let n = 0n, out = "";
+    for (const b of bytes) n = n << 8n | BigInt(b);
+    for (let i = 0; i < bytes.length * 8 / 5; i++) { out = ALPHABET[Number(n & 31n)] + out; n >>= 5n; }
+    return out;
+  }
+  const today = () => Math.floor((Date.now() - EPOCH) / 864e5);
+  /* A code for something earned. Throws if the browser can't sign (very old ones, or a
+     page not on https), so show the reward code only when this resolves. */
+  async function make(activity, result, extra = 0) {
+    const number = ACTIVITIES[activity], day = today();
+    if (!number) throw Error("no such activity: " + activity);
+    const plain = new Uint8Array(9);
+    plain.set([number, result & 255, extra & 255, day >> 8 & 255, day & 255]);
+    crypto.getRandomValues(plain.subarray(5));
+    const tag = await mac("sv-claim-1", plain, 6), mask = await mac("sv-mask-1", tag, 9);
+    const code = b32(new Uint8Array([...plain.map((v, i) => v ^ mask[i]), ...tag]));
+    return code.match(/.{4}/g).join("-");
+  }
+  return { make, ACTIVITIES, DAYS: 7 };
+})();

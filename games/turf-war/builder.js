@@ -13,9 +13,9 @@ const Builder = (() => {
   const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 16, shield: 12 };
   const SHIELD_AGAIN = 10;               // every shield after the first costs this much more
   // the ones that belong to a single character aren't in here
-  const ABILITY = { macro: 1, loyal: 4, huntress: 4, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, extraction: 15, free_use: 23 };
+  const ABILITY = { macro: 1, loyal: 4, devoted: 4, huntress: 4, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, extraction: 15, underdog: 18, free_use: 23 };
   /* who may have what: a class's own abilities, and each faction's */
-  const ONLY = { crush: { cls: "Giantess" }, macro: { cls: "Giantess" }, loyal: { cls: "Sylph" }, free_use: { cls: "Toy" }, extraction: { cls: "Toy", faction: "The Resistance" },
+  const ONLY = { crush: { cls: "Giantess" }, macro: { cls: "Giantess" }, loyal: { cls: "Sylph" }, devoted: { cls: "Sylph" }, free_use: { cls: "Toy" }, extraction: { cls: "Toy", faction: "The Resistance" }, underdog: { cls: "Toy", faction: "The Resistance" },
     pack_hunt: { faction: "The Pack" }, unity: { faction: "The Resistance" }, huntress: { faction: "The Paws" }, iron_grip: { faction: "SinCorp" } };
   const needs = k => { const r = ONLY[k]; return !r ? "" : r.cls && r.faction ? `${r.faction} ${r.cls} only` : `${r.cls ?? r.faction} only`; };
   const allowed = (k, d) => { const r = ONLY[k]; return !r || ((!r.cls || d.cls === r.cls) && (!r.faction || [d.faction].flat().includes(r.faction))); };

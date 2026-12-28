@@ -22,9 +22,9 @@ const Turf = (() => {
     // the data still calls this one "huntress": it used to be another ability under that name
     "huntress": [
         "Flank",
-        "Captures an enemy caught between this and another <Paws> card of yours."
+        "Captures an enemy caught between this and another <Paws> card of yours, in any direction."
     ],
-    // the Giantesses' two: only they have these, as Free Use and Extraction are the Toys'
+    // the Giantesses' two: only they have these, as Free Use and Underdog are the Toys'
     "crush": [
         "Crush",
         "A {shield} counts as 0 against this card."
@@ -34,13 +34,21 @@ const Turf = (() => {
         "When placed, if her {claw} points at an empty space (not the ×2), the {stomp} moves there."
     ],
     // the Sylphs' own
+    "devoted": [
+        "Devoted",
+        "Gains {lock} while next to a [Giantess] of yours."
+    ],
     "loyal": [
         "Loyal",
-        "−2 on every side while the enemy holds him."
+        "All his sides are 0 while the enemy holds him."
     ],
     "iron_grip": [
         "Iron Grip",
         "When this completes a row or column of <SinCorp> cards, capture one enemy card anywhere on the board."
+    ],
+    "underdog": [
+        "Underdog",
+        "Also captures an 8 or higher."
     ],
     "unity": [
         "Unity",
@@ -48,20 +56,20 @@ const Turf = (() => {
     ],
     "property": [
         "Property of Sin",
-        "Cards she captures gain {lock}."
+        "Captures every card next to her, whatever the numbers. They gain {lock}."
     ],
     "everybody": [
         "Everybody’s Toy",
-        "Your next two [Giantesses] or [Sylphs] get +3 on every side."
+        "Your next two cards get +3 on every side."
     ],
     // the Epics: weak alone, strong with the right cards around them
     "blueprint": [
         "Blueprint",
-        "Your other [Sylphs] get +3 on every side."
+        "Your other [Sylphs] get +2 on every side."
     ],
     "failed": [
         "Failed Experiment",
-        "Your other Common cards get +1 on every side."
+        "Your other Common cards get +2 on every side."
     ],
     "growing": [
         "Growing Girl",
@@ -70,6 +78,10 @@ const Turf = (() => {
     "island_time": [
         "Island Time",
         "When placed, you may take a card next to her into your hand."
+    ],
+    "spark": [
+        "The Spark",
+        "Your other <Resistance> cards get +1 on every side."
     ],
     "house_edge": [
         "House Edge",
@@ -80,17 +92,17 @@ const Turf = (() => {
         "Your [Toys] get +3 on every side, and gain {lock} while next to her."
     ]
   };
-  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, free_use: 14, everybody: 22, extraction: 14, property: 3, huntress: 1, crush: 3, macro: 3, loyal: 2, house_edge: 5, island_time: 6, worshippers: 1, growing: 12};
-  /* a card changes hands. A Loyal one is 2 weaker on every side while it isn't with whoever played it */
+  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, extraction: 14, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 5, island_time: 6, worshippers: 1, growing: 12};
+  /* a card changes hands. A Loyal one is 0 on every side (shields and claws too) while it isn't with whoever played it */
   const taken = (cell, team, locked) => {
     const c = { ...cell, team, locked };
-    if (cell.c.kws.includes("loyal")) { c.full = cell.full ?? cell.sides; c.own = cell.own ?? cell.team; c.sides = team === c.own ? c.full : add(c.full, -2); }
+    if (cell.c.kws.includes("loyal")) { c.full = cell.full ?? cell.sides; c.own = cell.own ?? cell.team; c.sides = team === c.own ? c.full : [0, 0, 0, 0]; }
     return c;
   };
   const PAWS = "The Paws", paws = c => !!c.factions?.includes(PAWS), corp = c => !!c.factions?.includes("SinCorp");
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]];
   const might = cell => cell.sides.reduce((n, v) => n + (symbol(v) ? 8 : v), 0);        // how much of a card it is, for picking what Iron Grip takes
-  const BOOSTS = { free_use: ["big", 1], everybody: ["big", 2], extraction: ["resistance", 1] };
+  const BOOSTS = { free_use: ["big", 1], everybody: ["any", 2], extraction: ["resistance", 1] };
   const symbol = v => v === "claw" || v === "shield";
   const add = (sides, n) => sides.map(v => symbol(v) ? v : Math.max(0, Math.min(10, v + n)));
 
@@ -112,9 +124,10 @@ const Turf = (() => {
     out.forEach((c, i) => {
       const others = k => out.some((o, j) => j !== i && o.kws.includes(k));
       let n = 0;
-      if (c.sylph && others("blueprint")) n += BOOST;
+      if (c.sylph && others("blueprint")) n += 2;
       if (c.toy && others("worshippers")) n += BOOST;
-      if (c.rarity === "Common" && others("failed")) n += 1;
+      if (c.rarity === "Common" && others("failed")) n += 2;
+      if (c.resistance && others("spark")) n += 1;        // The Spark: Libby lifts the rest of the Resistance
       if (c.kws.includes("pack_hunt")) n += Math.min(2, packs - pack[i]);
       c.base = c.sides;
       c.sides = add(c.sides, n);
@@ -179,7 +192,7 @@ const Turf = (() => {
       this.gold = gold;
       while (this.gold == null || this.gold === this.blocked) this.gold = r(9);
       this.hands = hands.map(bring);
-      this.boosts = [{ big: 0, resistance: 0 }, { big: 0, resistance: 0 }];
+      this.boosts = [{ big: 0, resistance: 0, any: 0 }, { big: 0, resistance: 0, any: 0 }];        // any = Jay's: whatever you play next
       const a = first ?? r(2);
       this.order = ORDER.map(x => x === 0 ? a : 1 - a);
       this.turn = 0;
@@ -207,10 +220,11 @@ const Turf = (() => {
       if (c.locked) return true;
       const friends = this.around(cells, i).map(([, j]) => cells[j]).filter(f => f.team === c.team).map(f => f.c);
       return (c.c.kws.includes("unity") && friends.some(f => f.resistance)) ||
+        (c.c.kws.includes("devoted") && friends.some(f => f.big && !f.sylph)) ||        // Devoted: a Sylph beside his Giantess
         (c.c.toy && friends.some(f => f.kws.includes("worshippers")));
     }
     boosted(card, team) {
-      return ["resistance", "big"].find(k => card[k] && this.boosts[team][k]) ?? null;
+      return ["resistance", "big"].find(k => card[k] && this.boosts[team][k]) ?? (this.boosts[team].any ? "any" : null);
     }
     ready(card, team) {
       let n = this.boosted(card, team) ? BOOST : 0;
@@ -224,13 +238,19 @@ const Turf = (() => {
         if (cells[j].team === team) continue;
         const a = sides[d], there = cells[j].sides[(d + 2) % 4], b = there === "shield" && card.kws.includes("crush") ? 0 : there;        // Crush: a shield is a 0
         const far = beside(j, d), flank = card.kws.includes("huntress") && far !== null && !!cells[far] && cells[far].team === team && paws(cells[far].c);        // Flank: one of The Paws on the other side
-        const low = b === "claw" ? 0 : b, wins = flank || (a !== "shield" && b !== "shield" &&
-          (a === "claw" || (card.kws.includes("house_edge") ? a >= low : a > low)));        // House Edge: a tie is enough
-        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b });
+        const sin = card.kws.includes("property");        // Property of Sin: what she touches is hers. Only a padlock says no
+        const low = b === "claw" ? 0 : b, wins = flank || sin || (a !== "shield" && b !== "shield" &&
+          (a === "claw" || (card.kws.includes("house_edge") ? a >= low : a > low) || (card.kws.includes("underdog") && low >= 8)));        // House Edge: a tie is enough. Underdog: so is facing an 8 or higher
+        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b, under: wins && !flank && !sin && a !== "claw" && !(a > low) && card.kws.includes("underdog") });
       }
       cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
+      /* Flank also works corner to corner: from a corner, with one of your Paws cards in the
+         opposite corner, the enemy in the middle is caught. across = that space, if so. */
+      let across = null;
+      if (card.kws.includes("huntress") && [0, 2, 6, 8].includes(i) && cells[4] && cells[4].team !== team && cells[8 - i]?.team === team && paws(cells[8 - i].c) && !this.safe(4, cells)) across = 4;
       cells[i] = { c: card, team, sides, locked: false, own: team };
       const took = met.filter(m => m.how === "took").map(m => m.tile);
+      if (across !== null) took.push(across);
       for (const j of took) cells[j] = taken(cells[j], team, card.kws.includes("property"));
       /* Iron Grip: this card finished a row or column of SinCorp cards, whoever holds
          the other two. One enemy card anywhere changes hands: the one asked for, or
@@ -262,7 +282,7 @@ const Turf = (() => {
         const d = sides.findIndex((v, d) => { const j = beside(i, d); return v === "claw" && j !== null && !cells[j] && j !== this.blocked && j !== this.gold; });
         if (d >= 0) stomp = beside(i, d);
       }
-      return { cells, took: grip === null ? took : [...took, grip], met, sides, grip, grips, paw: stomp, lift: lifted, lifts, back };
+      return { cells, took: grip === null ? took : [...took, grip], met, sides, grip, grips, across, paw: stomp, lift: lifted, lifts, back };
     }
     play(index, tile, target = null, lift = null) {
       if (this.over || !this.empty().includes(tile)) throw Error("that tile can't be used");
@@ -301,7 +321,7 @@ const Turf = (() => {
         const rest = hand.filter((_, q) => q !== i);
         let gain = 0;
         for (const k of card.kws) if (BOOSTS[k])
-          gain += Math.min(BOOSTS[k][1], rest.filter(c => c[BOOSTS[k][0]]).length);
+          gain += Math.min(BOOSTS[k][1], rest.filter(c => BOOSTS[k][0] === "any" || c[BOOSTS[k][0]]).length);
         if (this.boosted(card, t)) gain--;
         for (const tile of this.empty()) {
           const r = this.put(tile, card, t), v = this.judge(r.cells, t, caution, r.paw) + .8 * caution * gain +

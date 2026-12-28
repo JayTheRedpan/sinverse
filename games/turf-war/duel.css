@@ -331,3 +331,11 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 /* Iron Grip is waiting for you to pick a card to take */
 .tile.target{cursor:pointer;animation:t-target .7s ease-in-out infinite alternate;z-index:3}
 @keyframes t-target{from{box-shadow:0 0 0 3px #f0527a,0 0 10px rgba(240,82,122,.5)}to{box-shadow:0 0 0 4px #ff9db5,0 0 26px rgba(240,82,122,.95)}}
+/* the reward code at the end of a climb */
+.climb .c-code{display:grid;justify-items:center;gap:8px;margin:4px auto 18px;padding:14px 16px;max-width:420px;border:1px solid rgba(255,214,150,.35);border-radius:12px;background:rgba(0,0,0,.28)}
+.climb .c-code[hidden]{display:none}
+.climb .c-code>b{font:italic 400 20px/1.2 var(--font-display);color:#f3e6d8}
+.climb .c-code code{font:600 17px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:#ffd98f;user-select:all;word-break:break-all;text-align:center}
+.climb .c-code p{margin:0;font-size:14px;color:var(--soft);text-align:center}
+.climb .c-code .go{font-size:15px;padding:8px 18px}
+.climb .c-code p b{color:#f3e6d8}

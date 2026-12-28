@@ -79,7 +79,7 @@
 
   /* ---------------------------------------------------------------- the card grid */
   const has = {
-    "": "Any ability", ...Object.fromEntries(Object.entries(Turf.ABILITIES).filter(([k]) => !["property", "everybody"].includes(k)).map(([k, v]) => [k, v[0]])),
+    "": "Any ability", ...Object.fromEntries(Object.entries(Turf.ABILITIES).filter(([k]) => !["property", "everybody", "extraction"].includes(k)).map(([k, v]) => [k, v[0]])),
     claw: "Claw", shield: "Shield", bond: "Bond", toy: "Toy", none: "No ability"
   };
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
@@ -119,7 +119,9 @@
   /* this card in this version, and any card of its rarity in this version: a rarity with few cards in it gives each of them a bigger share */
   const rarely = (c, finish) => {
     const n = oneIn(c, finish), same = cards.filter(x => x.rarity === c.rarity).length, v = finish ? finishName(c, finish) + " " : "";
-    return n ? `${v}${c.name}: 1 in ${n.toLocaleString("en-US")} of Sini’s drops` + (same > 1 ? `. Any ${v}${c.rarity}: 1 in ${Math.round(n / same).toLocaleString("en-US")}` : "") : "";
+    // two facts, one to a row: this very card, and any card of its rarity in this version
+    const row = (what, odds) => `<span><i>${esc(what)}</i><b>1 in ${odds.toLocaleString("en-US")}</b></span>`;
+    return n ? `<small>Chance in one of Sini’s drops</small>${row(v + c.name, n)}${same > 1 ? row(`Any ${v}${c.rarity}`, Math.round(n / same)) : ""}` : "";
   };
   function cell(c) {
     const e = el("div", "cell"), open = el("button", "open"), does = el("div", "does");
@@ -178,11 +180,11 @@
       x.onclick = () => {
         look.finish = k; const next = bigEl(c, sides, k); $("#zoom .big").replaceWith(next); CardPicture.over(next, c, sides, k);
         $$("button", looks).forEach(y => y.setAttribute("aria-pressed", y === x));
-        rare.textContent = rarely(c, k);
+        rare.innerHTML = rarely(c, k);
       };
       looks.append(x);
     }
-    const rare = el("p", "rare", rarely(c, look.finish ?? ""));        // how rare this version of it is
+    const rare = el("div", "rare"); rare.innerHTML = rarely(c, look.finish ?? "");        // how rare this version of it is
     const under = el("div", "under"); under.append(looks, ...(rare.textContent ? [rare] : []), acts);
     zoom(c, sides, under, look.finish);
   }
@@ -276,9 +278,9 @@
     h.forEach(c => { if (c.kws.includes("huntress")) { const ok = h.some(o => o !== c && o.factions.includes("The Paws")); lines.push([ok, ok ? `${esc(c.name)} can flank with your other <Paws> cards` : `${esc(c.name)} wants another <Paws> card to flank with`]); } });
     const toys = h.filter(c => c.toy).length, epic = k => h.find(c => c.kws.includes(k));
     let e;
-    if (e = epic("blueprint")) { const n = h.filter(c => c.sylph && c !== e).length; lines.push([n > 0, n ? `${n === 1 ? "A [Sylph] gets" : `${n} [Sylphs] get`} +3 from ${esc(e.name)}` : `${esc(e.name)} wants other [Sylphs]`]); }
+    if (e = epic("blueprint")) { const n = h.filter(c => c.sylph && c !== e).length; lines.push([n > 0, n ? `${n === 1 ? "A [Sylph] gets" : `${n} [Sylphs] get`} +2 from ${esc(e.name)}` : `${esc(e.name)} wants other [Sylphs]`]); }
     if (e = epic("worshippers")) lines.push([toys > 0, toys ? `${toys === 1 ? "A [Toy] gets" : `${toys} [Toys] get`} +3 from ${esc(e.name)}` : `${esc(e.name)} wants [Toys]`]);
-    if (e = epic("failed")) { const n = h.filter(c => c.rarity === "Common").length; lines.push([n > 0, n ? `${n === 1 ? "A Common card gets" : `${n} Common cards get`} +1 from ${esc(e.name)}` : `${esc(e.name)} wants Common cards`]); }
+    if (e = epic("failed")) { const n = h.filter(c => c.rarity === "Common").length; lines.push([n > 0, n ? `${n === 1 ? "A Common card gets" : `${n} Common cards get`} +2 from ${esc(e.name)}` : `${esc(e.name)} wants Common cards`]); }
     if (e = epic("growing")) lines.push([true, `${esc(e.name)} grows +1 every turn`]);
     if (toys && h.some(c => c.kws.includes("huntress"))) lines.push([true, `${toys === 1 ? "A [Toy]" : `${toys} [Toys]`} for your Huntress cards`]);
     lines.sort((x, y) => y[0] - x[0]);
@@ -373,7 +375,7 @@
     ["Sylphs", "Ardian makes the other Sylphs much stronger.", "ardian.eve.r-labs-caretaker.r-labs-caretaker.leona"],
     ["The Pack", "Simple and strong. They all get stronger just by being together.", "adhara.cyan.runner.runner.bruiser"],
     ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.leona.marian.enforcer.enforcer"],
-    ["The Resistance", "Keep them side by side and they can't be captured. Play Smuggler first.", "libby.adhara.anchor.anchor.smuggler"],
+    ["The Resistance", "Keep them side by side and they can't be captured. Saboteur takes down their biggest numbers.", "libby.adhara.anchor.anchor.smuggler"],
     ["Paws and toys", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.popo.juxta.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];
   /* ---- Setting up a match. Two questions: who you play (MODES) and with what cards (FORMATS).
@@ -493,7 +495,7 @@
   $("#play").onclick = () => begin(hand(), builds[use].name);
   $$(".level button").forEach(b => { b.onclick = () => setLevel(+b.dataset.v); });
   setLevel(level);
-  $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
+  $("#abilities").innerHTML = Object.entries(Turf.ABILITIES).filter(([k]) => k !== "extraction").map(([, [n, t]]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
   const climb = ClimbUI.init({ cards, toast, store, builder, changed: () => teams() });
   const versus = Versus.init({ cards, toast, copy, store, choices, picked: () => choices().findIndex(c => is(c, current())), format: () => format === "draft" ? "draft" : "build" });
