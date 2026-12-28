@@ -20,8 +20,8 @@ box-shadow:inset 0 0 0 2px var(--rare,#a89a8c),inset 0 0 14px #000}
 /* the picture sits between the numbers, so they never cover it */
 .pic{position:absolute;inset:0;background:var(--sil) center bottom/88% auto no-repeat}
 .card .pic{left:calc(var(--w)*.135);top:calc(var(--w)*.135);width:calc(var(--w)*.64);height:calc(var(--w)*.64);bottom:auto;right:auto}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;border-radius:8%;-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
-.pic.ok{background:none}.pic.ok img{opacity:1}
+.pic :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;border-radius:8%;-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
+.pic.ok{background:none}.pic.ok :is(img,canvas){opacity:1}
 .pic.sym{background:none}.pic .crest{position:absolute;inset:11%;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--rare,#a89a8c)}
 .card .art::after{background:linear-gradient(transparent 50%,rgba(14,9,8,.92) 67%)}
@@ -49,7 +49,7 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 .big>*{position:absolute}
 .big .bands,.big .frame{inset:0;background:center/100% 100% no-repeat}
 .big .stand{left:8%;right:8%;top:5%;height:62%;background:var(--sil) center bottom/contain no-repeat;filter:drop-shadow(0 0 7px rgba(10,6,5,.8))}
-.big .stand img{width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0}.big .stand.ok img{opacity:1}
+.big .stand :is(img,canvas){width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0}.big .stand.ok :is(img,canvas){opacity:1}
 .big .stand.ok{background:none}.big .stand.sym{inset:11% 31% 51%;height:auto;background:#f3e6d8;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:none}
 .big .shade{inset:0;background:linear-gradient(transparent 44%,rgba(14,10,9,.97) 63%)}
 .big .plate{right:7%;top:5.5%;width:22%;aspect-ratio:1;background:rgba(14,10,9,.93);border-radius:22%;box-shadow:0 0 0 1px #7a6251}
@@ -89,7 +89,7 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 .f-giant .scene1,.f-giant .scene2,.f-giant .bands,.f-giant .frame.under{-webkit-mask:url(img/giant-mask.webp) center/100% 100% no-repeat;mask:url(img/giant-mask.webp) center/100% 100% no-repeat}
 .f-giant .smash{left:-7.16%;top:-13.94%;width:114.33%;height:114.38%;background:center/100% 100% no-repeat;pointer-events:none}
 .f-giant .stand{left:-7%;right:-7%;top:-13.3%;height:145%;background-position:center top;filter:drop-shadow(0 0 3px var(--rare)) drop-shadow(0 0 12px rgba(10,6,5,.9));-webkit-mask:linear-gradient(#000 30%,transparent 37%),linear-gradient(#000,#000) center top/86.4% 78% no-repeat;mask:linear-gradient(#000 30%,transparent 37%),linear-gradient(#000,#000) center top/86.4% 78% no-repeat;clip-path:inset(0 0 22%)}
-.f-giant .stand img{object-position:center calc(var(--b)*var(--low,0))}
+.f-giant .stand :is(img,canvas){object-position:center calc(var(--b)*var(--low,0))}
 .f-giant .stand.sym{inset:auto;left:-2.5%;top:-9.6%;width:105%;height:75%;clip-path:none}
 .f-giant .city{inset:0;background:url(img/giant-city.webp) center/100% 100% no-repeat}
 .f-giant .shade{inset:0 2.4% 2.2%;border-radius:inherit}
@@ -98,7 +98,7 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 @media(prefers-reduced-motion:reduce){.shine,.sweep,.glint{animation:none!important}.shine{background-position:50% 50%}}
 .scene2{position:absolute;inset:0;background:center/cover;border-radius:inherit;clip-path:polygon(100% 4.8%,100% 100%,0 100%,0 76.2%)}.art .scene2{clip-path:polygon(100% 1%,100% 100%,0 100%,0 73%)}
 /* Legendary art starts under the crest and is a bit larger, as in Sini */
-.big:not(.f-giant) .stand.high{left:-6%;right:-6%;top:11.8%;height:78%;background-position:center top}.big:not(.f-giant) .stand.high img{object-position:center top}
+.big:not(.f-giant) .stand.high{left:-6%;right:-6%;top:11.8%;height:78%;background-position:center top}.big:not(.f-giant) .stand.high :is(img,canvas){object-position:center top}
 /* a full picture instead of a cutout, in the card builder */
 .big .stand.solid{left:0;right:0;top:0;height:70%;filter:none}
 /* the open card as one picture, for copying and saving. See picture.js */
@@ -133,7 +133,7 @@ box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,#fff),0 2px 5px rgba(0,0,0
 .f-micro .scene1{background-image:url(img/micro-sky.webp)}
 .f-micro .paw{left:-7.16%;top:-13.94%;width:114.33%;height:114.38%;background:center/100% 100% no-repeat;pointer-events:none}
 .f-giant.f-micro .stand{left:38.3%;right:36.3%;top:48.8%;height:11.2%;background-position:center bottom;filter:drop-shadow(0 0 1px #fff1c4) drop-shadow(0 0 5px #ffd27a);-webkit-mask:none;mask:none;clip-path:none}
-.f-giant.f-micro .stand img{object-position:center bottom}
+.f-giant.f-micro .stand :is(img,canvas){object-position:center bottom}
 .f-giant.f-micro .stand.sym{inset:auto;left:44.5%;top:50.5%;width:13%;height:9.5%;background:#f3e6d8;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:none}
 .f-giant.f-micro .stand.solid{border-radius:8%;overflow:hidden}
 .f-giant.f-micro .plate{top:5.5%}

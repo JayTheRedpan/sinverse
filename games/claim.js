@@ -7,25 +7,27 @@
 
        const code = await Claim.make("climb", 2);        // "7K2Q-M9XD-R4TB-W8PA-…"
 
-   make(activity, result, extra = 0): activity is an id from ACTIVITIES below, result and
-   extra are numbers from 0 to 255 that mean whatever that activity says they mean. Sini
-   decides what a result is worth; the code only says what happened, and on which day.
+   make(activity, result, credits): activity is an id from ACTIVITIES below, result is a
+   number from 0 to 255 that means whatever that activity says it means, and credits is
+   what the code is worth (in fives, up to 1275). The site sets the value and Sini pays
+   it, up to her own ceiling (CLAIM_MAX in her config.py, 400 unless changed).
 
    A code holds 9 bytes (activity, result, extra, day, 4 random) and a 6-byte signature,
    and the 9 are scrambled with the signature so nothing in it can be read. Sini's half is
    services/claims.py in her repo, and the two must agree.
 
    This is a speed bump, not a lock: the key below is on a public site. What keeps it
-   honest is on Sini's side. A code works once, for a week, a member gets a card from
-   codes only so often, and the mods can see who redeemed what.
+   honest is on Sini's side. A code works once, for a week, never pays more than her
+   ceiling, and the mods can see who redeemed what.
 
    A new activity: add it here and to ACTIVITIES in services/claims.py with the same
-   number, and say there what each result pays.
+   number, and say there what each result means.
    =============================================== */
 'use strict';
 
 const Claim = (() => {
-  const ACTIVITIES = { climb: 1 };
+  const ACTIVITIES = { climb: 2 };        // 1 was The Climb before codes carried their value
+  const STEP = 5;                         // the credits are stored in steps of this
   const EPOCH = Date.UTC(2026, 0, 1), ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   // the key, in two halves that only make sense together
   const A = "9c04f1d2663b08e75a1dc3907ef2416b20d9b7135fa86ce4d37014a9bb52e68f", B = "c21bfd481d064cc1f2dc2365e3d92d1c332d3d18b97120c154d1a764b53d749b";
@@ -46,8 +48,8 @@ const Claim = (() => {
   const today = () => Math.floor((Date.now() - EPOCH) / 864e5);
   /* A code for something earned. Throws if the browser can't sign (very old ones, or a
      page not on https), so show the reward code only when this resolves. */
-  async function make(activity, result, extra = 0) {
-    const number = ACTIVITIES[activity], day = today();
+  async function make(activity, result, credits = 0) {
+    const number = ACTIVITIES[activity], day = today(), extra = Math.max(0, Math.min(255, Math.round(credits / STEP)));
     if (!number) throw Error("no such activity: " + activity);
     const plain = new Uint8Array(9);
     plain.set([number, result & 255, extra & 255, day >> 8 & 255, day & 255]);

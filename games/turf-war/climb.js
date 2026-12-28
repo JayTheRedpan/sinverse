@@ -21,8 +21,21 @@ const Climb = (() => {
   const COINS = { duel: 10, hard: 16, boss: 25 }, PRICE = { recruit: 14, better: 20, nerve: 10, train: 12, more: 6, perk: 26 };
   const REST = 8, BOSS_HEAL = 10, SHOP_HEAL = 7;
   const START = { you: [2, 2, 2, 2], rookie: [3, 2, 2, 3] };
-  /* How well each city's opponents play (Sini's sloppiness: lower is sharper), by row; the last is the boss */
-  const PLAY = [[3.4, 3.0, 2.6, 2.2, 2.0, 1.9, 1.7], [1.4, 1.3, 1.2, 1.1, 1.0, .9, .7], [.9, .8, .7, .6, .5, .4, .3]];
+  /* How well each city's opponents play (Sini's sloppiness, see Match.choose: lower is sharper, and under 1 she looks
+     ahead), by row; the last is the boss. These are for Normal: a level multiplies them. */
+  const PLAY = [[14, 13, 12, 9, 8, 7.5, 6.5], [5, 4.5, 4, 3.5, 3.2, 3, 2.4], [3, 2.7, 2.4, 2.1, 1.9, 1.7, 1.5]];
+  /* Difficulty, picked when a run starts and kept for all of it. nerve = what you start with, and the most you can have.
+     sloppy = multiplies how carelessly everyone plays (lower is sharper). thugs = added to the first city's street crews.
+     pays = the credits a reward code is worth for one, two and all three cities: the code carries the number and Sini
+     honours it (up to her own ceiling), so this table is the only place rewards are set.
+     Tuned by simulated runs so that on Normal a good player wins more often than not and an average one about a third. */
+  const LEVELS = [
+    { id: "easy", name: "Easy", nerve: 45, sloppy: 2.6, thugs: -1.5, pays: [25, 60, 100], say: "More Nerve, and opponents who make more mistakes. Half the credits." },
+    { id: "normal", name: "Normal", nerve: 35, sloppy: 1.7, thugs: -.5, pays: [50, 120, 200], say: "Play well and you'll get there more often than not." },
+    { id: "hard", name: "Hard", nerve: 25, sloppy: .95, thugs: .5, pays: [100, 240, 400], say: "Less Nerve, and opponents who rarely slip. Double the credits." }
+  ];
+  const level = run => LEVELS.find(l => l.id === run.level) ?? LEVELS[1], nerve = run => level(run).nerve;
+  const SYMBOL_AT = 6;        // a side has to be this high before it can become a claw or a shield
   /* Faction duels: some stops belong to a faction, anywhere in the run (never tied to a
      city, so no city pushes you into one). Their crew comes from that faction, the
      board is an ordinary one, and the cards you're offered after are theirs too. */
@@ -49,7 +62,7 @@ const Climb = (() => {
       ["canon:meg", "fan:candy", "canon:brandy", "fan:koko", "fan:defect"]] },                                           // two Toys whose Free Use feeds Meg and Brandy
     { id: "angora", name: "Angora", say: "The first city. Cold, ordered, hers.", boss: null, crowd: "Sin’s chosen", title: "Sent by the First Matriarch", teams: [
       ["canon:ardian", "canon:eve", "custom:r-labs-caretaker", "custom:r-labs-caretaker", "canon:hydey"],               // Blueprint and three Loyal Sylphs: hard to keep once taken
-      ["canon:leona", "canon:marian", "fan:dierdra", "custom:enforcer", "canon:contra"]] }                               // the bonded enforcers, four Iron Grips and a shield
+      ["canon:leona", "canon:marian", "fan:dierdra", "custom:enforcer", "canon:contra"]] }                               // the bonded enforcers: Leona's Company Line, three Iron Grips and a shield
   ];
   /* the symbols your card can come to wear, and what looks for them */
   const SYMBOLS = [
@@ -69,16 +82,30 @@ const Climb = (() => {
   /* which stops can show up on each row of a city (row 0 is the single first stop), with
      how likely each is */
   const ROWS_OF = [{ duel: 1 }, { duel: 1 }, { duel: 3, hard: 1, shop: 1 }, { duel: 2, hard: 2, shop: 1, rest: 1 }, { duel: 2, hard: 2, shop: 1 }, { rest: 2, shop: 1, duel: 1 }];
+  /* What your card can learn. A faction teaches its own once you've joined; your class teaches the rest, whatever faction
+     you're in. cost = points it takes off your sides (−1 on that many sides), set by how much the ability was worth in
+     simulated duels: about what it gives back, so an ability changes how the card plays more than how strong it is.
+     rare / epic ones turn up less often (RARE). Jay's and Sin's own abilities are theirs alone and aren't here. */
   const PATHS = [
-    { id: "pack", name: "Learn Pack Hunt", kw: "pack_hunt", faction: "The Pack" },
-    { id: "resistance", name: "Learn Unity", kw: "unity", faction: "The Resistance" },
-    { id: "grip", name: "Learn Iron Grip", kw: "iron_grip", faction: "SinCorp" },
-    { id: "huntress", name: "Learn Flank", kw: "huntress", faction: "The Paws" },
-    // what your class can learn, whatever faction you're in: its two own abilities
-    { id: "crush", name: "Learn Crush", kw: "crush", cls: "Giantess" }, { id: "macro", name: "Learn Macro", kw: "macro", cls: "Giantess" },
-    { id: "free_use", name: "Learn Free Use", kw: "free_use", cls: "Toy" }, { id: "underdog", name: "Learn Underdog", kw: "underdog", cls: "Toy" },
-    { id: "loyal", name: "Learn Loyal", kw: "loyal", cls: "Sylph" }, { id: "devoted", name: "Learn Devoted", kw: "devoted", cls: "Sylph" }
-  ];
+    { id: "pack", kw: "pack_hunt", faction: "The Pack", cost: 2 },
+    { id: "resistance", kw: "unity", faction: "The Resistance", cost: 2 },
+    { id: "spark", kw: "spark", faction: "The Resistance", cost: 3, tier: "rare" },
+    { id: "grip", kw: "iron_grip", faction: "SinCorp", cost: 2 },
+    { id: "huntress", kw: "huntress", faction: "The Paws", cost: 2 },
+    { id: "crush", kw: "crush", cls: "Giantess", cost: 2 }, { id: "macro", kw: "macro", cls: "Giantess", cost: 1 },
+    { id: "house_edge", kw: "house_edge", cls: "Giantess", cost: 2 }, { id: "island_time", kw: "island_time", cls: "Giantess", cost: 2, tier: "rare" },
+    { id: "growing", kw: "growing", cls: "Giantess", cost: 4, tier: "epic" },
+    { id: "free_use", kw: "free_use", cls: "Toy", cost: 3 }, { id: "underdog", kw: "underdog", cls: "Toy", cost: 3 },
+    { id: "failed", kw: "failed", cls: "Toy", cost: 4, tier: "epic" },
+    { id: "loyal", kw: "loyal", cls: "Sylph", cost: 1 }, { id: "devoted", kw: "devoted", cls: "Sylph", cost: 1 },
+    { id: "blueprint", kw: "blueprint", cls: "Sylph", cost: 3, tier: "rare" }
+  ].map(p => ({ ...p, name: "Learn " + Turf.ABILITIES[p.kw][0] }));
+  const RARE = { rare: .5, epic: .2 };       // how often a rarer ability is offered, next to an ordinary one (1)
+  const ABILITIES = 2;                       // the most your card can know. Everywhere else a card has one; this one you build yourself, so you know it
+  const SECOND = 1;                          // a second ability costs this much more
+  const BURN = [3, 2, 1];                        // Nerve for giving up one point of a side, any time between stops. More numbers = what the second, third... dig of a run gives; the last one holds from then on
+  /* the abilities your card knows. Runs saved before it could know two kept one, as "kw" */
+  const knows = run => run.sig.kws ?? (run.sig.kw ? [run.sig.kw] : []);
   /* Quirks: a gain with a cost. add = [top, right, bottom, left] */
   const QUIRKS = [
     { id: "topheavy", name: "Top-heavy", say: "+3 top, −2 bottom.", add: [3, 0, -2, 0] },
@@ -111,9 +138,9 @@ const Climb = (() => {
   /* your signature card as the duel and the card drawing want it */
   function sigCard(run, by = new Map()) {
     const s = run.sig, mate = s.bond && by.get(s.bond.with), bond = mate ? { ...s.bond, name: mate.name } : null;
-    return plain("run:me", s.name, [...s.sides], { sil: "hero", plainScene: true, face: s.art || "", full: s.art || "", solid: !!s.solid, rarity: look(s.sides), kws: s.kw ? [s.kw] : [], bond, toy: s.cls === "Toy", sylph: s.cls === "Sylph", big: s.cls === "Giantess" || s.cls === "Sylph",
+    return plain("run:me", s.name, [...s.sides], { from: "Climb", sil: "hero", plainScene: true, face: s.art || "", full: s.art || "", solid: !!s.solid, rarity: look(s.sides), kws: [...knows(run)], bond, toy: s.cls === "Toy", sylph: s.cls === "Sylph", big: s.cls === "Giantess" || s.cls === "Sylph",
       pack: s.faction === "The Pack", resistance: s.faction === "The Resistance", factions: s.faction ? [s.faction] : [], kind: s.cls ? [s.cls] : [], cls: s.cls, species: s.species,
-      text: typeof CardData === "undefined" ? [] : CardData.text({ keyword: s.kw, bond }, bond ? { [bond.with]: bond.name } : {}) });
+      text: typeof CardData === "undefined" ? [] : [...knows(run).slice(1).map(k => [...Turf.ABILITIES[k]]), ...CardData.text({ keyword: knows(run)[0], bond }, bond ? { [bond.with]: bond.name } : {})].sort((a, b) => a[0].startsWith("Bond") - b[0].startsWith("Bond")) });
   }
   const rosterCard = (r, i, by) => r.key ? by.get(r.key) : plain(`run:r${i}`, r.made.name, [...r.made.sides], { sil: "rookie" });
   const roster = (run, by) => run.roster.map((r, i) => rosterCard(r, i, by));
@@ -162,16 +189,17 @@ const Climb = (() => {
   const row = run => (run.going != null ? run.map.nodes[run.going].row : run.at == null ? 0 : run.map.nodes[run.at].row + 1);
 
   /* ------------------------------------------------------------------- the run -- */
-  function start({ name, species = "", cls = "", art = "", solid = false }, rng = Math.random) {
-    return { v: 2, sig: { name: String(name || "You").slice(0, 24), species: String(species).slice(0, 30), cls: CLASSES.some(c => c.id === cls) ? cls : "", art, solid, sides: [...START.you], kw: null, faction: null, bond: null },
-      roster: [0, 1, 2, 3].map(() => ({ made: { name: "Rookie", sides: [...START.rookie] } })), team: [0, 1, 2, 3], nerve: NERVE, coins: 0, district: 0, map: chart(rng), at: null, going: null,
+  function start({ name, species = "", cls = "", art = "", solid = false, level: lv = "normal" }, rng = Math.random) {
+    const hard = LEVELS.find(l => l.id === lv) ?? LEVELS[1];
+    return { v: 2, level: hard.id, sig: { name: String(name || "You").slice(0, 24), species: String(species).slice(0, 30), cls: CLASSES.some(c => c.id === cls) ? cls : "", art, solid, sides: [...START.you], kw: null, faction: null, bond: null },
+      roster: [0, 1, 2, 3].map(() => ({ made: { name: "Rookie", sides: [...START.rookie] } })), team: [0, 1, 2, 3], nerve: hard.nerve, coins: 0, district: 0, map: chart(rng), at: null, going: null,
       perks: [], quirks: [], wins: 0, losses: 0, wait: null, over: null };
   }
   const has = (run, perk) => run.perks.includes(perk);
 
   /* who you fight at a stop: { name, title, hand, play, kind } */
   function foe(run, kind, cards, rng = Math.random, faction = null) {
-    const d = run.district, theirs = c => c.factions.includes(faction), about = faction ? "A faction duel" : "", r = row(run), play = PLAY[d][Math.min(r, ROWS)] - (kind === "hard" ? .2 : 0), real = cards.filter(c => c.plays), of = list => real.filter(c => list.includes(c.rarity));
+    const d = run.district, theirs = c => c.factions.includes(faction), about = faction ? "A faction duel" : "", r = row(run), play = PLAY[d][Math.min(r, ROWS)] * level(run).sloppy * (kind === "hard" ? .85 : 1), real = cards.filter(c => c.plays), of = list => real.filter(c => list.includes(c.rarity));
     if (kind === "boss") {
       const place = PLACES[d], team = pick(rng, place.teams).map(k => real.find(c => c.key === k)).filter(Boolean);
       const pool = mix(rng, d === 0 ? of(["Common"]) : of(TIER[d].crew)).filter(c => !team.includes(c));
@@ -179,7 +207,7 @@ const Climb = (() => {
       return { name: place.crowd ?? cards5[0].name, title: place.title, kind, play, hand: cards5 };
     }
     if (d === 0) {
-      const total = STREET.total + STREET.grow * r + (kind === "hard" ? STREET.hard : 0) - (d === 0 ? STREET.ease[r] ?? 0 : 0);
+      const total = STREET.total + STREET.grow * r + (kind === "hard" ? STREET.hard : 0) - (d === 0 ? STREET.ease[r] ?? 0 : 0) + level(run).thugs;
       const made = [0, 1, 2, 3, 4].map(i => {
         const sides = [0, 0, 0, 0];
         for (let k = Math.round(total + rng() * 2 - 1); k > 0; k--) sides[Math.floor(rng() * 4)]++;
@@ -210,17 +238,35 @@ const Climb = (() => {
   }
   const train = run => open(run).length > 0 && { kind: "train", name: "Training", say: "+1 on two sides of your card.", needs: "sides2" };
   const lesson = run => open(run).length > 0 && { kind: "train", name: "A lesson", say: "+1 on one side of your card.", needs: "side" };
-  const symbol = (run, rng) => symbols(run) < 2 && (s => ({ kind: "symbol", name: s === "claw" ? "Claws" : "A shield", symbol: s, needs: "side",
-    say: s === "claw" ? "One side becomes a claw for good: it always takes the card next to it, but defends as 0." : "One side becomes a shield for good: it can't be taken from there, but can't take either." }))(pick(rng, ["claw", "shield"]));
+  /* a claw or a shield is a big jump for a weak side, so only a side that has got to SYMBOL_AT can become one */
+  const ripe = run => [0, 1, 2, 3].filter(i => num(run.sig.sides[i]) && run.sig.sides[i] >= SYMBOL_AT);
+  const symbol = (run, rng) => symbols(run) < 2 && ripe(run).length > 0 && (s => ({ kind: "symbol", name: s === "claw" ? "Claws" : "A shield", symbol: s, needs: "side",
+    say: (s === "claw" ? "One side becomes a claw for good: it always takes the card next to it, but defends as 0." : "One side becomes a shield for good: it can't be taken from there, but can't take either.") + ` Only a side that is ${SYMBOL_AT} or more can.` }))(pick(rng, ["claw", "shield"]));
   /* a faction's ability is only taught to its own: your card has to have joined first */
-  /* ...and your class teaches its own two from the start. A card has one ability, so this is only offered until it has one. */
-  const path = (run, rng = Math.random) => !run.sig.kw && (p => p && ({ kind: "path", name: p.name, say: `Your card gets ${Turf.ABILITIES[p.kw][0]}: ${Turf.ABILITIES[p.kw][1]}`, path: p.id }))(
-    (list => list.length ? pick(rng, list) : null)(PATHS.filter(p => p.cls ? p.cls === run.sig.cls : p.faction === run.sig.faction)));
+  /* ...and your class teaches its own from the start. Offered until your card knows ABILITIES of them; rarer ones less often. */
+  const price = (run, p) => Math.min(4, p.cost + (knows(run).length ? SECOND : 0));
+  function path(run, rng = Math.random) {
+    if (knows(run).length >= ABILITIES) return null;
+    const list = PATHS.filter(p => !knows(run).includes(p.kw) && (p.cls ? p.cls === run.sig.cls : p.faction === run.sig.faction));
+    let at = rng() * list.reduce((n, p) => n + (RARE[p.tier] ?? 1), 0);
+    const p = list.find(x => (at -= RARE[x.tier] ?? 1) < 0) ?? list[list.length - 1];
+    if (!p) return null;
+    const cost = price(run, p);
+    return { kind: "path", name: p.name, tier: p.tier ?? "", say: `Your card gets ${Turf.ABILITIES[p.kw][0]}: ${Turf.ABILITIES[p.kw][1]} It costs −1 on ${["", "one side", "two sides", "three sides", "every side"][cost]}.${knows(run).length ? " This would be its second ability." : ""}`, path: p.id, needs: "sides", n: cost, cost: 1 };
+  }
+  /* A bond with someone on your team. It comes in four forms, and you're shown two of them to choose from:
+     boost = +1 on every side; symbol = one side becomes a claw or a shield; rescue = your card takes the partner back;
+     lead = playing your card makes the partner stronger. All of them need the partner in your hand. */
   function mentor(run, cards, rng) {
     const by = new Map(cards.map(c => [c.key, c])), real = run.roster.filter(r => r.key && by.has(r.key)), free = [0, 1, 2, 3].filter(i => num(run.sig.sides[i]));
-    if (!real.length || !free.length) return null;
-    const m = by.get(pick(rng, real).key), side = pick(rng, free), gains = pick(rng, ["claw", "shield"]);
-    return { kind: "mentor", name: `A bond with ${m.name}`, say: `${m.name} is already on your team. While ${m.name} is in your hand, your ${Turf.SIDES[side]} side becomes a ${gains}.${run.sig.bond ? " Replaces the bond you have." : ""}`, key: m.key, side, gains };
+    if (!real.length) return null;
+    const m = by.get(pick(rng, real).key), n = m.name, side = pick(rng, free), gains = pick(rng, ["claw", "shield"]);
+    const all = [
+      { kind: "boost", name: "Side by side", say: `While ${n} is in your hand, your card has +1 on every side.` },
+      ...(free.length ? [{ kind: "symbol", name: gains === "claw" ? "Sharpened" : "Shielded", say: `While ${n} is in your hand, your ${Turf.SIDES[side]} side becomes a ${gains}.`, side: Turf.SIDES[side], gains }] : []),
+      { kind: "rescue", name: "Rescue", say: `If the enemy holds ${n}, playing your card next to ${n} takes ${n} back, whatever the numbers.` },
+      { kind: "lead", name: "Lead the way", say: `When you play your card, ${n} gets +2 on every side while still in your hand.` }];
+    return { kind: "mentor", name: `A bond with ${n}`, say: `${n} is already on your team. Choose one of two ways to be bonded.${run.sig.bond ? " Replaces the bond you have." : ""}`, key: m.key, needs: "form", forms: mix(rng, all).slice(0, 2) };
   }
   /* Joining a faction. The more of a faction's cards you've gathered, the likelier it's the one that asks, and (see rewards)
      the likelier the offer turns up at all: a team of SinCorp cards gets noticed by SinCorp. */
@@ -242,6 +288,13 @@ const Climb = (() => {
     const sides = mix(rng, open(run)).slice(0, 2).sort();
     return sides.length ? { sides, by: kind === "hard" ? 2 : 1 } : null;
   }
+  /* Dig deep: give up a point of a side for Nerve, whenever you're between stops. false = it can't be done */
+  const burns = run => BURN[Math.min(run.digs ?? 0, BURN.length - 1)];        // what the next one gives
+  function burn(run, side) {
+    if (run.over || !num(run.sig.sides[side]) || run.sig.sides[side] < 1 || run.nerve >= nerve(run)) return false;
+    run.sig.sides[side]--; run.nerve = Math.min(nerve(run), run.nerve + burns(run)); run.digs = (run.digs ?? 0) + 1;
+    return true;
+  }
   const grow = (run, side, by) => { if (num(run.sig.sides[side])) run.sig.sides[side] = clamp(run.sig.sides[side] + by); };
   /* three different things to choose from after a win. A card is always one of them */
   function rewards(run, kind, cards, rng = Math.random) {
@@ -251,7 +304,7 @@ const Climb = (() => {
     for (let tries = 0; tries < 12 && out.length < 2; tries++) { const r = recruit(run, cards, rng, better, tries < 8 ? faction : null); if (r && !seen.has(r.key)) { seen.add(r.key); out.push(r); } }
     kinds.add("recruit");
     const menu = mix(rng, [() => mentor(run, cards, rng), () => perk(run, rng), () => colours(run, rng, cards), () => path(run, rng),
-      ...(better ? [() => symbol(run, rng), () => symbol(run, rng)] : []), ...(run.nerve <= NERVE * .4 ? [() => rest()] : [])]);
+      ...(better ? [() => symbol(run, rng), () => symbol(run, rng)] : []), ...(run.nerve <= nerve(run) * .4 ? [() => rest()] : [])]);
     /* With two or more cards of one faction and no faction of your own yet, the offer to join comes first more often. Each time
        you're offered a faction and take something else, that extra chance halves, so it never crowds out the other rewards. */
     const most = Math.max(0, ...Object.values(gathered(run, cards)));
@@ -279,13 +332,17 @@ const Climb = (() => {
       run.swapped = rookie >= 0;
     }
     else if (r.kind === "train") for (const i of choice.slice(0, r.needs === "side" ? 1 : 2)) grow(run, i, 1);
-    else if (r.kind === "symbol") { if ([0, 1, 2, 3].includes(choice[0])) { s.sides[choice[0]] = r.symbol; if (s.bond?.side === Turf.SIDES[choice[0]]) s.bond = null; } }
-    else if (r.kind === "path") { const p = PATHS.find(x => x.id === r.path); s.kw = p.kw; if (p.faction) s.faction ??= p.faction; }
+    else if (r.kind === "symbol") { if (ripe(run).includes(choice[0])) { s.sides[choice[0]] = r.symbol; if (s.bond?.side === Turf.SIDES[choice[0]]) s.bond = null; } }
+    else if (r.kind === "path") { const p = PATHS.find(x => x.id === r.path);        // an ability is paid for with sides
+      if (p && !knows(run).includes(p.kw) && knows(run).length < ABILITIES) { const n = r.n ?? 2; s.kws = [...knows(run), p.kw]; delete s.kw; if (p.faction) s.faction ??= p.faction; for (const i of [...new Set(choice)].slice(0, n)) grow(run, i, -1); } }
     else if (r.kind === "faction") { if (SYMBOLS.some(f => f.id === r.faction)) s.faction = r.faction; }
-    else if (r.kind === "mentor") s.bond = { with: r.key, gains: r.gains, side: Turf.SIDES[r.side] };
+    else if (r.kind === "mentor") {
+      const f = r.forms ? r.forms[choice[0]] ?? r.forms[0] : { kind: "symbol", gains: r.gains, side: Turf.SIDES[r.side] };        // an offer saved before bonds had forms
+      s.bond = f.kind === "symbol" ? { with: r.key, gains: f.gains, side: f.side } : { with: r.key, kind: f.kind };
+    }
     else if (r.kind === "perk") { if (!has(run, r.perk)) run.perks.push(r.perk); }
-    else if (r.kind === "quirk") { const q = QUIRKS.find(x => x.id === r.quirk); s.sides = s.sides.map((v, i) => num(v) ? clamp(v + q.add[i]) : v); run.nerve = Math.min(NERVE, run.nerve + (q.nerve || 0)); run.quirks.push(q.id); }
-    else if (r.kind === "nerve") run.nerve = Math.min(NERVE, run.nerve + r.nerve);
+    else if (r.kind === "quirk") { const q = QUIRKS.find(x => x.id === r.quirk); s.sides = s.sides.map((v, i) => num(v) ? clamp(v + q.add[i]) : v); run.nerve = Math.min(nerve(run), run.nerve + (q.nerve || 0)); run.quirks.push(q.id); }
+    else if (r.kind === "nerve") run.nerve = Math.min(nerve(run), run.nerve + r.nerve);
     if (run.nerve <= 0) { run.nerve = 0; run.over = "lost"; }
     return true;
   }
@@ -309,11 +366,11 @@ const Climb = (() => {
     if (run.nerve <= 0) { run.nerve = 0; run.over = "lost"; run.wait = { kind: "over" }; return; }
     if (!won) { run.going = null; return; }
     run.wins++; run.coins += Math.round(COINS[kind] * (has(run, "pockets") ? 1.5 : 1));
-    if (has(run, "wind")) run.nerve = Math.min(NERVE, run.nerve + 2);
+    if (has(run, "wind")) run.nerve = Math.min(nerve(run), run.nerve + 2);
     if (kind === "boss") {                    // a Matriarch beaten: your card grows all round, and you get your breath back
       const before = [...run.sig.sides];
       run.sig.sides = run.sig.sides.map(v => num(v) ? clamp(v + 1) : v);
-      run.nerve = Math.min(NERVE, run.nerve + BOSS_HEAL);
+      run.nerve = Math.min(nerve(run), run.nerve + BOSS_HEAL);
       if (run.district === DISTRICTS - 1) { run.over = "won"; run.wait = { kind: "over" }; return; }
       run.wait = { kind: "reward", from: kind, boss: { before, heal: BOSS_HEAL }, options: rewards(run, kind, cards, rng) };
       return;
@@ -350,7 +407,7 @@ const Climb = (() => {
   /* does the opponent go first, by the luck of the draw? You always do with the perk */
   const setup = run => ({ ...(has(run, "first") ? { first: run.second ? 1 : 0 } : {}) });        // a faction duel is fought on an ordinary board: the ×2 is worth 2 to anyone
 
-  return { NERVE, ROSTER, DISTRICTS, ROWS, LANES, STOPS, PERKS, QUIRKS, PATHS, PLACES, CLASSES, SYMBOLS, FACTIONS, QUIT_COST,
+  return { NERVE, LEVELS, level, nerve, SYMBOL_AT, ABILITIES, BURN, burn, burns, knows, ROSTER, DISTRICTS, ROWS, LANES, STOPS, PERKS, QUIRKS, PATHS, PLACES, CLASSES, SYMBOLS, FACTIONS, QUIT_COST,
     start, chart, choices, row, enter, foe, rewards, growth, grow, apply, fought, quit, onward, buy, setup, sigCard, roster, hand, dismiss, has, look, power };
 })();
 if (typeof module !== "undefined") module.exports = Climb;

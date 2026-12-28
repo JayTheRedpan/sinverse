@@ -86,17 +86,17 @@
   {
     "id": "canon:leona",
     "name": "Leona",
-    "rarity": "Rare",
+    "rarity": "Epic",
     "enabled": true,
     "game": {
       "top": 4,
       "right": 1,
       "bottom": "claw",
       "left": 0,
-      "keyword": "iron_grip",
+      "keyword": "company_line",
       "bond": {
         "with": "canon:marian",
-        "gains": "claw",
+        "gains": "shield",
         "side": "right"
       }
     }

@@ -79,7 +79,7 @@
 
   /* ---------------------------------------------------------------- the card grid */
   const has = {
-    "": "Any ability", ...Object.fromEntries(Object.entries(Turf.ABILITIES).filter(([k]) => !["property", "everybody", "extraction"].includes(k)).map(([k, v]) => [k, v[0]])),
+    "": "Any ability", ...Object.fromEntries(Object.entries(Turf.ABILITIES).filter(([k]) => !["property", "everybody"].includes(k)).map(([k, v]) => [k, v[0]])),
     claw: "Claw", shield: "Shield", bond: "Bond", toy: "Toy", none: "No ability"
   };
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
@@ -269,7 +269,7 @@
     const lines = [];
     h.forEach(c => {
       if (c.bond) lines.push([c.bonded, `${esc(c.name)} ${c.bonded ? "is bonded with" : "has a bond with"} ${esc(c.bond.name)}`]);
-      if (c.kws.includes("iron_grip")) { const n = h.filter(o => o.factions.includes("SinCorp")).length; lines.push([n >= 3, n >= 3 ? `${esc(c.name)} can close a line of <SinCorp> cards` : `${esc(c.name)} wants three <SinCorp> cards in the build for a line`]); }
+      if (c.kws.includes("iron_grip")) { const n = h.filter(o => o.factions.includes("SinCorp")).length + h.some(o => o.kws.includes("company_line")); lines.push([n >= 3, n >= 3 ? `${esc(c.name)} can close a line of <SinCorp> cards` : `${esc(c.name)} wants three <SinCorp> cards in the build for a line`]); }
       if (c.kws.includes("pack_hunt")) {
         const n = c.sides.reduce((m, v, i) => Math.max(m, Turf.symbol(v) || Turf.symbol(c.base[i]) ? 0 : v - c.base[i]), 0);
         lines.push([n > 0, n > 0 ? `${esc(c.name)} gets +${n} on every side` : `${esc(c.name)} wants other <Pack> cards`]);
@@ -372,9 +372,10 @@
 
   /* ------------------------------------------------------------------------ play */
   const STARTERS = [
-    ["Sylphs", "Ardian makes the other Sylphs much stronger.", "ardian.eve.r-labs-caretaker.r-labs-caretaker.leona"],
+    ["Sylphs", "Ardian makes the other Sylphs much stronger.", "ardian.eve.r-labs-caretaker.r-labs-caretaker.marian"],
     ["The Pack", "Simple and strong. They all get stronger just by being together.", "adhara.cyan.runner.runner.bruiser"],
-    ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.leona.marian.enforcer.enforcer"],
+    ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.dierdra.marian.enforcer.enforcer"],
+    ["Company Line", "Whatever stands next to Leona counts as SinCorp, so Iron Grip closes lines it never could.", "leona.marian.dierdra.enforcer.enforcer"],
     ["The Resistance", "Keep them side by side and they can't be captured. Saboteur takes down their biggest numbers.", "libby.adhara.anchor.anchor.smuggler"],
     ["Paws and toys", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.popo.juxta.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];
@@ -396,6 +397,9 @@
   ];
   const DRAFT = { kind: "draft", name: "Draft", note: "", list: null }, RANDOM = { kind: "random", name: "Surprise me", note: "A random hand, like the ones Sini gets.", list: null };
   const LEVELS = { 2.6: "Sleepy", 1.1: "Normal", 0.3: "Sharp" };
+  /* how sloppy Sini plays at each (see Match.choose). The keys are only names for the levels, kept as they were so saved
+     streaks stay with their level. Sharp looks ahead; Normal plays what looks best now, give or take; Sleepy drifts. */
+  const SKILL = { 2.6: 9, 1.1: 1.5, 0.3: 0.3 };
   /* streak = wins in a row against Sini with the same cards at the same level */
   let streak = 0, bests = store.get("best", {});
   let level = store.get("sini", 1.1), last = null, again = null, mode = store.get("mode", "sini"), format = store.get("format", "build"), chosen = store.get("chosen", null), open = !!store.get("starters", false);
@@ -423,7 +427,7 @@
   function begin(list, name = "The same cards", made = false, kind = "", foe = null, keep = false) {
     $(".desk").classList.remove("up"); last = { kind, name, list, made };
     if (!keep) streak = 0;
-    Duel.start(list, cards, level, () => { desk(); }, { after: between, again: () => again(), ...(foe ? { foe: { name: "Sini", hand: foe } } : {}),
+    Duel.start(list, cards, SKILL[level], () => { desk(); }, { after: between, again: () => again(), ...(foe ? { foe: { name: "Sini", hand: foe } } : {}),
       ...(streak ? { tag: { text: `Streak ${streak} · ${LEVELS[level]}`, kind: "std" } } : {}) });
   }
   function play(c) {
@@ -495,7 +499,7 @@
   $("#play").onclick = () => begin(hand(), builds[use].name);
   $$(".level button").forEach(b => { b.onclick = () => setLevel(+b.dataset.v); });
   setLevel(level);
-  $("#abilities").innerHTML = Object.entries(Turf.ABILITIES).filter(([k]) => k !== "extraction").map(([, [n, t]]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
+  $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
   const climb = ClimbUI.init({ cards, toast, store, builder, changed: () => teams() });
   const versus = Versus.init({ cards, toast, copy, store, choices, picked: () => choices().findIndex(c => is(c, current())), format: () => format === "draft" ? "draft" : "build" });

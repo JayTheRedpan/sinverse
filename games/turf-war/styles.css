@@ -76,7 +76,7 @@
 #symbols u{position:absolute;left:0;top:.05em;width:1.45rem;height:1.45rem}
 #symbols u.n{text-decoration:none;color:var(--gold);font:700 1.5rem/1 "TW Bold",serif;text-align:center}
 /* carrying a card to the build */
-.cell .open{cursor:grab;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.cell .open img{-webkit-user-drag:none;pointer-events:none}
+.cell .open{cursor:grab;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.cell .open :is(img,canvas){-webkit-user-drag:none;pointer-events:none}
 #carry{--w:98px;position:fixed;left:0;top:0;z-index:180;pointer-events:none;display:none;filter:drop-shadow(0 14px 16px rgba(0,0,0,.6))}#carry.on{display:block}
 .carrying,.carrying *{cursor:grabbing!important}
 .carrying .desk,.carrying .tray{border-color:var(--accent)}.desk.over,.tray.over{box-shadow:0 0 0 2px var(--gold)}
@@ -92,7 +92,7 @@
 .make h2{font:italic 400 1.55rem/1.1 var(--font-display);margin:1.6rem 0 .6rem}.b-lead{color:var(--text-secondary);line-height:1.5;max-width:38em}
 .b-points{width:100%;background:var(--bg-panel);border:1px solid var(--border-mid);border-radius:var(--radius-lg);padding:.55rem .9rem .7rem;margin-bottom:.5rem}
 .b-points>div:first-child{display:flex;justify-content:space-between;align-items:baseline}.b-points b{font:italic 400 1.4rem/1.2 var(--font-display)}.b-points span{color:var(--text-secondary)}
-.b-bar,.b-meter{height:9px;border-radius:9px;background:var(--bg-inset);overflow:hidden;margin-top:.45rem}.b-bar i,.b-meter i{display:block;height:100%;border-radius:9px;background:var(--gold);transition:width .2s}
+.b-bar{height:9px;border-radius:9px;background:var(--bg-inset);overflow:hidden;margin-top:.45rem}.b-bar i{display:block;height:100%;border-radius:9px;background:var(--gold);transition:width .2s}
 .b-points.over{border-color:#c4475f}.b-points.over b{color:#ff9aab}.b-points.over i{background:#d04562}
 .b-pick{display:flex;flex-wrap:wrap;gap:.45rem}.b-pick .b{border-color:color-mix(in srgb,var(--rc) 45%,transparent)}.b-pick small{color:var(--rc);margin-left:.5em;font-family:"TW Bold",serif;font-size:.9em}
 .b-pick .b[aria-pressed=true]{background:color-mix(in srgb,var(--rc) 24%,var(--bg-card));border-color:var(--rc)}

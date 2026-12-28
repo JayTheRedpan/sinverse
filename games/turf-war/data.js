@@ -9,11 +9,17 @@ const CardData = (() => {
   };
   const tall = h => h ? `${Math.floor(Math.round(h) / 12)}′${Math.round(h) % 12}″` : "";
 
+  /* the forms of bond that aren't a side turning into a symbol. With the partner in your hand: */
+  const BONDS = {
+    boost: () => "+1 on every side.",
+    rescue: n => `If the enemy holds ${n}, playing this card next to ${n} takes ${n} back, whatever the numbers.`,
+    lead: n => `When you play this card, ${n} gets +2 on every side while still in your hand.`
+  };
   function text(game, names) {
     const out = game.keyword && Turf.ABILITIES[game.keyword] ? [[...Turf.ABILITIES[game.keyword]]] : [], b = game.bond;
     if (b) {
-      const a = Turf.ABILITIES[b.gains];
-      out.push([`Bond (${names[b.with]})`, a ? `Gains ${a[0]}: ${a[1][0].toLowerCase()}${a[1].slice(1)}` : `* becomes {${b.gains}}`]);
+      const a = Turf.ABILITIES[b.gains], n = names[b.with];
+      out.push([`Bond (${n})`, BONDS[b.kind]?.(n) ?? (a ? `Gains ${a[0]}: ${a[1][0].toLowerCase()}${a[1].slice(1)}` : `* becomes {${b.gains}}`)]);
     }
     return out;
   }

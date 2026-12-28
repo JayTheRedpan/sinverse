@@ -15,17 +15,40 @@ const crest = c => c.plainScene ? undefined : c.factions.map(x => FACTION[x]).fi
 /* the stand-in figure for a card with no art. c.sil names another one (img/<name>-full.webp) */
 const beast = c => c.sil || (/bunny|rabbit|hare/i.test(c.species) ? "bunny" : "bear");
 const badges = c => c.factions.filter(f => FACTION[f]).map(f => `<u title="${esc(f)}" style="${mask(FACTION[f][0])};--fc:${FACTION[f][1]}"></u>`).join("");
-/* art appears when it has loaded; until then there's a silhouette */
+/* Art appears when it has loaded; until then there's a silhouette.
+   The art files are full-size drawings, and a phone or tablet can't hold a page of them in memory (an iPad reloads the page,
+   then gives up). So: a picture is only fetched when its card comes near the screen, two at a time, and once it's in it is
+   redrawn at the size the card shows it and the big one is let go. */
+const waiting = [], SHARP = 1.3;
+let busy = 0;
+const near = "IntersectionObserver" in window && new IntersectionObserver(seen => { for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); waiting.push(s.target.fetchArt); next(); } }, { rootMargin: "500px" });
+function next() {
+  while (busy < 2 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; next(); }); }
+}
+function small(box, i) {
+  const r = box.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), w = (r.width || 300) * dpr, h = (r.height || 420) * dpr;
+  const fit = [w / i.naturalWidth, h / i.naturalHeight], k = SHARP * (getComputedStyle(i).objectFit === "cover" ? Math.max(...fit) : Math.min(...fit));
+  if (!(k < .8)) return;                    // already about the right size
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+  c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+  i.replaceWith(c); i.onload = i.onerror = null; i.src = "";        // lets the browser drop the full-size picture
+}
 function photo(box, url, then) {
   if (!url) return;
-  const i = new Image();
-  i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async";
-  i.onload = () => {
-    // wide art on a giant card is short: it stands on the panel, not in mid-air
-    box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * i.naturalHeight / i.naturalWidth).toFixed(3));
-    box.classList.add("ok"); then?.(i);
-  }; i.onerror = () => i.remove(); i.src = url;
-  box.append(i);
+  box.fetchArt = () => new Promise(done => {
+    const i = new Image();
+    i.alt = ""; i.draggable = false; i.decoding = "async";
+    i.onload = () => {
+      // wide art on a giant card is short: it stands on the panel, not in mid-air
+      box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * i.naturalHeight / i.naturalWidth).toFixed(3));
+      box.append(i); then?.(i);
+      try { small(box, i); } catch { /* keep the picture as it came */ }
+      box.classList.add("ok"); done();
+    };
+    i.onerror = () => done(); i.src = url;
+  });
+  if (near) near.observe(box); else { waiting.push(box.fetchArt); next(); }
 }
 /* "+3 on every side" as one symbol: a four-pointed star (one point per side) with the number in it */
 const boost = n => `<span class="st" role="img" aria-label="${n} on every side"><u style="${mask("star")}"></u><b${n[0] === "+" ? "" : ' class="neg"'}>${n}</b></span>`;
@@ -102,7 +125,7 @@ function bigEl(c, sides = c.sides, finish = "") {
   e.innerHTML = `${giant ? '<div class="scene1"></div>' : ""}${micro ? "" : second(c, gold ? "gold-scene-" : "scene-") + `<div class="bands" style="background-image:${pic("bands-" + r)}"></div>`}${finish === "foil" || finish === "holo" ? '<div class="shine"></div>' : ""}${giant ? `<div class="frame under" ${frame}></div><div class="smash" style="background-image:${pic("giant-" + r)}"></div>` : ""}${micro ? `<div class="paw" style="background-image:${pic("micro-" + r)}"></div>` : stand}
     ${giant && !micro ? '<div class="city"></div>' : ""}<div class="shade"></div>${micro ? stand : ""}${giant ? "" : '<div class="rule"></div>'}<div class="frame${giant ? " low" : ""}" ${frame}></div>${gold ? GOLD(r) : ""}${c.plays ? `<div class="plate">${"<span class=s></span>".repeat(4)}</div>` : ""}
     <div class="txt"><div class="nm"><b>${esc(c.name)}</b><span>${c.tall}</span></div><div class="sp"><span>${esc([c.species, c.role].filter(Boolean).join(", "))}</span><span class="fac">${badges(c)}</span></div>
-    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div class="none">${c.plays ? "—" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${finish ? finishName(c, finish) + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by"><u style="${mask("brush")}"></u>${esc(c.artist)}</div>` : ""}</div>`;
+    <div class="ru">${c.text.map(([h, t]) => `<div><em>${esc(h)}:</em> ${rich(t.replace(/^\* /, "✱ ")).replace("✱", "<em>✱</em>")}</div>`).join("") || `<div class="none">${c.plays ? "—" : "Not in Turf War yet"}</div>`}</div><div class="ft"><span>${esc(c.cls)}</span><b>${c.from ? esc(c.from) + " " : ""}${finish ? finishName(c, finish) + " " : ""}${c.rarity}</b></div>${c.artist ? `<div class="by"><u style="${mask("brush")}"></u>${esc(c.artist)}</div>` : ""}</div>`;
   if (c.plays) {
     setSides($(".plate", e), sides, c.base ?? c.sides);
     if (c.bond?.side && !c.bonded) $$(".plate .s", e)[Turf.SIDES.indexOf(c.bond.side)].classList.add("star");

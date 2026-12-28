@@ -9,6 +9,13 @@
 const Duel = (() => {
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 250) : ms));
+/* An animation the game waits for. A browser can stall its animations (seen on iPads and phones: after the page was in the
+   background, in low power mode, or short of memory), and then "finished" doesn't come for minutes and the duel sits frozen with
+   a card half played. So the wait is never longer than the animation should take: after that it's jumped to its end. */
+function motion(el, frames, options) {
+  const a = el.animate(frames, options), ms = typeof options === "number" ? options : (options?.duration ?? 0) + (options?.delay ?? 0);
+  return Promise.race([a.finished.catch(() => { }), new Promise(r => setTimeout(r, ms + 250))]).then(() => { try { if (a.playState !== "finished") a.finish(); } catch { /* already gone */ } });
+}
 const ME = 0, FOE = 1;
 let match, team, pool, leave, level = 1.1, busy = true, picked = null, game = 0;
 let how = {}, foe = { name: "Sini" }, net = null, inbox = [], wake = null;
@@ -62,7 +69,7 @@ function status() {
 }
 /* numbers in your hand change with toys, so what you see is what gets played */
 function refreshHand(show) {
-  for (const el of handEls()) setSides(el, match.ready(el.card, ME), el.card.base, show);
+  handEls().forEach((el, i) => { el.card = match.hands[ME][i] ?? el.card; setSides(el, match.ready(el.card, ME), el.card.base, show); });        // the card itself can have changed (a Lead the way bond): the hand on screen is in the same order as the one in the rules
 }
 function locks() { tiles().forEach((t, i) => $(".card", t)?.classList.toggle("safe", !!match.cells[i] && !!match.safe(i))); }
 
@@ -89,8 +96,8 @@ function beam(from, to) {
   const b = document.createElement("div"), [x, y] = mid(from), [u, v] = mid(to);
   b.className = "beam"; b.style.cssText = `left:${x - 7}px;top:${y - 7}px`;
   fx.append(b);
-  return b.animate([{ transform: "none" }, { transform: `translate(${(u - x) / 2 + 40}px,${(v - y) / 2}px) scale(1.5)` }, { transform: `translate(${u - x}px,${v - y}px)` }],
-    { duration: calm ? 10 : 420, easing: "ease-in" }).finished.then(() => { b.remove(); bits(u, v, "#ffcf5a", 10, 40); });
+  return motion(b, [{ transform: "none" }, { transform: `translate(${(u - x) / 2 + 40}px,${(v - y) / 2}px) scale(1.5)` }, { transform: `translate(${u - x}px,${v - y}px)` }],
+    { duration: calm ? 10 : 420, easing: "ease-in" }).then(() => { b.remove(); bits(u, v, "#ffcf5a", 10, 40); });
 }
 /* the two faces of the coin: a sun for you, a moon for them */
 const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="15"/>${Array.from({ length: 8 }, (_, n) => `<path transform="rotate(${n * 45} 50 50)" d="M50 9l${n % 2 ? 4 : 6} 19h-${n % 2 ? 8 : 12}z"/>`).join("")}</svg>`;
@@ -103,19 +110,19 @@ async function flip(mine, name) {
   const coin = $(".flip", b);
   b.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1 }], { duration: 1150, fill: "forwards" });
   $(".fall", b).animate([{ transform: "scale(1)", opacity: .5 }, { transform: "scale(.45)", opacity: .15, offset: .45 }, { transform: "scale(1)", opacity: .55, offset: .86 }, { transform: "scale(1)", opacity: .55 }], { duration: 1150, fill: "forwards" });
-  await coin.animate([
+  await motion(coin, [
     { transform: "translateY(0) rotateX(0)", easing: "cubic-bezier(.2,.6,.4,1)" },
     { transform: `translateY(-150px) rotateX(${turns * 100}deg)`, offset: .45, easing: "cubic-bezier(.6,0,.8,.4)" },
     { transform: `translateY(0) rotateX(${turns * 180}deg)`, offset: .86 },
     { transform: `translateY(-10px) rotateX(${turns * 180}deg)`, offset: .93 },
-    { transform: `translateY(0) rotateX(${turns * 180}deg)` }], { duration: 1150, fill: "forwards" }).finished;
+    { transform: `translateY(0) rotateX(${turns * 180}deg)` }], { duration: 1150, fill: "forwards" });
   await wait(300);
   b.getAnimations({ subtree: true }).forEach(a => a.cancel()); b.innerHTML = "";
 }
 async function banner(text, small = "", ms = 900) {
   const b = $("#banner");
   b.innerHTML = text + (small ? `<small>${small}</small>` : "");
-  await b.animate([{ opacity: 0, transform: "scaleX(1.25)" }, { opacity: 1, transform: "none", offset: .2 }, { opacity: 1, transform: "none", offset: .8 }, { opacity: 0, transform: "scaleX(.95)" }], { duration: ms }).finished;
+  await motion(b, [{ opacity: 0, transform: "scaleX(1.25)" }, { opacity: 1, transform: "none", offset: .2 }, { opacity: 1, transform: "none", offset: .8 }, { opacity: 0, transform: "scaleX(.95)" }], { duration: ms });
 }
 let audio = null, loud = false;
 function sound(kind) {
@@ -172,13 +179,12 @@ async function play(index, tile, sum, target = null, lift = null) {
     el.style.left = end.left + "px"; el.style.top = end.top + "px";
     fx.append(el);
     if (!mine) $(".inner", el).animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: .1 }, { transform: "rotateY(0)", offset: .7 }, { transform: "none" }], calm ? 1 : 620);
-    await el.animate([
+    await motion(el, [
       { transform: `translate(${sx - ex}px,${sy - ey}px) scale(${k})` },
       { transform: `translate(${(sx - ex) * .25}px,${(sy - ey) * .25 - 26}px) scale(1.34) rotate(${Math.max(-9, Math.min(9, tilt))}deg)`, offset: .68, easing: "cubic-bezier(.7,0,1,.6)" },
-      { transform: "none" }], { duration: calm ? 1 : mine ? 380 : 620, easing: "ease-out" }).finished;
+      { transform: "none" }], { duration: calm ? 1 : mine ? 380 : 620, easing: "ease-out" });
     if (id !== game) { el.remove(); return null; }
     el.style.left = el.style.top = ""; cell.append(el); cell.classList.add("full"); cell.classList.remove("open");
-    if (cell.classList.contains("turf") && !el.card?.factions?.includes(match.goldFor)) cell.classList.add("flat");        // not theirs: just 1 here
     ring(end); bits(ex, end.bottom - 8, "#c9a583", 12, 60); sound("land");
     if (!calm) $(".board").animate([{ transform: "none" }, { transform: "translate(-3px,4px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 200);
     return el;
@@ -214,10 +220,10 @@ async function play(index, tile, sum, target = null, lift = null) {
     if (m.how === "took") {
       await wait(130); sound("take");
       const inner = $(".inner", c), turn = m.side % 2 ? "rotateY" : "rotateX", half = calm ? 1 : 170;
-      await inner.animate([{ transform: "none" }, { transform: `scale(1.14) ${turn}(90deg)` }], { duration: half, easing: "ease-in" }).finished;
+      await motion(inner, [{ transform: "none" }, { transform: `scale(1.14) ${turn}(90deg)` }], { duration: half, easing: "ease-in" });
       c.classList.replace(`t${1 - who}`, `t${who}`);
       bits(x, y, who === ME ? "#ff8aa2" : "#8fc4ff", 16, 80);
-      await inner.animate([{ transform: `scale(1.14) ${turn}(-90deg)` }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" }).finished;
+      await motion(inner, [{ transform: `scale(1.14) ${turn}(-90deg)` }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" });
     } else {
       sound("hold");
       const h = document.createElement("div");
@@ -232,10 +238,10 @@ async function play(index, tile, sum, target = null, lift = null) {
     await beam(cell.getBoundingClientRect(), box); if (id !== game) return;
     sound("take");
     const inner = $(".inner", c), half = calm ? 1 : 170;
-    await inner.animate([{ transform: "none" }, { transform: "scale(1.14) rotateY(90deg)" }], { duration: half, easing: "ease-in" }).finished;
+    await motion(inner, [{ transform: "none" }, { transform: "scale(1.14) rotateY(90deg)" }], { duration: half, easing: "ease-in" });
     c.classList.replace(`t${1 - who}`, `t${who}`);
     bits(x, y, who === ME ? "#ff8aa2" : "#8fc4ff", 16, 80);
-    await inner.animate([{ transform: "scale(1.14) rotateY(-90deg)" }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" }).finished;
+    await motion(inner, [{ transform: "scale(1.14) rotateY(-90deg)" }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" });
     if (id !== game) return;
   }
   if (r.grip !== null) {                     // Iron Grip reaches across the board
@@ -245,9 +251,9 @@ async function play(index, tile, sum, target = null, lift = null) {
     fx.append(h); h.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none", offset: .25 }, { opacity: 0, transform: "translateY(-26px)" }], 1100).onfinish = () => h.remove();
     sound("take");
     const inner = $(".inner", c), half = calm ? 1 : 170;
-    await inner.animate([{ transform: "none" }, { transform: "scale(1.14) rotateY(90deg)" }], { duration: half, easing: "ease-in" }).finished;
+    await motion(inner, [{ transform: "none" }, { transform: "scale(1.14) rotateY(90deg)" }], { duration: half, easing: "ease-in" });
     c.classList.replace(`t${1 - who}`, `t${who}`); bits(x, y, who === ME ? "#ff8aa2" : "#8fc4ff", 16, 80);
-    await inner.animate([{ transform: "scale(1.14) rotateY(-90deg)" }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" }).finished;
+    await motion(inner, [{ transform: "scale(1.14) rotateY(-90deg)" }, { transform: "none" }], { duration: half * 1.3, easing: "ease-out" });
     if (id !== game) return;
   }
   if (r.lift !== null) {                     // Island Time: a card goes to the hand of whoever played her
@@ -255,11 +261,11 @@ async function play(index, tile, sum, target = null, lift = null) {
     await beam(cell.getBoundingClientRect(), from); if (id !== game) return;
     sound("pick");
     if (c) {
-      await c.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${(to.left + to.width / 2) - (from.left + from.width / 2)}px,${(to.top + to.height / 2) - (from.top + from.height / 2)}px) scale(.5) rotate(${home ? -14 : 14}deg)`, opacity: .2 }], { duration: calm ? 1 : 480, easing: "ease-in" }).finished;
+      await motion(c, [{ transform: "none", opacity: 1 }, { transform: `translate(${(to.left + to.width / 2) - (from.left + from.width / 2)}px,${(to.top + to.height / 2) - (from.top + from.height / 2)}px) scale(.5) rotate(${home ? -14 : 14}deg)`, opacity: .2 }], { duration: calm ? 1 : 480, easing: "ease-in" });
       c.remove();
     }
     if (id !== game) return;
-    t.classList.remove("full", "flat"); t.classList.add("open");
+    t.classList.remove("full"); t.classList.add("open");
     if (home) { const back = cardEl(r.back.card, ME); grab(back); $(".hand").append(back); fan(); } else foeFan();
     await wait(200); if (id !== game) return;
   }
@@ -276,7 +282,7 @@ async function play(index, tile, sum, target = null, lift = null) {
   locks(); status();
   if (match.cells.some((c, i) => c && match.safe(i) && !before[i])) sound("boost");
   // a toy powers up what's left in your hand
-  const gives = r.card.kws.some(k => ["free_use", "everybody", "extraction"].includes(k));
+  const gives = r.card.kws.some(k => ["free_use", "everybody"].includes(k));
   const to = mine ? handEls().filter(e => match.boosted(e.card, ME)) : $$(".foehand span").filter((_, i) => match.boosted(match.hands[FOE][i], FOE));
   if (gives && to.length) {
     sound("boost");
@@ -419,10 +425,8 @@ async function start(cards, all, sloppiness, onLeave, opts = {}) {
   $(".board").innerHTML = "";
   for (let i = 0; i < 9; i++) {
     const t = document.createElement("button");
-    const ground = i === match.gold && match.goldFor && FACTION[match.goldFor];        // a faction's own ground: worth 2 only to its cards
-    t.className = "tile" + (i === match.blocked ? " crater" : " open") + (i === match.gold ? " gold" : "") + (ground ? " turf" : "");
-    if (ground) t.style.cssText = `${mask(ground[0])};--fc:${ground[1]}`;
-    t.setAttribute("aria-label", i === match.blocked ? "Stomped, can't be used" : `Space ${i + 1}${i !== match.gold ? "" : ground ? `, worth 2 to ${match.goldFor} cards` : ", worth 2"}`);
+    t.className = "tile" + (i === match.blocked ? " crater" : " open") + (i === match.gold ? " gold" : "");
+    t.setAttribute("aria-label", i === match.blocked ? "Stomped, can't be used" : `Space ${i + 1}${i === match.gold ? ", worth 2" : ""}`);
     t.addEventListener("pointerenter", () => { const c = $(".card", t); if (c && !picked) info(about(c.card)); });
     t.addEventListener("pointerleave", () => { if (!picked && !busy) info(); });
     t.addEventListener("click", () => {
