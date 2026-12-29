@@ -324,15 +324,16 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .climb .c-stop .crest{position:absolute;right:-12px;top:-12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#170f14;box-shadow:0 0 0 2px var(--fc),0 2px 6px rgba(0,0,0,.7)}
 .climb .c-stop .crest .c-sym{width:19px;height:19px}
 /* Iron Grip is waiting for you to pick a card to take */
+.climb .nv{display:inline-flex;vertical-align:-.16em;color:#ff8a5c}.climb .nv .ci{width:1.05em;height:1.05em}
 .climb .c-left{font:400 14px/1 var(--body,inherit);color:var(--soft);margin-left:8px}.climb .c-left.due{color:var(--gold)}
-.climb .c-alloc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:680px;margin:0 auto 18px}
-.climb .c-step{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;padding:8px;border-radius:14px;background:#241511;border:1px solid #7a6251;text-align:center}
-.climb .c-step span{grid-column:1/-1;font-size:13px;color:var(--soft)}.climb .c-step b{font:italic 400 30px/1 var(--display);color:var(--ink);min-width:1.2em}
-.climb .c-step button{height:40px;border-radius:10px;background:#3a2418;border:1px solid #7a6251;color:var(--ink);font-size:22px;line-height:1}.climb .c-step button:disabled{opacity:.3}
+.climb .c-build{max-width:460px;gap:10px}.climb .c-build .c-me{--b:min(44vw,210px)}
+.climb .c-step{display:flex;align-items:center;gap:6px}.climb .c-step.s1,.climb .c-step.s3{flex-direction:column}.climb .c-step.s0,.climb .c-step.s2{flex-direction:row-reverse}
+.climb .c-step.s0{grid-area:t}.climb .c-step.s1{grid-area:r;justify-self:start}.climb .c-step.s2{grid-area:b}.climb .c-step.s3{grid-area:l;justify-self:end}
+.climb .c-step b{font:italic 400 30px/1 var(--display);color:var(--ink);min-width:1.1em;text-align:center}
+.climb .c-step button{width:44px;height:44px;border-radius:12px;background:#3a2418;border:1px solid #7a6251;color:var(--ink);font-size:24px;line-height:1}.climb .c-step button:disabled{opacity:.3}
 .climb .c-heads{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-width:680px;margin:0 auto 18px}
 .climb .c-head{display:grid;gap:4px;align-content:start;text-align:left;padding:10px 12px;border-radius:14px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:13px;line-height:1.35}
-.climb .c-head b{font:italic 400 20px/1 var(--display);color:var(--ink)}.climb .c-head[aria-pressed=true]{border-color:var(--gold);background:#3a2418;box-shadow:inset 0 0 0 1px var(--gold)}
-@media(max-width:560px){.climb .c-alloc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.climb .c-head b{font:italic 400 20px/1 var(--display);color:var(--ink)}.climb .c-head.f{justify-items:center;text-align:center}.climb .c-head.f i{line-height:1;font-style:normal}.climb .c-head.f i u.i{width:40px;height:40px;display:inline-block}.climb .c-head.f span{font-size:14px;color:var(--ink)}.climb .c-head[aria-pressed=true]{border-color:var(--gold);background:#3a2418;box-shadow:inset 0 0 0 1px var(--gold)}
 .climb .c-crew{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--b:min(21vw,128px);margin:0 auto 14px}.climb .c-crew .big{cursor:zoom-in}
 .climb .c-sum-h{margin:16px 0 6px}.climb .c-sum{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:0 0 14px;text-align:left;font-size:15px}
 .climb .c-sum div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.climb .c-sum dt{color:var(--soft);white-space:nowrap}.climb .c-sum dd{margin:0;text-align:right}
@@ -348,3 +349,25 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .climb .c-code p{margin:0;font-size:14px;color:var(--soft);text-align:center}
 .climb .c-code .go{font-size:15px;padding:8px 18px}
 .climb .c-code p b{color:#f3e6d8}
+
+/* House Edge: who plays first */
+.seat{position:fixed;inset:0;z-index:230;display:grid;justify-items:center;align-items:start;background:rgba(10,6,5,.3);padding:64px 16px 16px}
+.seat>div{box-shadow:0 10px 30px rgba(0,0,0,.7)}
+.seat>div{max-width:340px;width:100%;background:#241511;border:1px solid var(--gold);border-radius:16px;padding:18px 18px 14px;text-align:center;color:var(--ink)}
+.seat b{display:block;font:600 26px/1.1 var(--display);color:var(--gold)}.seat p{margin:8px 0 14px;color:var(--soft);font-size:16px}
+.seat button{display:block;width:100%;margin:0 0 8px;padding:13px;border-radius:999px;background:#3a2418;border:1px solid #7a6251;color:var(--ink);font-size:17px}
+.seat button:first-of-type{background:var(--gold);border-color:var(--gold);color:#1b100c;font-weight:600}
+
+/* who's across the table, in The Climb */
+#duel.faced .foerow{position:relative;height:96px}
+#duel.faced .foehand{position:absolute;left:0;right:0;bottom:0}
+.foeface{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:0;pointer-events:none}
+.foeface .who{position:relative;display:block;width:58px;height:58px;border-radius:50%;overflow:hidden;background:#3a2418;color:#8a6a55;border:2px solid #7a6251;box-shadow:0 0 0 3px #1b100c,0 4px 14px rgba(0,0,0,.6)}
+.foeface .who svg{display:block;width:100%;height:100%}
+.foeface .who img,.foeface .who canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.foeface .who .crest{position:absolute;inset:11px;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.foeface.boss .who{border-color:var(--gold)}.foeface.faction .who{border-color:currentColor;background:#241511}
+.foeface.hard .who{border-color:#b3382f;background:#2a100e;color:#5c2620}
+.foeface .plate{margin-top:-7px;position:relative;font:600 12px/1 var(--caps);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--soft);background:#1b100c;padding:4px 10px;border-radius:999px;border:1px solid #7a6251}
+.foeface.boss .plate{color:var(--gold);border-color:var(--gold)}.foeface.hard .plate{color:#ff8a7a;border-color:#b3382f}
+#tag .nv{display:inline-flex;vertical-align:-.16em;color:#ff8a5c}#tag .nv svg{width:1.05em;height:1.05em}

@@ -33,7 +33,7 @@ function info(html) {
 /* ----------------------------------------------------------------- layout -- */
 function size() {
   const W = innerWidth, H = innerHeight;
-  const h = Math.min((H - 232 - (how.tag ? 24 : 0)) / 4.06, (Math.min(W, 620) - 44) / 3 * 1.25, 200);
+  const h = Math.min((H - 232 - (how.tag ? 24 : 0) - (how.foe?.face ? 50 : 0)) / 4.06, (Math.min(W, 620) - 44) / 3 * 1.25, 200);
   document.documentElement.style.setProperty("--w", Math.max(74, Math.floor(h / 1.25)) + "px");
   if (match && !$("#duel").hidden) fan();
 }
@@ -118,6 +118,32 @@ async function flip(mine, name) {
     { transform: `translateY(0) rotateX(${turns * 180}deg)` }], { duration: 1150, fill: "forwards" });
   await wait(300);
   b.getAnimations({ subtree: true }).forEach(a => a.cancel()); b.innerHTML = "";
+}
+/* Who's across the table (The Climb): a Matriarch's own picture, a faction's symbol for its crews, a stranger's outline
+   for a street duel and a meaner one for a hard duel. face = { kind: "boss" | "faction" | "hard" | "duel", img, faction, label } */
+const OUTLINE = {
+  duel: `<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M20 12l6 9a14 14 0 0 1 12 0l6-9 3 15a15 15 0 0 1-3 14l14 8v15H6V49l14-8a15 15 0 0 1-3-14z"/></svg>`,
+  hard: `<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M15 4l10 15a15 15 0 0 1 14 0L49 4l1 22a17 17 0 0 1-4 15l-3 3 17 6v14H4V50l17-6-3-3a17 17 0 0 1-4-15z"/><path fill="#ff5a4d" d="M22 27l8 4-7 1zM42 27l-8 4 7 1z"/><path fill="#1b100c" d="M27 38l2 4 3-4 3 4 2-4z"/></svg>`
+};
+function facing(face) {
+  $(".foeface")?.remove(); $("#duel").classList.toggle("faced", !!face);
+  if (!face) return;
+  const kind = ["boss", "faction", "hard"].includes(face.kind) ? face.kind : "duel", d = document.createElement("div"), f = typeof FACTION !== "undefined" && FACTION[face.faction];
+  d.className = "foeface " + kind;
+  d.innerHTML = `<span class="who">${OUTLINE[kind === "hard" ? "hard" : "duel"]}</span>${face.label ? `<span class="plate">${esc(face.label)}</span>` : ""}`;
+  const pic = $(".who", d);
+  if (kind === "faction" && f) { pic.innerHTML = `<i class="crest" style="${mask(f[0])}"></i>`; pic.style.color = f[1]; }
+  $(".foerow").prepend(d);
+  if (kind === "boss" && face.img) try { photo(pic, face.img); } catch { /* her outline stays */ }
+}
+/* House Edge: you brought Meg, so you say who plays first. Resolves true if you'd rather play second. Works on any screen */
+function seat(name = "") {
+  return new Promise(done => {
+    const box = document.createElement("div"); box.className = "seat"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "House Edge: who plays first");
+    box.innerHTML = `<div><b>House Edge</b><p>You brought Meg${name ? ` against ${esc(name)}` : ""}. Who plays first?</p><button data-s="0">I play first</button><button data-s="1">I play second</button></div>`;
+    for (const b of box.querySelectorAll("button")) b.onclick = () => { box.remove(); done(b.dataset.s === "1"); };
+    document.body.append(box); box.querySelector("button").focus?.();
+  });
 }
 async function banner(text, small = "", ms = 900) {
   const b = $("#banner");
@@ -420,14 +446,20 @@ function grab(el) {
 /* ------------------------------------------------------------------- start -- */
 async function start(cards, all, sloppiness, onLeave, opts = {}) {
   if (choosing) { clearInterval(choosing.again); $(".info")?.classList.remove("ask"); }        // a duel closed while it was asking
-  choosing = null;
+  choosing = null; if (!opts.net) document.querySelector(".seat")?.remove();
   const id = ++game; team = cards; pool = all; level = sloppiness; ahead = opts.look ?? null; leave = onLeave; busy = true; picked = null; shown = null;
   how = opts; foe = opts.foe ?? { name: "Sini" }; net = opts.net ?? null; inbox = []; wake?.(); wake = null;
   $("#foe-name").textContent = foe.name;
-  const tag = $("#tag"); tag.hidden = !opts.tag; tag.textContent = opts.tag?.text ?? ""; tag.className = "tag " + (opts.tag?.kind ?? ""); tag.onclick = opts.tag?.more ?? null;
+  facing(foe.face);
+  const tag = $("#tag"); tag.hidden = !opts.tag; if (opts.tag?.html) tag.innerHTML = opts.tag.html; else tag.textContent = opts.tag?.text ?? "";        // html: only ever written by this site's own code tag.className = "tag " + (opts.tag?.kind ?? ""); tag.onclick = opts.tag?.more ?? null;
   $("#duel").hidden = false; $("#end").hidden = true; document.body.classList.add("dueling"); fx.innerHTML = "";
   const playable = pool.filter(c => c.plays);
-  match = new Turf.Match([cards ?? Turf.randomHand(playable), foe.hand ?? Turf.randomHand(playable)], opts.setup);
+  const hands = [cards ?? Turf.randomHand(playable), foe.hand ?? Turf.randomHand(playable)];
+  /* House Edge, against Sini: whoever alone brought it says who plays first. Sini always takes second. (Against a person
+     versus.js has settled it already; in The Climb, climb.js has.) */
+  let setup = opts.setup, why = setup?.why ?? "", asking = false;
+  if (!net && setup?.first == null) { const who = Turf.chooser(hands); if (who === 1 - ME) { setup = { ...setup, first: ME }; why = `House Edge: ${foe.name} chose to play second`; } else asking = who === ME; }
+  match = new Turf.Match(hands, setup);
   $(".board").innerHTML = "";
   for (let i = 0; i < 9; i++) {
     const t = document.createElement("button");
@@ -451,15 +483,17 @@ async function start(cards, all, sloppiness, onLeave, opts = {}) {
     { duration: calm ? 1 : 420, delay: calm ? 0 : i * 110, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
   await wait(1000);
   if (id !== game) return;
-  if (opts.setup?.first == null || opts.net) await flip(match.team === ME, foe.name);      // a coin for who starts, unless something decided it already
+  if (asking) { const second = await seat(); if (id !== game) return; match.lead(second ? 1 - ME : ME); why = "House Edge: your call"; }
+  else if (setup?.first == null || (opts.net && !opts.setup?.called)) await flip(match.team === ME, foe.name);      // a coin for who starts, unless something decided it already
   if (id !== game) return;
-  await banner(match.team === ME ? "You go first" : `${esc(foe.name)} goes first`, opts.tag?.banner ?? "", opts.tag?.banner ? 1700 : 1100);
+  const under = [opts.tag?.banner, why || opts.setup?.why].filter(Boolean).join(" · ");
+  await banner(match.team === ME ? "You go first" : `${esc(foe.name)} goes first`, under, under ? 1700 : 1100);
   if (id !== game) return;
   if (match.team === ME) { busy = false; status(); info(); } else next(null);
 }
-function quit() { game++; wake?.(); closeZoom?.(); $("#duel").hidden = $("#end").hidden = true; $("#fx").innerHTML = ""; document.body.classList.remove("dueling"); leave?.(); }
+function quit() { game++; document.querySelector(".seat")?.remove(); wake?.(); closeZoom?.(); $("#duel").hidden = $("#end").hidden = true; $("#fx").innerHTML = ""; document.body.classList.remove("dueling"); leave?.(); }
 $("#again").onclick = () => how.again ? how.again() : start(team, pool, level, leave, how);
 $("#change").onclick = $("#quit").onclick = quit;
 $("#sound").onclick = () => { loud = !loud; $("#sound").setAttribute("aria-pressed", loud); $("#sound").setAttribute("aria-label", loud ? "Sound on" : "Sound off"); $("#waves").style.display = loud ? "" : "none"; $("#mute").style.display = loud ? "none" : ""; sound("pick"); };
-return { start, quit, receive, get state() { return { match, busy, picked, game }; } };
+return { start, quit, receive, seat, facing, get state() { return { match, busy, picked, game }; } };
 })();

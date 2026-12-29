@@ -13,7 +13,7 @@ const Builder = (() => {
   const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 16, shield: 12 };
   const SHIELD_AGAIN = 10;               // every shield after the first costs this much more
   // the ones that belong to a single character aren't in here
-  const ABILITY = { macro: 1, loyal: 4, devoted: 4, huntress: 2, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, underdog: 18, free_use: 23 };
+  const ABILITY = { macro: 1, tiebreak: 2, loyal: 4, devoted: 4, huntress: 2, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, underdog: 18, free_use: 23 };
   /* Belonging to a faction is worth something by itself: the card counts for its faction's abilities and captains (a Pack
      card feeds Pack Hunt, a SinCorp card closes an Iron Grip line...). In a build made for it that measured at three or
      four points of numbers, and nothing outside one, so it costs about half that. Each faction a card is in costs it. */

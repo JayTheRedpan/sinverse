@@ -21,7 +21,7 @@ const Versus = (() => {
   /* null = PeerJS's free shared server. If that ever gets unreliable, run your own
      (peerjs.com/server) and put it here: { host: "example.com", port: 443, path: "/", secure: true } */
   const SERVER = null;
-  const PROTO = 1, PREFIX = "sinverse-turfwar-", LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", LENGTH = 5;
+  const PROTO = 2, PREFIX = "sinverse-turfwar-", LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", LENGTH = 5;
   const FLAGS = ["toy", "sylph", "big", "pack", "resistance"];
   const FAILS = {
     "browser-incompatible": "This browser can't make direct connections.",
@@ -34,7 +34,7 @@ const Versus = (() => {
 
   let cards, by, toast, copy, store, choices, picked, wanted, known;
   let peer = null, conn = null, role = "", code = "", phase = "idle", timer = 0;
-  let them = "Your friend", mine = null, held = null, theirs = null, round = 0, pick = 0, verdict = null, box = null, hush = false, format = "build", packs = null, mirror = false;      // packs = { mine, theirs } during and after a draft
+  let them = "Your friend", mine = null, held = null, theirs = null, round = 0, pick = 0, verdict = null, box = null, hush = false, format = "build", packs = null, mirror = false, calling = 0, asks = 0, pending = null;      // packs = { mine, theirs } during and after a draft
 
   /* ------------------------------------------------------------- checking cards -- */
   const word = (t, n) => String(t ?? "").replace(/[<>&"'`{}[\]\\\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -178,7 +178,7 @@ const Versus = (() => {
     peer = conn = mine = held = theirs = verdict = box = null; role = code = "";
   }
   function close() { shut(); sheet().hidden = true; }
-  function leave() {
+  function leave() { hang();
     const c = conn, p = peer;
     send({ t: "bye" }); peer = conn = null; close();
     setTimeout(() => { try { c?.close(); } catch { /* gone */ } try { p?.destroy(); } catch { /* gone */ } }, 120);      // a moment for the goodbye to go out
@@ -220,7 +220,7 @@ const Versus = (() => {
     c.on("error", e => { if (c === conn) oops({ type: "webrtc", e }); });
   }
   function gone() {
-    if (phase === "idle") return;
+    if (phase === "idle") return; hang();
     const playing = phase === "playing" || phase === "ended";
     shut();
     if (playing) { hush = true; Duel.quit(); }
@@ -231,16 +231,30 @@ const Versus = (() => {
   function ready() {
     const o = choices()[pick], hand = own(o.make ? o.make() : o.list ?? Turf.randomHand(cards.filter(c => c.plays)));
     if (hand.length !== Turf.HAND || !hand.every(Boolean)) return toast("That build can't be played here. Pick another.");
-    mine = held = hand; send({ t: "ready", hand: wire(hand) }); draw(); begin();
+    hang(); mine = held = hand; send({ t: "ready", hand: wire(hand) }); draw(); begin();
   }
-  function unready() { mine = null; send({ t: "unready" }); draw(); }
-  /* the host rolls who goes first and where the special tiles are, for both */
+  function unready() { hang(); mine = null; send({ t: "unready" }); draw(); }
+  /* a House Edge question that's still open is dropped when either build changes or someone leaves */
+  function hang() { calling = 0; pending = null; document.querySelector(".seat")?.remove(); }
+  /* the host rolls who goes first and where the special tiles are, for both. House Edge: if just one of you brought
+     Meg, that player is asked instead of the coin (the host knows both hands, so a guest can't claim her falsely) */
   function begin() {
-    if (role !== "host" || !mine || !theirs || (phase !== "lobby" && phase !== "ended")) return;
-    const roll = new Turf.Match([mine, theirs]), setup = { first: roll.order[0], blocked: roll.blocked, gold: roll.gold };
-    send({ t: "start", round: ++round, ...setup }); launch(setup);
+    const set = () => role === "host" && mine && theirs && (phase === "lobby" || phase === "ended");
+    if (!set()) return;
+    const go = first => {
+      const roll = new Turf.Match([mine, theirs]), setup = { first: first ?? roll.order[0], blocked: roll.blocked, gold: roll.gold, ...(first != null ? { called: true } : {}) };
+      send({ t: "start", round: ++round, ...setup }); launch(setup);
+    };
+    const who = Turf.chooser([mine, theirs]);
+    if (who === null) return go();
+    if (calling) return;
+    const ask = calling = ++asks;
+    if (who === 0) Duel.seat(them).then(second => { if (calling !== ask) return; calling = 0; if (set()) go(second ? 1 : 0); });
+    else { pending = go; send({ t: "call", ask }); }
   }
   function launch(setup) {
+    hang();
+    if (setup.called) setup = { ...setup, why: "House Edge decided who plays first" };
     const a = mine, b = theirs, r = round;
     const drafted = !!packs;
     verdict = { ...judge(a, b), drafted }; phase = "playing"; mine = held = theirs = packs = null; box = null; sheet().hidden = true;
@@ -272,7 +286,16 @@ const Versus = (() => {
     if (phase === "idle" || phase === "open" || phase === "opening") return;
     if (m.t === "bye") return gone();
     if (m.t === "broken") return broken();
-    if (m.t === "unready") { theirs = null; return draw(); }
+    if (m.t === "unready") { hang(); theirs = null; return draw(); }
+    if (m.t === "call" && role === "guest" && (phase === "lobby" || phase === "ended") && Number.isInteger(m.ask)) {
+      const a = mine ?? held; if (!a || !theirs || Turf.chooser([a, theirs]) !== 0) return;
+      hang(); calling = -1;
+      return void Duel.seat(them).then(second => { if (calling !== -1) return; calling = 0; send({ t: "called", ask: m.ask, second }); });
+    }
+    if (m.t === "called" && role === "host" && calling && m.ask === calling && typeof m.second === "boolean" && (phase === "lobby" || phase === "ended")) {
+      const go = pending; if (!go || !mine || !theirs || Turf.chooser([mine, theirs]) !== 1) return hang();
+      calling = 0; return go(m.second ? 0 : 1);       // they play second, so I (player 0 here) play first
+    }
     if (m.t === "format" && role === "guest" && phase !== "playing" && phase !== "drafting") {
       format = m.format === "draft" ? "draft" : "build"; mine = held = null; return draw();
     }
@@ -283,14 +306,14 @@ const Versus = (() => {
     }
     if (m.t === "ready") {
       const hand = Array.isArray(m.hand) && m.hand.length === Turf.HAND ? m.hand.map(tidy) : [null];
-      if (!hand.every(Boolean)) { theirs = null; toast(`${them}'s build didn't arrive properly. Ask them to pick it again.`); return draw(); }
-      theirs = hand; draw(); return begin();
+      if (!hand.every(Boolean)) { hang(); theirs = null; toast(`${them}'s build didn't arrive properly. Ask them to pick it again.`); return draw(); }
+      hang(); theirs = hand; draw(); return begin();
     }
     if (m.t === "start" && role === "guest" && (phase === "lobby" || phase === "ended")) {
       mine ??= held;
       if (!mine || !theirs || !whole(m.first, 1) || !whole(m.blocked, 8) || !whole(m.gold, 8) || m.gold === m.blocked) return;
       round = m.round;
-      return launch({ first: 1 - m.first, blocked: m.blocked, gold: m.gold });      // on my screen I'm always player 0
+      return launch({ first: 1 - m.first, blocked: m.blocked, gold: m.gold, ...(m.called === true ? { called: true } : {}) });      // on my screen I'm always player 0
     }
     if (m.t === "move" && phase === "playing" && m.round === round) Duel.receive(m);
   }

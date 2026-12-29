@@ -96,14 +96,18 @@ const Turf = (() => {
     ],
     "house_edge": [
         "House Edge",
-        "Her sides capture on a tie."
+        "With her in your five, you choose who plays first. If both players bring her, it's a coin toss."
+    ],
+    "tiebreak": [
+        "Dirty Fighter",
+        "Its sides capture on a tie."
     ],
     "worshippers": [
         "Worshippers",
         "Your [Toys] get +3 on every side, and gain {lock} while next to her."
     ]
   };
-  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 5, island_time: 6, worshippers: 1, growing: 12, company_line: 4, stalk: 5, alpha: 3};
+  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 2, tiebreak: 5, island_time: 6, worshippers: 1, growing: 12, company_line: 4, stalk: 5, alpha: 3};
   /* a card changes hands. A Loyal one is 0 on every side (shields and claws too) while it isn't with whoever played it */
   const taken = (cell, team, locked) => {
     const c = { ...cell, team, locked };
@@ -202,6 +206,12 @@ const Turf = (() => {
     return x >= 0 && x < SIZE && y >= 0 && y < SIZE ? y * SIZE + x : null;
   }
 
+  /* House Edge: the one side (0 or 1) that brought it and so says who plays first. null if neither did or both did:
+     then it's the usual coin toss */
+  function chooser(hands) {
+    const has = hands.map(h => bring(h).some(c => c.kws.includes("house_edge")));
+    return has[0] === has[1] ? null : has[0] ? 0 : 1;
+  }
   class Match {
     constructor(hands, { first, blocked, gold } = {}) {
       const r = n => Math.floor(Math.random() * n);
@@ -216,6 +226,8 @@ const Turf = (() => {
       this.order = ORDER.map(x => x === 0 ? a : 1 - a);
       this.turn = 0;
     }
+    /* say who plays first after all, before anything has been played (House Edge) */
+    lead(a) { if (this.turn === 0 && (a === 0 || a === 1)) this.order = ORDER.map(x => x === 0 ? a : 1 - a); }
     get over() { return this.turn >= this.order.length; }
     get team() { return this.over ? null : this.order[this.turn]; }
     points(i) { return i === this.gold ? 2 : 1; }
@@ -261,7 +273,7 @@ const Turf = (() => {
         const sin = card.kws.includes("property");        // Property of Sin: what she touches is hers. Only a padlock says no
         const rescue = card.bonded && card.bond.kind === "rescue" && cells[j].c.key === card.bond.with;        // a Rescue bond: the partner comes back, whatever the numbers
         const low = b === "claw" ? 0 : b, wins = flank || sin || rescue || (a !== "shield" && b !== "shield" &&
-          (a === "claw" || (card.kws.includes("house_edge") ? a >= low : a > low) || (card.kws.includes("underdog") && low >= 8)));        // House Edge: a tie is enough. Underdog: so is facing an 8 or higher
+          (a === "claw" || (card.kws.includes("tiebreak") ? a >= low : a > low) || (card.kws.includes("underdog") && low >= 8)));        // Dirty Fighter: a tie is enough. Underdog: so is facing an 8 or higher
         met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b, under: wins && !flank && !sin && !rescue && a !== "claw" && !(a > low) && card.kws.includes("underdog") });
       }
       cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
@@ -389,6 +401,6 @@ const Turf = (() => {
       return best.slice(1);
     }
   }
-  return { SIDES, HAND, ABILITIES, Match, bring, symbol, fits, fill, worth, randomHand };
+  return { SIDES, HAND, ABILITIES, Match, chooser, bring, symbol, fits, fill, worth, randomHand };
 })();
 if (typeof module !== "undefined") module.exports = Turf;

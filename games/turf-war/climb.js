@@ -18,7 +18,7 @@
    (the balance numbers below were set that way). Numbers to tune are right here. */
 const Climb = (() => {
   const NERVE = 30, ROSTER = 12, DISTRICTS = 3, ROWS = 6, LANES = 3, QUIT_COST = 7;
-  const COINS = { duel: 10, hard: 16, boss: 25 }, PRICE = { recruit: 14, better: 20, nerve: 10, train: 12, more: 6, perk: 26 };
+  const COINS = { duel: 3, hard: 6, boss: 10 }, PRICE = { recruit: 14, better: 20, nerve: 10, train: 12, more: 6, perk: 26 };
   const REST = 8, BOSS_HEAL = 10, SHOP_HEAL = 7;
   const START = { you: [2, 2, 2, 2], rookie: [3, 2, 2, 3] };
   /* How well each city's opponents play (Sini's sloppiness, see Match.choose: lower is sharper, and under 1 she looks
@@ -93,8 +93,9 @@ const Climb = (() => {
     { id: "spark", kw: "spark", faction: "The Resistance", cost: 3, tier: "rare" },
     { id: "grip", kw: "iron_grip", faction: "SinCorp", cost: 2 },
     { id: "huntress", kw: "huntress", faction: "The Paws", cost: 2 },
+    { id: "tiebreak", kw: "tiebreak", any: true, cost: 2 },        // open to every class
     { id: "crush", kw: "crush", cls: "Giantess", cost: 2 }, { id: "macro", kw: "macro", cls: "Giantess", cost: 1 },
-    { id: "house_edge", kw: "house_edge", cls: "Giantess", cost: 2 }, { id: "island_time", kw: "island_time", cls: "Giantess", cost: 2, tier: "rare" },
+    { id: "island_time", kw: "island_time", cls: "Giantess", cost: 2, tier: "rare" },
     { id: "growing", kw: "growing", cls: "Giantess", cost: 4, tier: "epic" },
     { id: "free_use", kw: "free_use", cls: "Toy", cost: 3 }, { id: "underdog", kw: "underdog", cls: "Toy", cost: 3 },
     { id: "failed", kw: "failed", cls: "Toy", cost: 4, tier: "epic" },
@@ -201,7 +202,7 @@ const Climb = (() => {
      buy a head start instead: one of your class's simpler abilities (HEAD), or a faction to belong to from the first
      duel. One or the other, not both. Anything that doesn't add up starts as the plain even card. */
   const POINTS = 8, HEAD_START = 4;
-  const HEAD = { Giantess: ["crush", "house_edge"], Toy: ["underdog", "free_use"], Sylph: ["loyal", "devoted"] };
+  const HEAD = { Giantess: ["crush", "tiebreak"], Toy: ["underdog", "free_use", "tiebreak"], Sylph: ["loyal", "devoted", "tiebreak"] };
   function opening({ cls = "", sides, kw = null, faction = null } = {}) {
     kw = HEAD[cls]?.includes(kw) ? kw : null;
     faction = !kw && FACTIONS.includes(faction) ? faction : null;
@@ -273,7 +274,7 @@ const Climb = (() => {
   const price = (run, p) => Math.min(4, p.cost + (knows(run).length ? SECOND : 0));
   function path(run, rng = Math.random) {
     if (knows(run).length >= ABILITIES) return null;
-    const list = PATHS.filter(p => !knows(run).includes(p.kw) && (p.cls ? p.cls === run.sig.cls : p.faction === run.sig.faction)
+    const list = PATHS.filter(p => !knows(run).includes(p.kw) && (p.any || (p.cls ? p.cls === run.sig.cls : p.faction === run.sig.faction))
       && (p.kw !== "macro" || run.sig.sides.includes("claw")));        // Macro stamps where a claw points: no use without one
     let at = rng() * list.reduce((n, p) => n + (RARE[p.tier] ?? 1), 0);
     const p = list.find(x => (at -= RARE[x.tier] ?? 1) < 0) ?? list[list.length - 1];
@@ -447,9 +448,13 @@ const Climb = (() => {
   /* buying in the shop: true if it went through (the caller applies it) */
   const buy = (run, item) => run.coins >= item.cost && (tally(run).spent += item.cost, run.coins -= item.cost, item.kind === "train" && (run.lessons = (run.lessons || 0) + 1), true);
   /* does the opponent go first, by the luck of the draw? You always do with the perk */
-  const setup = run => ({ ...(has(run, "first") ? { first: run.second ? 1 : 0 } : {}) });        // a faction duel is fought on an ordinary board: the ×2 is worth 2 to anyone
+  /* House Edge works here as anywhere: bring Meg and you choose too, unless they brought her as well (then it's the coin
+     again). If only they did, they take second. The perk always chooses. */
+  const edge = hand => (hand || []).some(c => c && [c.keyword, ...(c.kws || [])].includes("house_edge"));
+  const calls = (run, mine, theirs) => has(run, "first") || (edge(mine) && !edge(theirs));
+  const setup = (run, mine, theirs) => calls(run, mine, theirs) ? { first: run.second ? 1 : 0 } : edge(theirs) && !edge(mine) ? { first: 0, why: "House Edge: they chose to play second" } : {};        // a faction duel is fought on an ordinary board: the ×2 is worth 2 to anyone
 
-  return { NERVE, LEVELS, level, nerve, SYMBOL_AT, CAP, GROWTH, POINTS, HEAD_START, HEAD, opening, ABILITIES, BURN, burn, burns, knows, path, tally, ROSTER, DISTRICTS, ROWS, LANES, STOPS, PERKS, QUIRKS, PATHS, PLACES, CLASSES, SYMBOLS, FACTIONS, QUIT_COST,
-    start, chart, choices, row, enter, foe, rewards, growth, grow, apply, fought, quit, onward, buy, setup, sigCard, roster, hand, dismiss, has, look, power };
+  return { NERVE, COINS, PRICE, LEVELS, level, nerve, SYMBOL_AT, CAP, GROWTH, POINTS, HEAD_START, HEAD, opening, ABILITIES, BURN, burn, burns, knows, path, tally, ROSTER, DISTRICTS, ROWS, LANES, STOPS, PERKS, QUIRKS, PATHS, PLACES, CLASSES, SYMBOLS, FACTIONS, QUIT_COST,
+    start, chart, choices, row, enter, foe, rewards, growth, grow, apply, fought, quit, onward, buy, setup, calls, sigCard, roster, hand, dismiss, has, look, power };
 })();
 if (typeof module !== "undefined") module.exports = Climb;

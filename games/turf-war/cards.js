@@ -18,37 +18,82 @@ const badges = c => c.factions.filter(f => FACTION[f]).map(f => `<u title="${esc
 /* Art appears when it has loaded; until then there's a silhouette.
    The art files are full-size drawings, and a phone or tablet can't hold a page of them in memory (an iPad reloads the page,
    then gives up). So: a picture is only fetched when its card comes near the screen, two at a time, and once it's in it is
-   redrawn at the size the card shows it and the big one is let go. */
-const waiting = [], SHARP = 1.3;
-let busy = 0;
-const near = "IntersectionObserver" in window && new IntersectionObserver(seen => { for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); waiting.push(s.target.fetchArt); next(); } }, { rootMargin: "500px" });
+   redrawn at the size the card shows it and the big one is let go.
+   The small copies are kept (KEEP of them, the least recently used dropped first). The Climb redraws its screens all the
+   time, the same cards again and again, and without this every redraw fetched and unpacked each full-size picture anew:
+   the longer a run went, and the more cards on a screen (the shops), the further behind it fell. A picture asked for by a
+   screen that has since gone is skipped. */
+const waiting = [], SHARP = 1.3, KEEP = 160, BIG = 420 * 760, kept = new Map(), watched = new Set();
+let busy = 0, sweeping = 0;
+const near = "IntersectionObserver" in window && new IntersectionObserver(seen => { for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); watched.delete(s.target); waiting.push(s.target.fetchArt); next(); } }, { rootMargin: "500px" });
 function next() {
   while (busy < 2 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; next(); }); }
 }
-function small(box, i) {
-  const r = box.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), w = (r.width || 300) * dpr, h = (r.height || 420) * dpr;
-  const fit = [w / i.naturalWidth, h / i.naturalHeight], k = SHARP * (getComputedStyle(i).objectFit === "cover" ? Math.max(...fit) : Math.min(...fit));
+/* how much smaller than the picture (wide w, high h) the box shows it */
+function scale(box, el, w, h) {
+  const r = box.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), fit = [(r.width || 300) * dpr / w, (r.height || 420) * dpr / h];
+  return SHARP * (getComputedStyle(el).objectFit === "cover" ? Math.max(...fit) : Math.min(...fit));
+}
+/* A drawing surface nobody shows any more is handed back at once. A tablet only allows a page so much of these in total,
+   and is slow to notice the ones that were thrown away: past the limit new pictures simply come out blank. */
+const free = c => { if (c && !c.isConnected) c.width = c.height = 0; };
+function remember(url, c, w, h, box) {
+  const was = kept.get(url);
+  if (was && was.c !== c) { if (was.c.width * was.c.height > c.width * c.height && c.width * c.height > 0) return; free(was.c); }        // never swap a sharper copy for a blurrier one
+  kept.delete(url); kept.set(url, { c, w, h, box: box ?? was?.box });
+  if (kept.size > KEEP) { const [old, gone] = kept.entries().next().value; kept.delete(old); free(gone.c); }
+}
+function small(box, i, url) {
+  const k = scale(box, i, i.naturalWidth, i.naturalHeight);
   if (!(k < .8)) return;                    // already about the right size
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
   c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+  if (c.width * c.height <= BIG) remember(url, c, i.naturalWidth, i.naturalHeight, box);        // a card opened up to full size isn't worth holding on to
   i.replaceWith(c); i.onload = i.onerror = null; i.src = "";        // lets the browser drop the full-size picture
+}
+/* the kept copy, if it's sharp enough for this box: no fetching, no unpacking */
+function again(box, url, then) {
+  const hit = kept.get(url);
+  if (!hit || !hit.c.width) return false;
+  /* If the screen that last showed the kept copy is gone (the usual case: the same screen drawn again), this card takes
+     that very copy: nothing new is made. Only a picture shown twice at once gets a second surface. */
+  const spare = !hit.c.isConnected, c = spare ? hit.c : document.createElement("canvas");
+  box.append(c);
+  if (hit.c.width < hit.w * scale(box, c, hit.w, hit.h) * .8) { c.remove(); return false; }        // this box shows it bigger than the copy is
+  if (spare) { const old = hit.box; hit.box = box; if (old && old !== box) { old.classList.remove("ok"); if (near && old.fetchArt) { near.observe(old); watched.add(old); } } }        // (its old card, if it's ever shown again, asks afresh)
+  else { c.width = hit.c.width; c.height = hit.c.height; c.getContext("2d").drawImage(hit.c, 0, 0); }
+  remember(url, hit.c, hit.w, hit.h);
+  box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * hit.h / hit.w).toFixed(3));
+  then?.({ naturalWidth: hit.w, naturalHeight: hit.h }); box.classList.add("ok");
+  /* A box can still be growing when its card is made (a card opening up to full size). Look again once it has settled:
+     if it shows the picture bigger than the copy is, fetch the real thing and swap it in */
+  setTimeout(() => { try { if (box.isConnected && c.isConnected && c.width < hit.w * scale(box, c, hit.w, hit.h) * .8) { waiting.push(() => box.fetchArt(true)); next(); } } catch { /* the copy stays */ } }, 450);
+  return true;
 }
 function photo(box, url, then) {
   if (!url) return;
-  box.fetchArt = () => new Promise(done => {
+  box.fetchArt = fresh => new Promise(done => {
+    if (!box.isConnected) return done();        // the screen it was for has been redrawn
+    try { if (fresh !== true && again(box, url, then)) return done(); } catch { /* fetch it, then */ }
     const i = new Image();
     i.alt = ""; i.draggable = false; i.decoding = "async";
     i.onload = () => {
+      if (!box.isConnected) { i.src = ""; return done(); }
       // wide art on a giant card is short: it stands on the panel, not in mid-air
       box.style.setProperty("--low", Math.max(0, 1.05 - 1.14 * i.naturalHeight / i.naturalWidth).toFixed(3));
+      for (const old of box.querySelectorAll(":scope > canvas, :scope > img")) { old.remove(); if (old.tagName === "CANVAS" && ![...kept.values()].some(k => k.c === old)) free(old); }        // a smaller copy shown meanwhile
       box.append(i); then?.(i);
-      try { small(box, i); } catch { /* keep the picture as it came */ }
+      try { small(box, i, url); } catch { /* keep the picture as it came */ }
       box.classList.add("ok"); done();
     };
     i.onerror = () => done(); i.src = url;
   });
-  if (near) near.observe(box); else { waiting.push(box.fetchArt); next(); }
+  if (!near) { waiting.push(box.fetchArt); return next(); }
+  near.observe(box); watched.add(box);
+  // a card whose picture is already kept shows it at once, as soon as it's on the page: no wait, no flicker of the silhouette
+  if (kept.has(url)) queueMicrotask(() => { try { if (box.isConnected && watched.has(box) && again(box, url, then)) { near.unobserve(box); watched.delete(box); } } catch { /* the usual way, then */ } });
+  if (watched.size > 400 && !sweeping) sweeping = setTimeout(() => { sweeping = 0; for (const b of watched) if (!b.isConnected) { near.unobserve(b); watched.delete(b); } }, 3000);        // screens that were redrawn before their cards were ever seen
 }
 /* "+3 on every side" as one symbol: a four-pointed star (one point per side) with the number in it */
 const boost = n => `<span class="st" role="img" aria-label="${n} on every side"><u style="${mask("star")}"></u><b${n[0] === "+" ? "" : ' class="neg"'}>${n}</b></span>`;
