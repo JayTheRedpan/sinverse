@@ -13,9 +13,14 @@ const Builder = (() => {
   const SIDE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 9, 8: 11, 9: 14, 10: 20, claw: 16, shield: 12 };
   const SHIELD_AGAIN = 10;               // every shield after the first costs this much more
   // the ones that belong to a single character aren't in here
-  const ABILITY = { macro: 1, loyal: 4, devoted: 4, huntress: 4, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, underdog: 18, free_use: 23 };
+  const ABILITY = { macro: 1, loyal: 4, devoted: 4, huntress: 2, crush: 5, iron_grip: 5, unity: 5, pack_hunt: 8, underdog: 18, free_use: 23 };
+  /* Belonging to a faction is worth something by itself: the card counts for its faction's abilities and captains (a Pack
+     card feeds Pack Hunt, a SinCorp card closes an Iron Grip line...). In a build made for it that measured at three or
+     four points of numbers, and nothing outside one, so it costs about half that. Each faction a card is in costs it. */
+  const FACTION_COST = 2, PLAYED = ["SinCorp", "The Pack", "The Paws", "The Resistance"];        // the factions that do something in the game
+  const factions = d => [d.faction].flat().filter(f => PLAYED.includes(f)).length;
   /* who may have what: a class's own abilities, and each faction's */
-  const ONLY = { crush: { cls: "Giantess" }, macro: { cls: "Giantess" }, loyal: { cls: "Sylph" }, devoted: { cls: "Sylph" }, free_use: { cls: "Toy" }, underdog: { cls: "Toy", faction: "The Resistance" },
+  const ONLY = { crush: { cls: "Giantess" }, macro: { cls: "Giantess" }, loyal: { cls: "Sylph" }, devoted: { cls: "Sylph" }, free_use: { cls: "Toy" }, underdog: { cls: "Toy" },
     pack_hunt: { faction: "The Pack" }, unity: { faction: "The Resistance" }, huntress: { faction: "The Paws" }, iron_grip: { faction: "SinCorp" } };
   const needs = k => { const r = ONLY[k]; return !r ? "" : r.cls && r.faction ? `${r.faction} ${r.cls} only` : `${r.cls ?? r.faction} only`; };
   const allowed = (k, d) => { const r = ONLY[k]; return !r || ((!r.cls || d.cls === r.cls) && (!r.faction || [d.faction].flat().includes(r.faction))); };
@@ -30,7 +35,7 @@ const Builder = (() => {
 
   function cost(d) {
     return d.sides.reduce((n, v) => n + SIDE[v], 0) + Math.max(0, d.sides.filter(v => v === "shield").length - 1) * SHIELD_AGAIN +
-      (d.ability === "custom" ? SIZES[d.size][0] : ABILITY[d.ability] || 0) + (bonded(d) ? bondCost(d.gains) : 0);
+      (d.ability === "custom" ? SIZES[d.size][0] : ABILITY[d.ability] || 0) + (bonded(d) ? bondCost(d.gains) : 0) + FACTION_COST * factions(d);
   }
   /* whatever comes in from a link or the browser's memory: only what makes sense stays */
   function clean(d) {
@@ -118,11 +123,11 @@ const Builder = (() => {
     const icon = (n, colour, label) => `<u class="i" role="img" aria-label="${label}" style="${mask(n)};--fc:${colour}"></u>`;
     const WORDS = [["claw", icon("claw", "var(--claw)", "claw")], ["shield", icon("shield", "var(--shield)", "shield")], ...CLASSES.map(c => [c, `<u class="k">${c}</u>`]), ...Object.entries(FACTION).map(([f, [n, colour]]) => [f, icon(n, colour, f)])];
     box.innerHTML = `<div class="b-form">
-      <p class="b-lead">Make a card for your own character. Numbers, symbols and abilities cost points, and a rarer card has more to spend.</p>
+      <p class="b-lead">Make a card for your own character. Numbers, symbols, abilities and factions cost points, and a rarer card has more to spend.</p>
       <h2>Character</h2><div class="b-facts">${field("name", "Name", 'maxlength="20" placeholder="Your card"')}${field("species", "Species", 'maxlength="24"')}${field("role", "Title", 'maxlength="24" placeholder="Security Guard"')}
         <div class="fld"><span>Height</span><div class="b-tall"><input id="b-feet" type="number" min="0" max="9999" inputmode="numeric" aria-label="Feet" /> ft <input id="b-inches" type="number" min="0" max="11" inputmode="numeric" aria-label="Inches" /> in</div></div>
         <label class="fld"><span>Class</span><select id="b-cls">${opt("", "")}${CLASSES.map(c => opt(c, c)).join("")}</select></label></div>
-      <div class="fld b-gap"><span>Factions, up to two</span><div class="b-pick" id="b-faction" role="group" aria-label="Factions, up to two"><button class="b" data-v="" style="--rc:var(--accent)">None</button>${Object.entries(FACTION).map(([f, [n, colour]]) => `<button class="b" data-v="${f}" style="--rc:${colour}">${icon(n, colour, "")} ${f}</button>`).join("")}</div></div>
+      <div class="fld b-gap"><span>Factions, up to two. ${FACTION_COST} points each</span><div class="b-pick" id="b-faction" role="group" aria-label="Factions, up to two"><button class="b" data-v="" style="--rc:var(--accent)">None</button>${Object.entries(FACTION).map(([f, [n, colour]]) => `<button class="b" data-v="${f}" style="--rc:${colour}">${icon(n, colour, "")} ${f}</button>`).join("")}</div></div>
       <h2>Picture</h2><div class="row b-art"><button class="b" id="b-choose">Choose a picture</button><button class="b" id="b-noart" hidden>Remove it</button><input type="file" id="b-file" accept="image/png,image/jpeg,image/webp" hidden /></div>
       <p class="hint">A character with a see-through background looks best. Your picture stays on your device and isn't uploaded.</p>
       <h2>Rarity</h2><div class="b-abilities" id="b-rarity" role="group" aria-label="Rarity">${Object.entries(BUDGET).map(([r, n]) => `<button data-v="${r}" style="--rc:${RARE[r]}"><b>${r}</b><span>${ABOUT[r]}</span><i>${n}</i></button>`).join("")}</div>
@@ -292,5 +297,5 @@ const Builder = (() => {
     fill(); draw(); list();
     return { hand, saved, edit, add, get name() { return d.name.trim(); }, get made() { return !!d.name.trim() || d.sides.some(v => v !== 0); }, load(code) { const x = unpack(code); if (!x) return toast("That card link doesn't work"); drop(); d = x; cur = null; keep(); fill(); draw(); list(); toast(`Here's ${d.name.trim() || "the card"}. Change anything you like`); } };
   }
-  return { init, cost, clean, pack, unpack, card, dress, BUDGET, ABILITY };
+  return { init, cost, clean, pack, unpack, card, dress, BUDGET, ABILITY, FACTION_COST };
 })();
