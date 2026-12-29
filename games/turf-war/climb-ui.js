@@ -179,8 +179,9 @@ const ClimbUI = (() => {
   }
   function create() {
     /* the card you made last time is filled in again (name, species, picture, class): change what you like, or just start */
-    const kept = store.get("card", null) ?? {};
+    const kept = store.get("climbcard", null) ?? {};
     const mine = { name: String(kept.name ?? store.get("name", "")).slice(0, 24), species: String(kept.species ?? "").slice(0, 30), cls: Climb.CLASSES.some(c => c.id === kept.cls) ? kept.cls : "Giantess", art: typeof kept.art === "string" ? kept.art : "", solid: !!kept.solid, level: Climb.LEVELS.some(l => l.id === store.get("level", "")) ? store.get("level") : "normal" };
+    Object.assign(mine, (({ sides, kw, faction }) => ({ sides, kw, faction }))(Climb.opening({ cls: mine.cls, sides: kept.sides, kw: kept.kw, faction: kept.faction })));        // how the card starts: its numbers and any head start, as last time if that still adds up
     show(`<h2>The Climb</h2><p>Fight your way through three mega-cities with a card of your own, and face the Matriarch of each. You start weak, with four rookies beside you. Every win makes you stronger, and every duel wears down your Nerve. At 0 the run is over.</p>
       <div class="c-make"><div class="c-me"></div><div class="c-form">
         <label><span>Your card's name</span><input id="c-name" maxlength="24" autocomplete="off" /></label>
@@ -188,19 +189,32 @@ const ClimbUI = (() => {
         <div class="c-pic"><label class="go alt">Use your own picture<input id="c-art" type="file" accept="image/*" hidden /></label><button class="c-x" data-do="noart" hidden>Remove it</button></div>
         <p class="hint">The picture stays in this browser. A cut-out with a see-through background looks best.</p></div></div>
       <h3>Your class, for the whole run</h3><div class="c-classes">${Climb.CLASSES.map(c => `<button class="c-class" data-cls="${c.id}"><b>${c.id}</b><span>${esc(c.say)}</span></button>`).join("")}</div>
+      <h3>Your card's numbers <small class="c-left"></small></h3><div class="c-alloc">${SIDE.map((n, i) => `<div class="c-step" data-i="${i}"><span>${n}</span><button data-d="-1" aria-label="${n} down">−</button><b></b><button data-d="1" aria-label="${n} up">+</button></div>`).join("")}</div>
+      <h3>A head start</h3><p class="hint">Costs ${Climb.HEAD_START} of your ${Climb.POINTS} points. An ability or a faction, not both.</p><div class="c-heads"></div>
       <h3>How hard</h3><div class="c-classes c-levels">${Climb.LEVELS.map(l => `<button class="c-class" data-level="${l.id}"><b>${l.name} · ${l.nerve} Nerve</b><span>${esc(l.say)}</span></button>`).join("")}</div>
       <button class="go" data-do="begin">Start the climb</button><button class="go alt" data-do="close">Not now</button>${CODE("Your last reward code")}`);
     const last = store.get("claim", null);                    // from the run before, while it's still good
     if (last?.code && Date.now() - last.at < Claim.DAYS * 864e5) codeBox($(".c-code", box()), last.code);
     const preview = () => {
-      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [2, 2, 2, 2], kw: null, faction: null, bond: null } }, by)));
+      const budget = Climb.opening(mine).budget, left = budget - mine.sides.reduce((a, b) => a + b, 0);
+      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [...mine.sides], kws: mine.kw ? [mine.kw] : [], kw: null, faction: mine.faction, bond: null } }, by)));
+      $(".c-left", box()).textContent = left ? `${left} ${left === 1 ? "point" : "points"} left to place` : "all placed"; $(".c-left", box()).classList.toggle("due", left > 0);
+      $$(".c-step", box()).forEach(st => { const v = mine.sides[+st.dataset.i]; $("b", st).textContent = v; $("[data-d='-1']", st).disabled = v <= 0; $("[data-d='1']", st).disabled = left <= 0 || v >= Climb.CAP; });
+      const heads = [["", "", "Nothing extra", `All ${Climb.POINTS} points go on numbers.`], ...(Climb.HEAD[mine.cls] ?? []).map(k => ["kw", k, Turf.ABILITIES[k][0], Turf.ABILITIES[k][1]]), ...Climb.FACTIONS.map(f => ["faction", f, f.replace(/^The /, ""), "Start as one of them."])];
+      $(".c-heads", box()).innerHTML = heads.map(([kind, id, name, say]) => `<button class="c-head" data-kind="${kind}" data-id="${esc(id)}" aria-pressed="${kind === "kw" ? mine.kw === id : kind === "faction" ? mine.faction === id : !mine.kw && !mine.faction}"><b>${esc(name)}</b><span>${tell(say)}</span></button>`).join("");
+      $$(".c-head", box()).forEach(b => b.onclick = () => { head(b.dataset.kind, b.dataset.id); preview(); });
+      $("[data-do=begin]", box()).disabled = left !== 0;
       $$(".c-class", box()).forEach(b => b.setAttribute("aria-pressed", b.dataset.level ? b.dataset.level === mine.level : b.dataset.cls === mine.cls));
       $("[data-do=noart]", box()).hidden = !mine.art;
     };
+    /* a head start changes how many points there are, so the numbers start over as an even spread; so does a class whose
+       abilities the chosen one isn't among */
+    const head = (kind, id) => { mine.kw = kind === "kw" ? id : null; mine.faction = kind === "faction" ? id : null; mine.sides = Climb.opening({ cls: mine.cls, kw: mine.kw, faction: mine.faction }).sides; };
+    $$(".c-step button", box()).forEach(b => b.onclick = () => { mine.sides[+b.parentElement.dataset.i] += +b.dataset.d; preview(); });
     $("#c-name").value = mine.name; $("#c-species").value = mine.species;
     $("#c-name").oninput = e => { mine.name = e.target.value.trim(); preview(); };
     $("#c-species").oninput = e => { mine.species = e.target.value.trim(); preview(); };
-    $$(".c-class", box()).forEach(b => b.onclick = () => { if (b.dataset.level) { mine.level = b.dataset.level; store.set("level", mine.level); } else mine.cls = b.dataset.cls; preview(); });
+    $$(".c-class", box()).forEach(b => b.onclick = () => { if (b.dataset.level) { mine.level = b.dataset.level; store.set("level", mine.level); } else { mine.cls = b.dataset.cls; if (mine.kw && !Climb.HEAD[mine.cls]?.includes(mine.kw)) head("", ""); } preview(); });
     $("#c-art").onchange = async e => {
       const f = e.target.files[0]; e.target.value = "";
       if (!f) return;
@@ -210,7 +224,7 @@ const ClimbUI = (() => {
     $("[data-do=begin]", box()).onclick = () => {
       if (!mine.name) return toast("Give your card a name first");
       // the run keeps its own copy of the picture, and a browser only gives a site so much room: a very big one isn't kept twice
-      store.set("card", { name: mine.name, species: mine.species, cls: mine.cls, ...(mine.art.length < 1.2e6 ? { art: mine.art, solid: mine.solid } : {}) });
+      store.set("climbcard", { name: mine.name, species: mine.species, cls: mine.cls, sides: mine.sides, kw: mine.kw, faction: mine.faction, ...(mine.art.length < 1.2e6 ? { art: mine.art, solid: mine.solid } : {}) });
       run = Climb.start(mine); caught(); save(); draw();
     };
     preview();
@@ -327,11 +341,11 @@ const ClimbUI = (() => {
       next = null; draw();
     };
     Duel.start(Climb.hand(run, by), cards, foe.play, back, {
-      foe: { name: foe.name, hand: foe.hand }, setup: Climb.setup(run), tag: { text: `${place().name} · ${run.nerve} Nerve`, kind: "std" },
+      foe: { name: foe.name, hand: foe.hand }, look: foe.look, setup: Climb.setup(run), tag: { text: `${place().name} · ${run.nerve} Nerve`, kind: "std" },
       again: () => Duel.quit(),
       after: ({ won, box: b }) => {
         const coins = run.coins, nerve = run.nerve;
-        Climb.fought(run, won, Duel.state.match.score()[1], cards); run.fighting = run.left = false; save();
+        Climb.fought(run, won, Duel.state.match.score()[1], cards, undefined, Duel.state.match.takes); run.fighting = run.left = false; save();
         // what the duel cost shows here; anything won back on top of it (a boss, a perk) shows on the next screen
         const left = Math.max(0, nerve - run.last.cost), gain = run.coins - coins, tale = el("div", "c-tale", meter(nerve) + (gain ? purse(0) : ""));
         const say = run.over === "lost" ? "That was the last of your Nerve." : run.over === "won" ? "Sin’s chosen are beaten. She lets you stay." : won ? "" : "You can try that stop again, or take another road.";
@@ -347,7 +361,7 @@ const ClimbUI = (() => {
   /* a reward that needs sides picked: one for a symbol (a side that's high enough), two for training, and two to pay for an ability */
   function sides(o, done) {
     const want = o.n ?? (o.needs === "sides2" ? 2 : 1), got = [], s = run.sig.sides, pays = o.kind === "path" || o.kind === "burn", change = pays ? `−${o.cost ?? 1}` : "+1";
-    const open = i => Number.isInteger(s[i]) && (o.kind === "train" ? s[i] < 10 : o.kind === "symbol" ? s[i] >= Climb.SYMBOL_AT : pays ? s[i] > 0 : true);
+    const open = i => Number.isInteger(s[i]) && (o.kind === "train" ? s[i] < Climb.CAP : o.kind === "symbol" ? s[i] >= Climb.SYMBOL_AT : pays ? s[i] > 0 : true);
     const need = Math.min(want, [0, 1, 2, 3].filter(open).length);
     if (!need) return done([]);        // nothing left to pay with or to change
     show(`${top()}<h2>${esc(o.name)}</h2><p>${tell(o.say)} Pick ${["", "a side", "two sides", "three sides", "four sides"][need]}${pays ? " to pay with" : ""}.</p>
@@ -418,8 +432,8 @@ const ClimbUI = (() => {
       return;
     }
     if (w.grow) {
-      show(`${top()}<h2>${esc(run.sig.name)} grows</h2><p>Every win makes your card a little stronger. Pick the side that gets +${w.grow.by}.</p>
-        <div class="c-cross"><div class="c-me"></div>${w.grow.sides.map(i => `<button class="c-pick grow p${i}" data-i="${i}">${SIDE[i]}<b>+${Math.min(w.grow.by, 10 - s[i])}</b></button>`).join("")}</div>`);
+      show(`${top()}<h2>${esc(run.sig.name)} grows</h2><p>Winning a hard duel makes your card grow. Pick the side that gets +${w.grow.by}. No side goes past ${Climb.CAP}.</p>
+        <div class="c-cross"><div class="c-me"></div>${w.grow.sides.map(i => `<button class="c-pick grow p${i}" data-i="${i}">${SIDE[i]}<b>+${Math.min(w.grow.by, Climb.CAP - s[i])}</b></button>`).join("")}</div>`);
       $(".c-me", box()).append(bigEl(me()));
       $$(".c-pick", box()).forEach(b => b.onclick = () => {
         const i = +b.dataset.i, by = w.grow.by;
@@ -453,13 +467,38 @@ const ClimbUI = (() => {
   }
 
   /* ------------------------------------------------------------------ the end -- */
+  /* the run in numbers, for the end screen: how rough it was, and what your card ended up with */
+  function summary() {
+    const st = Climb.tally(run), s = run.sig, n = (v, one, many) => `${v} ${v === 1 ? one : many ?? one + "s"}`;
+    const tries = Object.entries(st.tries).sort((a, b) => b[1] - a[1])[0], stop = tries && tries[1] > 1 ? (([d, , k]) => `${Climb.STOPS[k] ?? "A duel"} in ${Climb.PLACES[d]?.name ?? "a city"}`)(tries[0].split(":")) : "";
+    const mate = s.bond && by.get(s.bond.with), perks = run.perks.map(p => Climb.PERKS.find(x => x.id === p)?.name).filter(Boolean), abilities = Climb.knows(run).map(k => Turf.ABILITIES[k][0]);
+    const rows = [
+      ["Difficulty", Climb.level(run).name],
+      ["Duels", `${n(run.wins, "win")}, ${n(run.losses, "loss", "losses")}${st.quits ? ` (${n(st.quits, "walked out", "walked out")})` : ""}`],
+      ["Cards captured", `${st.taken} taken, ${st.lost} lost`],
+      ["Flawless wins", `${st.clean} (the opponent scored nothing)`],
+      ["Nerve", `${st.nerveLost} lost, ${st.nerveBack} won back`],
+      ["Dig deep", run.digs ? `${n(run.digs, "point")} given up for ${st.dugNerve} Nerve` : "never"],
+      ...(stop ? [["Toughest stop", `${stop}: ${tries[1]} tries`]] : []),
+      ["Coins", `${st.coins} earned, ${st.spent} spent`],
+      ["Stops", ["shop", "rest", "event"].map(k => n(st.stops[k] ?? 0, Climb.STOPS[k].toLowerCase())).join(", ")],
+      ["Team", `${n(run.roster.length, "card")} besides your own`],
+      ["Abilities", abilities.join(" and ") || "none"],
+      ["Bond", mate ? mate.name : "none"],
+      ["Perks", perks.join(", ") || "none"],
+      ["Faction", s.faction ?? "none"]];
+    return `<h3 class="c-sum-h">Your run</h3><dl class="c-sum">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  }
   function over() {
     const won = run.over === "won", c = me(), s = run.sig;
     const line = `${won ? "Climbed all three cities" : `Reached ${place().name}`} · ${run.wins} ${run.wins === 1 ? "win" : "wins"}, ${run.losses} ${run.losses === 1 ? "loss" : "losses"}`;
     show(`<h2>${won ? "The cities are yours" : "The climb ends here"}</h2><p>${esc(line)}</p><div class="c-me final"></div><p hidden>Right-click the card (or hold your finger on it) to copy or save it.</p>
-      ${CODE("Reward code")}
+      <h3 class="c-sum-h">${won ? "The team that did it" : "Your team"}</h3><div class="c-crew"></div>
+      ${CODE("Reward code")}${summary()}
       <div><button class="go" data-do="new">New run</button><button class="go alt" data-do="close">Close</button></div>`);
     const frame = $(".c-me", box()), card = bigEl(c); frame.append(card);
+    // the four who fought beside it, smaller: the card of your own stays the one the eye goes to. Tap one to read it
+    for (const mate of Climb.hand(run, by).filter(x => x.key !== c.key)) { const e = bigEl(mate); e.onclick = () => zoom(mate); $(".c-crew", box()).append(e); }
     // the card as a real picture, so it can be copied or saved the usual way. Until it's drawn (or if that fails) the card itself shows
     setTimeout(() => CardPicture.make(c, c.sides, "").then(({ blob }) => {
       if (!frame.isConnected) return;
@@ -470,9 +509,11 @@ const ClimbUI = (() => {
     /* A reward code for Sini, once a city has fallen: which city you got through, and how many duels you won. It's made once
        and kept with the run, so looking again shows the same code. */
     const cities = won ? Climb.DISTRICTS : run.district, slot = $(".c-code", box());
-    if (cities > 0 && run.claim) codeBox(slot, run.claim);
+    const seen = mine => { mine.seen = true; if (run === mine) save(); };        // from here on a reload starts fresh (see open)
+    if (cities === 0) seen(run);
+    if (cities > 0 && run.claim) { codeBox(slot, run.claim); seen(run); }
     // the reward code carries what it's worth, which depends on the level (LEVELS in climb.js)
-    else if (cities > 0) { const mine = run; Claim.make("climb", cities, Climb.level(run).pays[cities - 1]).then(code => { mine.claim = code; store.set("claim", { code, at: Date.now() }); if (run === mine) save(); codeBox(slot, code); }).catch(x => console.error(x)); }
+    else if (cities > 0) { const mine = run; Claim.make("climb", cities, Climb.level(run).pays[cities - 1]).then(code => { mine.claim = code; store.set("claim", { code, at: Date.now() }); seen(mine); if (run === mine) save(); codeBox(slot, code); }).catch(x => console.error(x)); }
   }
   /* Fill a reward code box and show it. The last code is also kept on its own for as long as it's good, so it can still be
      copied from the first screen after the finished run is gone. */
@@ -505,7 +546,11 @@ const ClimbUI = (() => {
       run.perks = run.perks.filter(p => Climb.PERKS.some(x => x.id === p));
     }
     caught();
-    if (run?.over) { run = null; store.set("climb", null); changed?.(); }        // a finished run isn't one to come back to
+    /* A finished run isn't one to come back to, once its end screen has been shown and its reward code made. Until then it's
+       kept: the page can close between the last duel and that screen (a refresh, a phone clearing the tab), and the code is
+       made there. Dropping the run at that point lost the code and the summary with it. */
+    if (run?.over && run.seen) { run = null; store.set("climb", null); changed?.(); }
+    else if (run?.over) run.wait = { kind: "over" };
     if (run?.fighting) {                     // the page closed in the middle of a duel (a reload, a phone clearing the tab)
       run.fighting = false;
       if (run.left) { Climb.quit(run); run.note = `You left in the middle of a duel again: ${Climb.QUIT_COST} Nerve.`; }

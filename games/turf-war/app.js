@@ -377,7 +377,8 @@
     ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.dierdra.marian.enforcer.enforcer"],
     ["Company Line", "Whatever stands next to Leona counts as SinCorp, so Iron Grip closes lines it never could.", "leona.marian.dierdra.enforcer.enforcer"],
     ["The Resistance", "Keep them side by side and they can't be captured. Saboteur takes down their biggest numbers.", "libby.adhara.anchor.anchor.smuggler"],
-    ["Paws and toys", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.popo.juxta.tracker.trapper"],
+    ["The Paws", "Anything next to Popo is as good as surrounded: play a Flank card beside it and it's yours.", "popo.lady.tracker.tracker.trapper"],
+    ["Jay and friends", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.lady.juxta.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];
   /* ---- Setting up a match. Two questions: who you play (MODES) and with what cards (FORMATS).
      A new way to play, like the roguelike, is one more line in MODES plus, if it needs

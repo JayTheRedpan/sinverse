@@ -17,7 +17,7 @@ function motion(el, frames, options) {
   return Promise.race([a.finished.catch(() => { }), new Promise(r => setTimeout(r, ms + 250))]).then(() => { try { if (a.playState !== "finished") a.finish(); } catch { /* already gone */ } });
 }
 const ME = 0, FOE = 1;
-let match, team, pool, leave, level = 1.1, busy = true, picked = null, game = 0;
+let match, team, pool, leave, level = 1.1, ahead = null, busy = true, picked = null, game = 0;
 let how = {}, foe = { name: "Sini" }, net = null, inbox = [], wake = null;
 
 function about(c) {
@@ -160,10 +160,15 @@ async function incoming(id) {
 /* Iron Grip lets you take one enemy card from anywhere. With more than one to choose
    from, the board waits for a tap on one of them. */
 let choosing = null;
-function choose(list, say = '<span><b>Iron Grip.</b> Tap the enemy card to capture.</span>') {
+/* The game stops here until you tap a space, and a board that has stopped looks frozen. So it says so loudly: the ability's
+   name flashes across the board (and again every few seconds while it waits), and the line under the board pulses. */
+function choose(list, say = '<span><b>Iron Grip.</b> Tap the enemy card to capture.</span>', title = "Iron Grip", small = "Your pick: tap a glowing card") {
   tiles().forEach((t, i) => t.classList.toggle("target", list.includes(i)));
   info(say); sound("boost");
-  return new Promise(done => { choosing = { list, done: i => { choosing = null; tiles().forEach(t => t.classList.remove("target")); done(i); } }; });
+  const line = $(".info"), flash = () => { banner(title, small, 1500); };
+  line.classList.add("ask"); flash();
+  const again = setInterval(flash, 6000);
+  return new Promise(done => { choosing = { list, again, done: i => { choosing = null; clearInterval(again); line.classList.remove("ask"); tiles().forEach(t => t.classList.remove("target")); done(i); } }; });
 }
 async function play(index, tile, sum, target = null, lift = null) {
   const id = game, who = match.team, turn = match.turn, before = match.cells.map((c, i) => c && match.safe(i));
@@ -202,7 +207,7 @@ async function play(index, tile, sum, target = null, lift = null) {
     }
     if (can.length > 1) { target = await choose(can); if (id !== game) return; }
     // Island Time: which card next to her goes to your hand. Her own space = nobody
-    if (near.length) { const pick = await choose([...near, tile], '<span><b>Island Time.</b> Tap a card next to her to take it into your hand, or tap her own space to take nobody.</span>'); if (id !== game) return; if (pick !== tile) lift = pick; }
+    if (near.length) { const pick = await choose([...near, tile], '<span><b>Island Time.</b> Tap a card next to her to take it into your hand, or tap her own space to take nobody.</span>', "Island Time", "Your pick: tap a card to take, or her own space"); if (id !== game) return; if (pick !== tile) lift = pick; }
   }
   const r = match.play(index, tile, target, lift);        // Sini decides for herself (lift = null)
   if (net && mine) net.send({ t: "move", n: turn, i: index, tile, g: r.grip, l: r.lift ?? -1, sum: digest(who) });
@@ -318,7 +323,7 @@ async function next(last) {
   }
   await wait(500 + Math.random() * 500);
   if (id !== game) return;
-  const [i, tile] = match.choose(level), s = $$(".foehand span")[i];
+  const [i, tile] = ahead == null ? match.choose(level) : match.choose(level, Math.random, ahead), s = $$(".foehand span")[i];
   s.classList.add("think"); await wait(380);
   if (id === game) play(i, tile);
 }
@@ -414,8 +419,9 @@ function grab(el) {
 
 /* ------------------------------------------------------------------- start -- */
 async function start(cards, all, sloppiness, onLeave, opts = {}) {
+  if (choosing) { clearInterval(choosing.again); $(".info")?.classList.remove("ask"); }        // a duel closed while it was asking
   choosing = null;
-  const id = ++game; team = cards; pool = all; level = sloppiness; leave = onLeave; busy = true; picked = null; shown = null;
+  const id = ++game; team = cards; pool = all; level = sloppiness; ahead = opts.look ?? null; leave = onLeave; busy = true; picked = null; shown = null;
   how = opts; foe = opts.foe ?? { name: "Sini" }; net = opts.net ?? null; inbox = []; wake?.(); wake = null;
   $("#foe-name").textContent = foe.name;
   const tag = $("#tag"); tag.hidden = !opts.tag; tag.textContent = opts.tag?.text ?? ""; tag.className = "tag " + (opts.tag?.kind ?? ""); tag.onclick = opts.tag?.more ?? null;

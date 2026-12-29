@@ -42,21 +42,23 @@
     "game": {"top": 5, "right": 1, "bottom": 8, "left": 6, "keyword": null}
   },
   {
+    "id": "canon:hailey",
+    "name": "Hailey",
+    "rarity": "Epic",
+    "enabled": true,
+    "game": {"top": 6, "right": 5, "bottom": 6, "left": 5, "keyword": "alpha"}
+  },
+  {
     "id": "canon:popo",
     "name": "Popo",
-    "rarity": "Uncommon",
+    "rarity": "Epic",
     "enabled": true,
     "game": {
       "top": 2,
       "right": 5,
       "bottom": 0,
       "left": 8,
-      "keyword": "huntress",
-      "bond": {
-        "with": "canon:juxta",
-        "gains": "claw",
-        "side": "top"
-      }
+      "keyword": "stalk"
     }
   },
   {
@@ -143,7 +145,7 @@
   {
     "id": "canon:rhonda",
     "name": "Rhonda",
-    "rarity": "Common",
+    "rarity": "Uncommon",
     "enabled": true,
     "game": {"top": 9, "right": 3, "bottom": 3, "left": 5, "keyword": "crush"}
   },
@@ -251,7 +253,7 @@
   {
     "id": "canon:dominika",
     "name": "Dominika",
-    "rarity": "Common",
+    "rarity": "Uncommon",
     "enabled": true,
     "game": {"top": 7, "right": 6, "bottom": "shield", "left": 1, "keyword": null}
   },
@@ -301,7 +303,7 @@
   {
     "id": "canon:daisy",
     "name": "Daisy",
-    "rarity": "Common",
+    "rarity": "Uncommon",
     "enabled": true,
     "game": {"top": 9, "right": 5, "bottom": 5, "left": 1, "keyword": "crush"}
   },
@@ -329,7 +331,7 @@
   {
     "id": "canon:usiku",
     "name": "Usiku",
-    "rarity": "Uncommon",
+    "rarity": "Rare",
     "enabled": true,
     "game": {"top": 4, "right": 6, "bottom": 2, "left": "claw", "keyword": "macro"}
   },
@@ -343,14 +345,14 @@
   {
     "id": "canon:gina",
     "name": "Gina",
-    "rarity": "Uncommon",
+    "rarity": "Rare",
     "enabled": true,
     "game": {"top": 6, "right": "claw", "bottom": 4, "left": 2, "keyword": "macro"}
   },
   {
     "id": "canon:xena",
     "name": "Xena",
-    "rarity": "Uncommon",
+    "rarity": "Rare",
     "enabled": true,
     "game": {"top": "claw", "right": 7, "bottom": 2, "left": 3, "keyword": "macro"}
   },
@@ -705,5 +707,19 @@
     "enabled": true,
     "class": ["Toy"],
     "game": {"top": 3, "right": 2, "bottom": 1, "left": 3, "keyword": "free_use"}
+  },
+  {
+    "id": "fan:kai",
+    "name": "Kai",
+    "rarity": "Cherished",
+    "enabled": true,
+    "game": {"top": 5, "right": 4, "bottom": 4, "left": 1, "keyword": "underdog"}
+  },
+  {
+    "id": "fan:kotsi",
+    "name": "Kotsi",
+    "rarity": "Cherished",
+    "enabled": true,
+    "game": {"top": 6, "right": 2, "bottom": 8, "left": 5, "keyword": "devoted"}
   }
 ]
