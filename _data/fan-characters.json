@@ -892,5 +892,87 @@
       }
     ],
     "contributor": "Ember"
+  },
+  {
+    "id": 22,
+    "name": "Kai",
+    "active": true,
+    "species": ["Eastern Dragon"],
+    "pronouns": "he/him",
+    "height": 67,
+    "height_correction": 1,
+    "headroom_pct": 6,
+    "weight": 137,
+    "length": 10,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/kai_height.webp",
+    "artist": "KaiDrachenFox",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/kai_profile.webp",
+    "wiki": "kai",
+    "faction": [ 
+      "The Resistance"
+    ],
+    "transformed_by": null,
+    "canonical": false,
+    "anatomy": { 
+      "breasts": false, 
+      "bustSize": "", 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "draconic" 
+    },
+    "role": [
+      ""
+    ],
+    "class": ["Toy"],
+    "relationships": [
+      {
+
+      }
+    ],
+    "contributor": "KaiDrachenFox"
+  },
+  {
+    "id": 23,
+    "name": "Kotsi",
+    "active": true,
+    "species": ["Eastern Dragon"],
+    "pronouns": "he/him",
+    "height": 110,
+    "height_correction": 1,
+    "headroom_pct": 4,
+    "weight": 626,
+    "length": 21,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/kotsi_height.webp",
+    "artist": "KaiDrachenFox",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/_fan_characters/kotsi_profile.webp",
+    "wiki": "kotsi",
+    "faction": [ 
+
+    ],
+    "transformed_by": "Project Sylph",
+    "canonical": false,
+    "anatomy": { 
+      "breasts": false, 
+      "bustSize": "", 
+      "penis": true, 
+      "vag": false, 
+      "penisType": "draconic" 
+    },
+    "role": [
+      "Propagandist"
+    ],
+    "class": ["Sylph"],
+    "relationships": [
+      { 
+        "name": "Chioni Andromeda",
+        "type": "Legal Owner",
+        "note": "He was inducted into sylphhood by her, warping his old worldview into a twisted version that aligned with her objectives at the time."
+      }
+    ],
+    "contributor": "KaiDrachenFox"
   }
 ]

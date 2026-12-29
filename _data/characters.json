@@ -1583,5 +1583,49 @@
     "class": [
       "Sylph"
     ]
+  },
+  {
+    "id": 43,
+    "name": "Hailey",
+    "species": [
+      "Doberman"
+    ],
+    "pronouns": "she/her",
+    "height": 191,
+    "height_correction": 1,
+    "headroom_pct": 0,
+    "weight": 3171,
+    "length": 45,
+    "length_correction": 1,
+    "image": "https://sinverse-media.b-cdn.net/characters/hailey/height_hailey.webp",
+    "artist": "Monds",
+    "length_image": "https://sinverse-media.b-cdn.net/characters/_defaults/cock_canine.webp",
+    "profile_image": "https://sinverse-media.b-cdn.net/characters/hailey/profile_hailey.webp",
+    "wiki": "hailey",
+    "faction": [
+      "The Paws"
+    ],
+    "transformed_by": "Apotheosis Serum (TDay Variant)",
+    "canonical": true,
+    "anatomy": {
+      "breasts": false,
+      "bustSize": null,
+      "penis": true,
+      "vag": false,
+      "penisType": "canine"
+    },
+    "relationships": [
+      {
+        "name": "Jay",
+        "type": "Ex-Boyfriend",
+        "note": ""
+      }
+    ],
+    "role": [
+      "Gang Leader"
+    ],
+    "class": [
+      "Giantess"
+    ]
   }
 ]
