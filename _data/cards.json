@@ -626,12 +626,12 @@
     "game": {
       "top": 4,
       "right": 3,
-      "bottom": 5,
+      "bottom": 3,
       "left": 9,
       "keyword": null,
       "bond": {
         "with": "fan:serafin",
-        "gains": "shield",
+        "gains": "claw",
         "side": "right"
       }
     }
@@ -704,11 +704,11 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 6,
-      "right": 4,
+      "top": 1,
+      "right": 0,
       "bottom": "claw",
-      "left": 6,
-      "keyword": null
+      "left": 8,
+      "keyword": "huntress"
     }
   },
   {
@@ -928,10 +928,10 @@
     "height": 120,
     "image": "symbol_paws.png",
     "game": {
-      "top": 4,
-      "right": 5,
+      "top": 6,
+      "right": 6,
       "bottom": 1,
-      "left": 6,
+      "left": 3,
       "keyword": "huntress",
       "bond": {
         "with": "custom:trapper",
