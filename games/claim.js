@@ -26,7 +26,8 @@
 'use strict';
 
 const Claim = (() => {
-  const ACTIVITIES = { climb: 2 };        // 1 was The Climb before codes carried their value
+  const ACTIVITIES = { climb: 2, sini: 3 };        // 1 was The Climb before codes carried their value. sini = a winning streak
+                                                   // against Sini: result is the number of wins (see STREAK in turf-war/app.js)
   const STEP = 5;                         // the credits are stored in steps of this
   const EPOCH = Date.UTC(2026, 0, 1), ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   // the key, in two halves that only make sense together

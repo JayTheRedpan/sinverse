@@ -387,7 +387,7 @@
      start(choice) gets what was picked under Cards: { kind, name, list } where kind is
      "mine", "starter", "random" or "draft", and list is the five cards (null if not fixed). */
   const MODES = [
-    { id: "sini", name: "Sini", blurb: "Practice against the bot. Any card, no prizes.", go: "Play Sini", start: c => play(c) },
+    { id: "sini", name: "Sini", blurb: "Play the bot with any card. Winning streaks earn credits.", go: "Play Sini", start: c => play(c) },
     { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs.", go: "Open a room", start: () => versus.open() },
     // solo = brings its own cards, so the Cards row is hidden
     { id: "climb", name: "The Climb", blurb: "Turf War as a roguelike: build a card of your own and grow it as you fight through three mega-cities.", go: "Start the climb", solo: true, start: () => climb.open() }
@@ -406,7 +406,38 @@
   let streak = 0, bests = store.get("best", {});
   let level = store.get("sini", 1.1), last = null, again = null, mode = store.get("mode", "sini"), format = store.get("format", "build"), chosen = store.get("chosen", null), open = !!store.get("starters", false);
   const five = list => list.length === Turf.HAND;
-  const setLevel = v => { level = LEVELS[v] ? v : 1.1; v = level; store.set("sini", v); $$(".level button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === v)); };
+  /* Streak rewards. A streak of STREAK_MIN or more against Normal or Sharp Sini earns a reward code for Sini in Discord. Each
+     win is worth its place in the streak times the level's number here (so on Normal: 5, then 10, then 15…), and one code
+     pays STREAK_MAX at most. Sleepy pays nothing. Sini has her own ceilings too (services/claims.py in her repo).
+     The streak that hasn't been claimed yet is kept in "streak", so closing the page doesn't lose it: it's turned into a code
+     the next time the page opens, like any streak that ends. */
+  const STREAK = { 1.1: 5, 0.3: 10 }, STREAK_MIN = 2, STREAK_MAX = 400;
+  const worth = (n, lv = level) => n >= STREAK_MIN && STREAK[lv] ? Math.min(STREAK_MAX, STREAK[lv] * n * (n + 1) / 2) : 0;
+  const LEVEL_SAY = { 2.6: "Practice. <b>No rewards.</b>", 1.1: `Win ${STREAK_MIN} or more in a row for a reward code.`, 0.3: `She looks ahead. Streaks of ${STREAK_MIN} or more pay double.` };
+  /* a reward code, with its Copy button */
+  function codeEl(rec, title) {
+    const d = el("div", "s-code", `<b>${title}</b><code></code><button class="go alt">Copy</button><p>Worth <b>${rec.credits} credits</b>. Give it to Sini in Discord: type <b>/credits</b> and paste it into <b>redeem</b>. It works once, and for ${Claim.DAYS} days.</p>`);
+    const b = $("button", d); $("code", d).textContent = rec.code;
+    b.onclick = () => navigator.clipboard.writeText(rec.code).then(() => { b.textContent = "Copied"; setTimeout(() => { if (b.isConnected) b.textContent = "Copy"; }, 1600); }).catch(() => prompt("Copy this:", rec.code));
+    return d;
+  }
+  /* the last streak code, on the Play tab for as long as it's good */
+  function lastCode() {
+    const rec = store.get("streakcode", null), slot = $("#streak-code");
+    if (!slot) return;
+    const good = rec && Date.now() - rec.at < Claim.DAYS * 864e5;
+    slot.hidden = !good;
+    if (good) { slot.replaceChildren(...codeEl(rec, "Your last streak code").childNodes); $("button", slot).className = "b"; }
+  }
+  /* End the unclaimed streak and turn it into a code. Resolves to { code, credits, n }, or null if there was nothing to claim. */
+  function cashIn() {
+    const due = store.get("streak", null);
+    store.set("streak", null);
+    const credits = due ? worth(due.n, due.lv) : 0;
+    if (!credits) return Promise.resolve(null);
+    return Claim.make("sini", Math.min(due.n, 255), credits).then(code => { const rec = { code, credits, n: due.n, at: Date.now() }; store.set("streakcode", rec); lastCode(); return rec; }).catch(x => { console.error(x); return null; });
+  }
+  const setLevel = v => { level = LEVELS[v] ? v : 1.1; v = level; store.set("sini", v); $$(".level button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === v)); const say = $("#level-blurb"); if (say) say.innerHTML = LEVEL_SAY[v]; };
   const levels = () => { const d = el("div", "level"); d.innerHTML = $(".play .level").innerHTML; $$("button", d).forEach(b => b.onclick = () => setLevel(+b.dataset.v)); return d; };
   /* every ready-made hand: your finished builds, the starters, and a random one */
   function choices() {
@@ -428,9 +459,9 @@
   /* a match against Sini. choice = { kind, name, list }, foe = her hand if it isn't random */
   function begin(list, name = "The same cards", made = false, kind = "", foe = null, keep = false) {
     $(".desk").classList.remove("up"); last = { kind, name, list, made };
-    if (!keep) streak = 0;
+    if (!keep) { streak = 0; cashIn(); }        // starting over ends a streak: whatever it earned becomes a code
     Duel.start(list, cards, SKILL[level], () => { desk(); }, { after: between, again: () => again(), ...(foe ? { foe: { name: "Sini", hand: foe } } : {}),
-      ...(streak ? { tag: { text: `Streak ${streak} · ${LEVELS[level]}`, kind: "std" } } : {}) });
+      ...(streak ? { tag: { text: `Streak ${streak} · ${LEVELS[level]}${STREAK[level] ? "" : " · no rewards"}`, kind: "std" } } : {}) });
   }
   function play(c) {
     if (c.kind !== "draft") return begin(c.list, c.name, c.made, c.kind);
@@ -445,15 +476,28 @@
     if (runs && won) {
       streak++;
       if (streak > (bests[level] || 0)) { bests[level] = streak; store.set("best", bests); }
-      box.append(el("p", "streak", `Streak: ${streak}`), el("p", "vs-status", `${streak === 1 ? "One win" : `${streak} wins in a row`} against ${lvl} Sini. Keep going with the same cards and see how far you get.`));
+      const now = worth(streak), next = worth(streak + 1), top = now >= STREAK_MAX;
+      if (now) store.set("streak", { n: streak, lv: level });
+      const pays = !STREAK[level] ? `${lvl} Sini gives no rewards. Play Normal or Sharp to earn credits.`
+        : !now ? `Win ${STREAK_MIN - streak === 1 ? "one more" : `${STREAK_MIN - streak} more`} in a row for a reward code.`
+        : top ? `This streak is worth <b>${now} credits</b>, the most one streak pays. Claim it, then start a new one.`
+        : `This streak is worth <b>${now} credits</b>. Win again and it's worth ${next}. Lose, and you still keep the ${now}.`;
+      box.append(el("p", "streak", `Streak: ${streak}`), el("p", "vs-status", `${streak === 1 ? "One win" : `${streak} wins in a row`} against ${lvl} Sini. ${pays}`));
       const more = el("button", "go", "Keep the streak going"), cur = last, at = level;
       more.onclick = () => { setLevel(at); begin(cur.list, cur.name, false, cur.kind, cur.kind === "draft" ? Draft.sini(Draft.packs(cards)) : null, true); };
       box.append(more);
+      if (now) {
+        const stop = el("button", top ? "go" : "go alt", `Stop and claim ${now} credits`);
+        if (top) more.classList.add("alt");
+        stop.onclick = () => { stop.disabled = true; streak = 0; cashIn().then(rec => { if (!rec) { stop.textContent = "Couldn't make a code here"; return; } more.remove(); stop.replaceWith(codeEl(rec, "Your reward code")); const p = $(".vs-status", box); if (p) p.textContent = `${rec.n} wins in a row against ${lvl} Sini. Claimed.`; $("#again").textContent = "Play again"; $("#again").classList.remove("alt"); const h = $("h3", box); if (h) h.textContent = "Next match"; }); };
+        box.append(stop);
+      }
     } else if (runs && was) {
       $("#end h2").textContent = "Streak over";
       $("#end h2+p").textContent = was === 1 ? "One win" : `${was} wins in a row`;
       box.append(el("p", "vs-status", `Against ${lvl} Sini, with ${what}. Your best against her at this level: ${bests[level] || was}.`));
       streak = 0;
+      cashIn().then(rec => { if (rec && box.isConnected) box.querySelector(".vs-status").after(codeEl(rec, "Your reward code")); });
     } else streak = 0;
     const fresh = runs && won;
     $("#again").textContent = fresh ? "Start over" : "Play again"; $("#again").classList.toggle("alt", fresh);
@@ -501,6 +545,7 @@
   $("#play").onclick = () => begin(hand(), builds[use].name);
   $$(".level button").forEach(b => { b.onclick = () => setLevel(+b.dataset.v); });
   setLevel(level);
+  cashIn().then(lastCode);        // a streak left unclaimed when the page was closed, and the last code if it's still good
   $("#abilities").innerHTML = Object.values(Turf.ABILITIES).map(([n, t]) => `<li><b>${n}:</b> ${rich(t)}</li>`).join("");
 
   const climb = ClimbUI.init({ cards, toast, store, builder, changed: () => teams() });
