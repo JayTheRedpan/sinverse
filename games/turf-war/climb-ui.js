@@ -306,8 +306,8 @@ const ClimbUI = (() => {
         ${quirks.length ? `<h4>Quirks</h4><ul class="c-perks">${quirks.map(x => `<li><b>${esc(x.name)}</b> ${tell(x.say)}</li>`).join("")}</ul>` : ""}
         <h4>Perks</h4>${perks.length ? `<ul class="c-perks">${perks.map(x => `<li><b>${esc(x.name)}</b> ${tell(x.say)}</li>`).join("")}</ul>` : `<p class="c-none">None yet</p>`}</div>`;
     show(`${top()}<h2>Your team</h2><div class="c-make c-mine"><div class="c-me"></div>${about}</div>
-      <h3>Your hand: your card, and four more</h3><div class="c-hand minis"></div>
-      <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench minis" data-drop="bench"></div>
+      <h3>Your hand: your card, and four more</h3><div class="c-hand c-minis"></div>
+      <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench c-minis" data-drop="bench"></div>
       <div class="c-letgo" data-drop="letgo">Drop a card here to let it go for good</div>
       <p class="hint">Drag a card to move it, or tap it.</p>
       <button class="go" data-do="back">Done</button>`);
