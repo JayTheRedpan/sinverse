@@ -67,7 +67,7 @@ const Turf = (() => {
     ],
     "property": [
         "Property of Sin",
-        "Captures every card next to her, whatever the numbers. They gain {lock}."
+        "When she's played, take any one enemy card that isn't on the ×2 space. Not on the last move of the game."
     ],
     "everybody": [
         "Everybody’s Toy",
@@ -107,6 +107,7 @@ const Turf = (() => {
         "Your [Toys] get +3 on every side, and gain {lock} while next to her."
     ]
   };
+  const WAIT = 2;        // what Sini gives up, in her own sums, by playing Sin with nothing to take
   const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 2, tiebreak: 5, island_time: 6, worshippers: 1, growing: 12, company_line: 4, stalk: 5, alpha: 3};
   /* a card changes hands. A Loyal one is 0 on every side (shields and claws too) while it isn't with whoever played it */
   const taken = (cell, team, locked) => {
@@ -270,11 +271,10 @@ const Turf = (() => {
         const a = sides[d], there = cells[j].sides[(d + 2) % 4], b = there === "shield" && card.kws.includes("crush") ? 0 : there;        // Crush: a shield is a 0
         const far = beside(j, d), flank = card.kws.includes("huntress") && ((far !== null && !!cells[far] && paws(cells[far].c))        // Flank: one of The Paws on the other side, either player's
           || this.around(cells, j).some(([, k]) => cells[k].c.kws.includes("stalk")));        // Huntress: next to her, a card counts as surrounded by them
-        const sin = card.kws.includes("property");        // Property of Sin: what she touches is hers. Only a padlock says no
         const rescue = card.bonded && card.bond.kind === "rescue" && cells[j].c.key === card.bond.with;        // a Rescue bond: the partner comes back, whatever the numbers
-        const low = b === "claw" ? 0 : b, wins = flank || sin || rescue || (a !== "shield" && b !== "shield" &&
+        const low = b === "claw" ? 0 : b, wins = flank || rescue || (a !== "shield" && b !== "shield" &&
           (a === "claw" || (card.kws.includes("tiebreak") ? a >= low : a > low) || (card.kws.includes("underdog") && low >= 8)));        // Dirty Fighter: a tie is enough. Underdog: so is facing an 8 or higher
-        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b, under: wins && !flank && !sin && !rescue && a !== "claw" && !(a > low) && card.kws.includes("underdog") });
+        met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b, under: wins && !flank && !rescue && a !== "claw" && !(a > low) && card.kws.includes("underdog") });
       }
       cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
       /* Flank also works corner to corner: from a corner, with one of your Paws cards in the
@@ -284,17 +284,19 @@ const Turf = (() => {
       cells[i] = { c: card, team, sides, locked: false, own: team };
       const took = met.filter(m => m.how === "took").map(m => m.tile);
       if (across !== null) took.push(across);
-      for (const j of took) cells[j] = taken(cells[j], team, card.kws.includes("property"));
+      for (const j of took) cells[j] = taken(cells[j], team, false);
       /* Iron Grip: this card finished a row or column of SinCorp cards, whoever holds
          the other two. One enemy card anywhere changes hands: the one asked for, or
          else the most valuable. grips = the ones that could be taken. */
       let grip = null, grips = [];
       const inLine = j => !!cells[j] && (corp(cells[j].c) || this.around(cells, j).some(([, k]) => cells[k].c.kws.includes("company_line")));        // Company Line: whatever is next to her counts
-      if (card.kws.includes("iron_grip") && LINES.some(l => l.includes(i) && l.every(inLine))) {
-        grips = cells.flatMap((c, j) => c && c.team !== team && !this.safe(j, cells) ? [j] : []);
+      /* Property of Sin: she takes one too, whenever she's played, except from the ×2 space and except on the last move of the game */
+      const claim = card.kws.includes("property") && this.turn < this.order.length - 1;
+      if (claim || (card.kws.includes("iron_grip") && LINES.some(l => l.includes(i) && l.every(inLine)))) {
+        grips = cells.flatMap((c, j) => c && c.team !== team && !this.safe(j, cells) && !(claim && j === this.gold) ? [j] : []);
         if (grips.length) {
           grip = grips.includes(target) ? target : grips.reduce((best, j) => { const v = this.points(j, cells) * 100 + might(cells[j]); return v > best[0] ? [v, j] : best; }, [-1, null])[1];
-          cells[grip] = taken(cells[grip], team, card.kws.includes("property"));
+          cells[grip] = taken(cells[grip], team, false);
         }
       }
       /* Island Time: one card next to her, anyone's and locked or not, may go to the hand
@@ -388,8 +390,10 @@ const Turf = (() => {
         for (const k of card.kws) if (BOOSTS[k])
           gain += Math.min(BOOSTS[k][1], rest.filter(c => BOOSTS[k][0] === "any" || c[BOOSTS[k][0]]).length);
         if (this.boosted(card, me)) gain--;
+        /* Property of Sin with nothing on the board for her to take: better to wait */
+        const idle = card.kws.includes("property") && this.turn < n - 1 && !this.cells.some((c, j) => c && c.team !== me && j !== this.gold && !this.safe(j));
         for (const tile of this.empty()) {
-          const r = this.put(tile, card, me), extra = .8 * caution(this.turn) * gain;
+          const r = this.put(tile, card, me), extra = .8 * caution(this.turn) * gain - (idle ? WAIT : 0);
           quick.push({ v: this.judge(r.cells, me, caution(this.turn), r.paw) + extra, i, tile, r, extra, rest });
         }
       });

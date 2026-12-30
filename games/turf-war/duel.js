@@ -231,7 +231,7 @@ async function play(index, tile, sum, target = null, lift = null) {
       el = await land(card, first.sides); if (!el) return;
       await wait(160); if (id !== game) return;
     }
-    if (can.length > 1) { target = await choose(can); if (id !== game) return; }
+    if (can.length > 1) { target = await (card.kws.includes("property") ? choose(can, '<span><b>Property of Sin.</b> Tap the enemy card she takes.</span>', "Property of Sin") : choose(can)); if (id !== game) return; }
     // Island Time: which card next to her goes to your hand. Her own space = nobody
     if (near.length) { const pick = await choose([...near, tile], '<span><b>Island Time.</b> Tap a card next to her to take it into your hand, or tap her own space to take nobody.</span>', "Island Time", "Your pick: tap a card to take, or her own space"); if (id !== game) return; if (pick !== tile) lift = pick; }
   }
@@ -278,7 +278,7 @@ async function play(index, tile, sum, target = null, lift = null) {
   if (r.grip !== null) {                     // Iron Grip reaches across the board
     const t = tiles()[r.grip], c = $(".card", t), box = t.getBoundingClientRect(), [x, y] = mid(box), h = document.createElement("div");
     await beam(cell.getBoundingClientRect(), box); if (id !== game) return;
-    h.className = "hit"; h.textContent = "Iron Grip"; h.style.cssText = `left:${box.left}px;top:${y - 14}px;width:${box.width}px`;
+    h.className = "hit"; h.textContent = r.card.kws.includes("property") ? "Property of Sin" : "Iron Grip"; h.style.cssText = `left:${box.left}px;top:${y - 14}px;width:${box.width}px`;
     fx.append(h); h.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none", offset: .25 }, { opacity: 0, transform: "translateY(-26px)" }], 1100).onfinish = () => h.remove();
     sound("take");
     const inner = $(".inner", c), half = calm ? 1 : 170;
