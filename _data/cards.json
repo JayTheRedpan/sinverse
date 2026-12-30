@@ -172,8 +172,8 @@
     "game": {
       "top": 2,
       "right": 6,
-      "bottom": 2,
-      "left": 7,
+      "bottom": 5,
+      "left": 6,
       "keyword": "iron_grip",
       "bond": {
         "with": "canon:leona",
@@ -624,10 +624,10 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 4,
-      "right": 3,
-      "bottom": 3,
-      "left": 9,
+      "top": 6,
+      "right": 2,
+      "bottom": 5,
+      "left": 8,
       "keyword": null,
       "bond": {
         "with": "fan:serafin",
@@ -663,7 +663,7 @@
       "bond": {
         "with": "fan:mia",
         "gains": "claw",
-        "side": "left"
+        "side": "bottom"
       }
     }
   },
@@ -773,9 +773,9 @@
     "rarity": "Cherished",
     "enabled": true,
     "game": {
-      "top": 6,
+      "top": 7,
       "right": 3,
-      "bottom": 3,
+      "bottom": 0,
       "left": 9,
       "keyword": null,
       "bond": {

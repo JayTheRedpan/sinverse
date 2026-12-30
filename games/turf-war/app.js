@@ -376,8 +376,8 @@
     ["The Pack", "Every Pack card makes the others stronger, and Hailey takes the limit off.", "hailey.adhara.cyan.runner.bruiser"],
     ["SinCorp", "Finish a row or column of SinCorp cards to take a card from anywhere. Sin takes one just by being played.", "sin.dierdra.marian.enforcer.enforcer"],
     ["Company Line", "Whatever stands next to Leona counts as SinCorp, so Iron Grip closes lines it never could.", "leona.marian.dierdra.enforcer.enforcer"],
-    ["The Resistance", "Keep them side by side and they can't be captured. Kai and Saboteur take down the biggest numbers.", "libby.adhara.kai.anchor.smuggler"],
-    ["The Paws", "Hold the corners and Flank does the rest. Anything next to Popo is as good as surrounded.", "popo.lady.alevia.tracker.trapper"],
+    ["The Resistance", "Libby lifts every one of them by 2. Keep them side by side and they can't be captured.", "libby.adhara.kai.anchor.smuggler"],
+    ["The Paws", "Get two of them touching the same enemy card and it's yours. Popo makes the rest of them tougher.", "popo.lady.alevia.tracker.trapper"],
     ["House rules", "Meg decides who plays first, and her friends win every tie.", "meg.candy.tess.kel.veronica"],
     ["Jay and friends", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.lady.candy.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];

@@ -425,20 +425,24 @@ const ClimbUI = (() => {
   /* An ability is paid for out of your card's numbers: so many points, from whichever sides you like, one side as often
      as it can bear. Your card on the screen shows what it would be left with. */
   function pay(o, done) {
-    const s = run.sig.sides, paid = [0, 0, 0, 0], sum = () => paid.reduce((a, b) => a + b, 0);
-    const need = Math.min(o.n ?? 2, s.reduce((a, v) => a + (Number.isInteger(v) ? v : 0), 0));
+    /* the same screen spends training points: then each tap adds one, and no side goes past the cap */
+    const gain = o.kind === "train", s = run.sig.sides, paid = [0, 0, 0, 0], sum = () => paid.reduce((a, b) => a + b, 0), cap = Climb.CAP;
+    const room = i => !Number.isInteger(s[i]) ? 0 : gain ? Math.max(0, cap - s[i]) : s[i];
+    const need = Math.min(gain ? (o.needs === "sides2" ? 2 : 1) : o.n ?? 2, [0, 1, 2, 3].reduce((a, i) => a + room(i), 0)), pts = need === 1 ? "1 point" : `${need} points`;
     if (!need) return done([]);
+    const what = gain ? "" : `<p class="c-what"><b>${esc(o.ability ?? "The ability")}</b>${tell(o.say)}</p>`;
+    const price = gain ? `<p class="c-price"><span class="c-cost up">+${need} ${icon("train", 15)}</span><span>Add ${pts} to your card's numbers. Tap a side to add 1${need > 1 ? "; tap it again for another" : ""}. No side goes past ${cap}.</span></p>`
+      : `<p class="c-price"><span class="c-cost">−${need} ${icon("train", 15)}</span><span>Take ${pts} off your card's numbers. Tap a side to take 1 from it; tap it again for another.</span></p>${pips()}`;
     show(`${top()}<h2>${esc(o.name)}</h2>
-      <div class="c-learn"><p class="c-what"><b>${esc(o.ability ?? "The ability")}</b>${tell(o.say)}</p>
-        <p class="c-price"><span class="c-cost">−${need} ${icon("train", 15)}</span><span>Take ${need === 1 ? "1 point" : `${need} points`} off your card's numbers. Tap a side to take 1 from it; tap it again for another.</span></p>${pips()}</div>
+      <div class="c-learn">${what}${price}</div>
       <div class="c-cross"><div class="c-me"></div>${SIDE.map((n, i) => `<button class="c-pick p${i}" data-i="${i}">${n}<b></b></button>`).join("")}</div>
       <p class="hint c-left" aria-live="polite"></p>
       <button class="go" data-do="ok" disabled>Confirm</button><button class="go alt" data-do="undo">Start over</button><button class="go alt" data-do="back">Back</button>`);
-    const paint = () => {
+    const sign = gain ? "+" : "−", paint = () => {
       const left = need - sum();
-      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ ...run, sig: { ...run.sig, sides: s.map((v, i) => Number.isInteger(v) ? v - paid[i] : v) } }, by)));
-      $$(".c-pick", box()).forEach(b => { const i = +b.dataset.i, open = Number.isInteger(s[i]) && s[i] - paid[i] > 0; $("b", b).textContent = paid[i] ? `−${paid[i]}` : "–"; b.disabled = !open || !left; b.setAttribute("aria-pressed", paid[i] > 0); });
-      $(".c-left", box()).textContent = left ? `${left} more to take` : "That covers it"; $("[data-do=ok]", box()).disabled = left > 0; $("[data-do=undo]", box()).disabled = !sum();
+      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ ...run, sig: { ...run.sig, sides: s.map((v, i) => Number.isInteger(v) ? v + (gain ? paid[i] : -paid[i]) : v) } }, by)));
+      $$(".c-pick", box()).forEach(b => { const i = +b.dataset.i, open = room(i) - paid[i] > 0; $("b", b).textContent = paid[i] ? `${sign}${paid[i]}` : "–"; b.disabled = !open || !left; b.setAttribute("aria-pressed", paid[i] > 0); });
+      $(".c-left", box()).textContent = left ? `${left} more to ${gain ? "add" : "take"}` : gain ? "All placed" : "That covers it"; $("[data-do=ok]", box()).disabled = left > 0; $("[data-do=undo]", box()).disabled = !sum();
     };
     $$(".c-pick", box()).forEach(b => b.onclick = () => { paid[+b.dataset.i]++; paint(); });
     $("[data-do=undo]", box()).onclick = () => { paid.fill(0); paint(); };
@@ -446,7 +450,7 @@ const ClimbUI = (() => {
       $$("button", box()).forEach(b => b.disabled = true);
       done(paid.flatMap((k, i) => Array(k).fill(i)));
       const card = bigEl(me()); $(".c-me", box()).replaceChildren(card);
-      requestAnimationFrame(() => paid.forEach((k, i) => k && pop(card, i, `−${k}`)));
+      requestAnimationFrame(() => paid.forEach((k, i) => k && pop(card, i, `${sign}${k}`)));
     };
     $("[data-do=back]", box()).onclick = o.back ?? draw;
     paint();
@@ -476,7 +480,7 @@ const ClimbUI = (() => {
     if (o.kind === "recruit" && run.roster.length >= Climb.ROSTER && !run.roster.some(r => r.made)) { toast("Your roster is full. Let someone go here, then go back to take your new card", 5000); team(draw); return false; }        // straight to the team, and back to where they were: nobody should have to leave a shop to make room
     const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); if (o.kind === "recruit" && !run.swapped) team(draw); };        // no Rookie left to swap out: straight to the team, to decide who plays
     if (o.needs === "form") forms(o, picked => { Climb.apply(run, o, picked); got(); });
-    else if (o.needs) (o.kind === "path" ? pay : sides)(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
+    else if (o.needs) (o.kind === "path" || o.kind === "train" ? pay : sides)(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
     return true;
   }
   const onward = () => { Climb.onward(run); save(); draw(); };

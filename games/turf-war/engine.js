@@ -18,12 +18,12 @@ const Turf = (() => {
     // the data still calls this one "huntress": it used to be another ability under that name
     "huntress": [
         "Flank",
-        "Captures an enemy caught between this and another <Paws> card, yours or theirs, even diagonally."
+        "Captures an enemy that's next to this card and next to another <Paws> card, yours or theirs."
     ],
     // Popo's, shown as "Huntress". (The id "huntress" was taken long ago: it is Flank, above.)
     "stalk": [
         "Huntress",
-        "A card next to her counts as surrounded by <Paws>: any Flank card played beside it captures it."
+        "Your other <Paws> cards get +1 on every side."
     ],
     // Hailey's: the leader of the Pack
     "alpha": [
@@ -92,7 +92,7 @@ const Turf = (() => {
     ],
     "spark": [
         "The Spark",
-        "Your other <Resistance> cards get +1 on every side."
+        "Your other <Resistance> cards get +2 on every side."
     ],
     "house_edge": [
         "House Edge",
@@ -108,7 +108,7 @@ const Turf = (() => {
     ]
   };
   const WAIT = 2;        // what Sini gives up, in her own sums, by playing Sin with nothing to take
-  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 2, tiebreak: 5, island_time: 6, worshippers: 1, growing: 12, company_line: 4, stalk: 5, alpha: 3};
+  const HAND = 5, WORTH = {claw: 9, shield: 6, unity: 2, spark: 6, underdog: 7, free_use: 14, everybody: 22, property: 12, huntress: 1, crush: 3, macro: 3, loyal: 2, devoted: 2, house_edge: 2, tiebreak: 5, island_time: 6, worshippers: 1, growing: 12, company_line: 4, stalk: 6, alpha: 3};
   /* a card changes hands. A Loyal one is 0 on every side (shields and claws too) while it isn't with whoever played it */
   const taken = (cell, team, locked) => {
     const c = { ...cell, team, locked };
@@ -153,7 +153,8 @@ const Turf = (() => {
       if (c.sylph && others("blueprint")) n += 2;
       if (c.toy && others("worshippers")) n += BOOST;
       if (c.rarity === "Common" && others("failed")) n += 2;
-      if (c.resistance && others("spark")) n += 1;        // The Spark: Libby lifts the rest of the Resistance
+      if (c.resistance && others("spark")) n += 2;        // The Spark: Libby lifts the rest of the Resistance
+      if (paws(c) && others("stalk")) n += 1;        // Huntress: Popo does the same for The Paws
       if (c.kws.includes("pack_hunt")) n += alpha ? packs - pack[i] : Math.min(2, packs - pack[i]);
       c.base = c.sides;
       c.sides = add(c.sides, n);
@@ -176,7 +177,7 @@ const Turf = (() => {
       for (const v of c.sides) total += WORTH[v] ?? v;
       for (const k of c.kws)
         if (allies > 1 || k !== "unity") total += WORTH[k] ?? 0;
-      if (c.kws.includes("huntress")) total += 3 * (hunters - paws(c)) + 4 * team.some(o => o.kws.includes("stalk"));        // Flank needs another of The Paws, and loves a Huntress
+      if (c.kws.includes("huntress")) total += 3 * (hunters - paws(c));        // Flank needs another of The Paws, and loves a Huntress
       if (c.kws.includes("iron_grip") && corp(c)) total += [0, 0, 5, 7, 8][Math.min(4, team.filter(corp).length - 1 + team.some(o => o.kws.includes("company_line")))];        // Company Line: as good as one more of them        // Iron Grip needs a line of three SinCorp
     }
     return total;
@@ -269,18 +270,15 @@ const Turf = (() => {
       for (const [d, j] of this.around(cells, i)) {
         if (cells[j].team === team) continue;
         const a = sides[d], there = cells[j].sides[(d + 2) % 4], b = there === "shield" && card.kws.includes("crush") ? 0 : there;        // Crush: a shield is a 0
-        const far = beside(j, d), flank = card.kws.includes("huntress") && ((far !== null && !!cells[far] && paws(cells[far].c))        // Flank: one of The Paws on the other side, either player's
-          || this.around(cells, j).some(([, k]) => cells[k].c.kws.includes("stalk")));        // Huntress: next to her, a card counts as surrounded by them
+        /* Flank: the enemy is also next to another of The Paws, either player's (not this card itself) */
+        const flank = card.kws.includes("huntress") && this.around(cells, j).some(([, k]) => k !== i && cells[k] && paws(cells[k].c));
         const rescue = card.bonded && card.bond.kind === "rescue" && cells[j].c.key === card.bond.with;        // a Rescue bond: the partner comes back, whatever the numbers
         const low = b === "claw" ? 0 : b, wins = flank || rescue || (a !== "shield" && b !== "shield" &&
           (a === "claw" || (card.kws.includes("tiebreak") ? a >= low : a > low) || (card.kws.includes("underdog") && low >= 8)));        // Dirty Fighter: a tie is enough. Underdog: so is facing an 8 or higher
         met.push({ side: d, tile: j, how: !wins ? "held" : this.safe(j, cells) ? "safe" : "took", flank: flank && wins, crush: there !== b, under: wins && !flank && !rescue && a !== "claw" && !(a > low) && card.kws.includes("underdog") });
       }
       cells.forEach((c, j) => { if (c?.c.kws.includes("growing")) cells[j] = { ...c, sides: add(c.sides, 1) }; });      // the turn is over
-      /* Flank also works corner to corner: from a corner, with one of your Paws cards in the
-         opposite corner, the enemy in the middle is caught. across = that space, if so. */
-      let across = null;
-      if (card.kws.includes("huntress") && [0, 2, 6, 8].includes(i) && cells[4] && cells[4].team !== team && cells[8 - i] && paws(cells[8 - i].c) && !this.safe(4, cells)) across = 4;
+      let across = null;        // (Flank once reached corner to corner; nothing sets this now)
       cells[i] = { c: card, team, sides, locked: false, own: team };
       const took = met.filter(m => m.how === "took").map(m => m.tile);
       if (across !== null) took.push(across);

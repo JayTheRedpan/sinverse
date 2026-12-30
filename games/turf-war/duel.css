@@ -401,3 +401,4 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .climb .c-hand.minis .sig .card{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(232,184,90,.55);border-radius:calc(var(--w)*.085)}
 .climb .minis .c-card{display:block;padding:0;border:0;background:none}.climb .minis .c-card .card{--w:var(--b);pointer-events:none}
 .climb .minis .c-slot{aspect-ratio:4/5}.climb .c-cards.bench.minis{--b:min(21vw,104px)}
+.climb .c-cost.up{color:#bfe6b0;border-color:#4f8a45;background:#14240f}

@@ -267,8 +267,8 @@ const Climb = (() => {
     const c = pool.length ? pick(rng, pool) : null;
     return c && { kind: "recruit", name: `Recruit ${c.name}`, say: "", key: c.key };
   }
-  const train = run => open(run).length > 0 && { kind: "train", name: "Training", say: "+1 on two sides of your card.", needs: "sides2" };
-  const lesson = run => open(run).length > 0 && { kind: "train", name: "A lesson", say: "+1 on one side of your card.", needs: "side" };
+  const train = run => open(run).length > 0 && { kind: "train", name: "Training", say: "2 points for your card's numbers, on any sides.", needs: "sides2" };
+  const lesson = run => open(run).length > 0 && { kind: "train", name: "A lesson", say: "1 point for one of your card's numbers.", needs: "side" };
   /* a claw or a shield is a big jump for a weak side, so only a side that has got to SYMBOL_AT can become one */
   const ripe = run => [0, 1, 2, 3].filter(i => num(run.sig.sides[i]) && run.sig.sides[i] >= SYMBOL_AT);
   const symbol = (run, rng) => symbols(run) < 2 && ripe(run).length > 0 && (s => ({ kind: "symbol", name: s === "claw" ? "Claws" : "A shield", symbol: s, needs: "side",
