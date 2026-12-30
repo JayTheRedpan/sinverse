@@ -18,7 +18,7 @@
    (the balance numbers below were set that way). Numbers to tune are right here. */
 const Climb = (() => {
   const NERVE = 30, ROSTER = 12, DISTRICTS = 3, ROWS = 6, LANES = 3, QUIT_COST = 7;
-  const COINS = { duel: 3, hard: 6, boss: 10 }, PRICE = { recruit: 14, better: 20, nerve: 10, train: 12, more: 6, perk: 26 };
+  const COINS = { duel: 5, hard: 9, boss: 15 }, PRICE = { recruit: 14, better: 20, legend: 34, nerve: 10, train: 12, more: 6, perk: 26 };
   const REST = 8, BOSS_HEAL = 10, SHOP_HEAL = 7;
   const START = { you: [2, 2, 2, 2], rookie: [3, 2, 2, 3] };
   /* How well each city's opponents play (Sini's sloppiness, see Match.choose: lower is sharper, and under 1 she looks
@@ -49,6 +49,7 @@ const Climb = (() => {
   const TIER = [null, { duel: ["Common"], late: ["Common", "Uncommon"], hard: ["Uncommon", "Cherished"], crew: ["Uncommon", "Cherished", "Rare"] },
     { duel: ["Uncommon", "Cherished"], late: ["Cherished", "Rare"], hard: ["Rare"], crew: ["Rare", "Epic"] }];
   /* What you can recruit in each city: [after a duel, after a hard duel or boss] */
+  const LEGEND = [0, .06, .15];        // the chance a better recruit is a Legendary, by city
   const RECRUITS = [[["Common"], ["Common", "Uncommon"]], [["Uncommon", "Cherished"], ["Cherished", "Rare"]], [["Cherished", "Rare"], ["Rare", "Epic"]]];
   /* The three cities, bottom to top, and who waits at the top of each. Marisol and Alea
      Panthera have their Matriarch. Angora is Sin's, and nobody topples Sin: there you face
@@ -259,6 +260,9 @@ const Climb = (() => {
   function recruit(run, cards, rng, better, faction = null) {
     const mine = new Set(run.roster.map(r => r.key)), all = cards.filter(c => c.plays && !mine.has(c.key) && !PLACES.some(p => p.boss === c.key) && RECRUITS[run.district][better ? 1 : 0].includes(c.rarity));
     faction ??= run.sig.faction && rng() < FAVOUR ? run.sig.faction : null;        // your card's own faction turns up a little more often
+    /* a Legendary can turn up among the better recruits of the later cities: rare, and never one you already have */
+    const legends = better && LEGEND[run.district] ? cards.filter(c => c.plays && c.rarity === "Legendary" && !mine.has(c.key) && !PLACES.some(p => p.boss === c.key)) : [];
+    if (legends.length && rng() < LEGEND[run.district]) { const c = pick(rng, legends); return { kind: "recruit", name: `Recruit ${c.name}`, say: "Legendary. Joins your roster.", key: c.key, legend: true }; }
     const own = faction ? all.filter(c => c.factions.includes(faction)) : [], pool = own.length ? own : all;        // after a faction duel, that faction's cards if there are any
     const c = pool.length ? pick(rng, pool) : null;
     return c && { kind: "recruit", name: `Recruit ${c.name}`, say: `${c.rarity}. Joins your roster.`, key: c.key };
@@ -439,7 +443,7 @@ const Climb = (() => {
     const seen = new Set(), shelf = [];
     for (const better of [false, false, true]) for (let tries = 0; tries < 8; tries++) {
       const r = recruit(run, cards, rng, better);
-      if (r && !seen.has(r.key)) { seen.add(r.key); shelf.push({ ...r, cost: better ? PRICE.better : PRICE.recruit, shelf: "card" }); break; }
+      if (r && !seen.has(r.key)) { seen.add(r.key); shelf.push({ ...r, cost: r.legend ? PRICE.legend : better ? PRICE.better : PRICE.recruit, shelf: "card" }); break; }
     }
     if (shelf.length) { const s = pick(rng, shelf); s.was = s.cost; s.cost = Math.ceil(s.cost / 2); }
     const extra = [[perk(run, rng), PRICE.perk], [lesson(run), PRICE.train + PRICE.more * (run.lessons || 0)], [rest(SHOP_HEAL), PRICE.nerve]];

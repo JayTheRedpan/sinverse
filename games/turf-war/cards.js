@@ -97,9 +97,12 @@ function photo(box, url, then) {
 }
 /* "+3 on every side" as one symbol: a four-pointed star (one point per side) with the number in it */
 const boost = n => `<span class="st" role="img" aria-label="${n} on every side"><u style="${mask("star")}"></u><b${n[0] === "+" ? "" : ' class="neg"'}>${n}</b></span>`;
+/* the double-points space, as a small outlined tag like the one the board puts on a card that sits there */
+const X2 = '<u class="x2" role="img" aria-label="the ×2 space"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>2</u>';
 function rich(t) {
   return t.replace(/([+−-]\d+) on every side/g, (_, n) => boost(n)).replace(/up to ([+−-]\d+)/g, (_, n) => "up to " + boost(n))
     .replace(/\[(.+?)\]/g, '<u class="k">$1</u>')
+    .replace(/\{x2\}/g, X2)
     .replace(/\{(.+?)\}/g, (_, s) => `<u class="i" role="img" aria-label="${s}" style="${mask(s)};--fc:var(--${s})"></u>`)
     .replace(/<(Pack|Resistance|Paws|SinCorp)>/g, (_, f) => { const x = FACTION["The " + f] || FACTION[f]; return `<u class="i" role="img" aria-label="${f}" style="${mask(x[0])};--fc:${x[1]}"></u>`; });
 }

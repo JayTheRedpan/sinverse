@@ -37,7 +37,7 @@ const Turf = (() => {
     ],
     "macro": [
         "Macro",
-        "When placed, if her {claw} points at an empty space (not the ×2), the {stomp} moves there."
+        "When placed, if her {claw} points at an empty space (not {x2}), the {stomp} moves there."
     ],
     // the Sylphs' own
     "devoted": [
@@ -67,7 +67,7 @@ const Turf = (() => {
     ],
     "property": [
         "Property of Sin",
-        "When she's played, take any one enemy card that isn't on the ×2 space. Not on the last move of the game."
+        "When played, take any one enemy card not on {x2}. No effect on the last move of the game."
     ],
     "everybody": [
         "Everybody’s Toy",
