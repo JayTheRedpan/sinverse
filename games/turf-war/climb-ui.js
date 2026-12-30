@@ -82,7 +82,7 @@ const ClimbUI = (() => {
   const nerved = t => t.replace(/\bNerve\b/g, NV);
   function symbols(root) {
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
-    for (let n; (n = walk.nextNode());) if (/\bNerve\b/.test(n.nodeValue) && !n.parentElement.closest(".nv, textarea, input, code")) found.push(n);
+    for (let n; (n = walk.nextNode());) if (/\bNerve\b/.test(n.nodeValue) && !n.parentElement.closest(".nv, .keep, textarea, input, code")) found.push(n);
     for (const n of found) { const s = document.createElement("span"); s.innerHTML = nerved(esc(n.nodeValue)); n.replaceWith(...s.childNodes); }
   }
   const tell = t => `<span class="rich">${nerved(rich(esc(t).replace(/&lt;(Pack|Resistance|Paws|SinCorp)&gt;/g, "<$1>")))}</span>`;
@@ -114,15 +114,23 @@ const ClimbUI = (() => {
      rings with the symbol a bond gives, or the icon for that kind of thing */
   function disc(o, size = 38) {
     const f = o.faction && FACTION[o.faction];
+    const amount = o.kind === "nerve" ? o.nerve : o.kind === "train" ? (o.needs === "sides2" ? 2 : 1) : 0;
+    if (amount) return `<span class="disc amt ${o.kind}"><b>+${amount}</b>${icon(KIND[o.kind], Math.round(size * .58))}</span>`;        // what you get, large: +8 and the Nerve symbol
     const inner = o.kind === "mentor" ? `${icon("mentor", size + 14)}${o.gains ? `<i class="gives">${sym(o.gains, size * .55)}</i>` : ""}` : o.symbol ? sym(o.symbol, size + 6)
       : f ? `<u class="c-sym" role="img" aria-label="${esc(o.faction)}" style="${mask(f[0])};--fc:${f[1]};width:${size + 6}px;height:${size + 6}px"></u>` : icon(ICON[`perk_${o.perk}`] ? `perk_${o.perk}` : KIND[o.kind] ?? "duel", size);
     return `<span class="disc ${o.kind === "mentor" ? "bond " + (o.gains ?? "") : o.kind === "nerve" ? "nerve" : o.symbol ?? ""}"${f ? ` style="border-color:${f[1]}"` : ""}>${inner}</span>`;
   }
+  /* Your card's slots, as small marks: two for abilities, one for a bond. Filled ones are bright */
+  const pips = (what = "ability", label = true) => {
+    const k = what === "bond" ? +!!run.sig.bond : Climb.knows(run).length, n = what === "bond" ? 1 : Climb.ABILITIES;
+    return `<span class="c-pips ${what}" role="img" aria-label="${what === "bond" ? (k ? "You have a bond: this replaces it" : "Bond slot empty") : `${k} of ${n} ability slots used`}">${label ? `<small>${what === "bond" ? "Bond" : "Abilities"}</small>` : ""}${Array.from({ length: n }, (_, i) => `<i${i < k ? ' class="on"' : ""}></i>`).join("")}</span>`;
+  };
   /* A card is shown only when the card itself is what you get (a recruit). Under it, a way to read it properly. */
   function option(o, i, off = false) {
     const w = el("div", "c-optw"), b = el("button", "c-opt"), c = o.kind === "recruit" && by.get(o.key);
     b.dataset.i = i; b.disabled = off;
-    b.innerHTML = `<span class="vis">${c ? "" : disc(o)}</span><b>${esc(o.name)}</b><span class="say">${tell(o.say)}</span>`;
+    const foot = o.kind === "path" ? `<span class="c-foot"><span class="c-cost" title="Taken off your card's numbers">−${o.n ?? 2} ${icon("train", 15)}</span>${pips("ability", false)}</span>` : o.kind === "mentor" ? `<span class="c-foot">${pips("bond")}</span>` : "";
+    b.innerHTML = `<span class="vis">${c ? "" : disc(o)}</span><b>${esc(o.name)}</b>${o.say ? `<span class="say">${tell(o.say)}</span>` : ""}${foot}`;
     w.append(b);
     if (c) { $(".vis", b).append(bigEl(c)); const look = el("button", "c-x", "Read the card"); look.onclick = () => zoom(c); w.append(look); }
     return w;
@@ -148,7 +156,7 @@ const ClimbUI = (() => {
       const r = card.getBoundingClientRect();
       live = moved = true; ghost = card.cloneNode(true); ghost.classList.add("c-ghost");
       { const from = card.querySelectorAll("canvas"); ghost.querySelectorAll("canvas").forEach((c, i) => { try { c.getContext("2d").drawImage(from[i], 0, 0); } catch { /* it goes without its picture */ } }); }        // a copied card's picture comes out blank otherwise
-      ghost.style.cssText = `position:fixed;left:0;top:0;width:${r.width}px;--b:${r.width}px;pointer-events:none;z-index:400;margin:0;padding:0;border:0;background:none`;
+      ghost.style.cssText = `position:fixed;left:0;top:0;width:${r.width}px;--b:${r.width}px;--w:${r.width}px;pointer-events:none;z-index:400;margin:0;padding:0;border:0;background:none`;
       document.body.append(ghost); $("#climb").classList.add("dragging"); card.classList.add("lifted"); at(x, y);
     };
     const end = (x, y, ok) => {
@@ -194,7 +202,7 @@ const ClimbUI = (() => {
     const mine = { name: String(kept.name ?? store.get("name", "")).slice(0, 24), species: String(kept.species ?? "").slice(0, 30), cls: Climb.CLASSES.some(c => c.id === kept.cls) ? kept.cls : "Giantess", art: typeof kept.art === "string" ? kept.art : "", solid: !!kept.solid, level: Climb.LEVELS.some(l => l.id === store.get("level", "")) ? store.get("level") : "normal" };
     Object.assign(mine, (({ sides, kw, faction }) => ({ sides, kw, faction }))(Climb.opening({ cls: mine.cls, sides: kept.sides, kw: kept.kw, faction: kept.faction })));
     if (String(mine.sides) !== String(kept.sides)) mine.sides = [0, 0, 0, 0];        // nothing remembered that still adds up: every point is theirs to place        // how the card starts: its numbers and any head start, as last time if that still adds up
-    show(`<h2>The Climb</h2><p>Fight your way through three mega-cities with a card of your own, and face the Matriarch of each. You start weak, with four rookies beside you. Every win makes you stronger, and every duel wears down your Nerve. At 0 the run is over.</p>
+    show(`<h2>The Climb</h2><p>Fight your way through three mega-cities with a card of your own, and face the Matriarch of each. You start weak, with four rookies beside you. Every win makes you stronger, and every duel wears down your <span class="keep">Nerve</span> (${NV}). At 0 the run is over.</p>
       <div class="c-make"><div class="c-form">
         <label><span>Your card's name</span><input id="c-name" maxlength="24" autocomplete="off" /></label>
         <label><span>Species</span><input id="c-species" maxlength="30" autocomplete="off" placeholder="Optional" /></label>
@@ -213,7 +221,7 @@ const ClimbUI = (() => {
       $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [...mine.sides], kws: mine.kw ? [mine.kw] : [], kw: null, faction: mine.faction, bond: null } }, by)));
       $(".c-left", box()).textContent = left ? `${left} ${left === 1 ? "point" : "points"} left to place` : "all placed"; $(".c-left", box()).classList.toggle("due", left > 0);
       $$(".c-step", box()).forEach(st => { const v = mine.sides[+st.dataset.i]; $("b", st).textContent = v; $("[data-d='-1']", st).disabled = v <= 0; $("[data-d='1']", st).disabled = left <= 0 || v >= Climb.CAP; });
-      const heads = [["", "", "Nothing extra", `All ${Climb.POINTS} points go on numbers.`], ...(Climb.HEAD[mine.cls] ?? []).map(k => ["kw", k, Turf.ABILITIES[k][0], Turf.ABILITIES[k][1]]), ...Climb.FACTIONS.map(f => ["faction", f, f.replace(/^The /, ""), ""])];
+      const heads = [["", "", "None", ""], ...(Climb.HEAD[mine.cls] ?? []).map(k => ["kw", k, Turf.ABILITIES[k][0], Turf.ABILITIES[k][1]]), ...Climb.FACTIONS.map(f => ["faction", f, f.replace(/^The /, ""), ""])];
       $(".c-heads", box()).innerHTML = heads.map(([kind, id, name, say]) => `<button class="c-head${kind === "faction" ? " f" : ""}" data-kind="${kind}" data-id="${esc(id)}" aria-label="${esc(id || name)}" aria-pressed="${kind === "kw" ? mine.kw === id : kind === "faction" ? mine.faction === id : !mine.kw && !mine.faction}">${kind === "faction" ? `<i>${tell(`<${name}>`)}</i><span>${esc(name)}</span>` : `<b>${esc(name)}</b><span>${tell(say)}</span>`}</button>`).join("");
       $$(".c-head", box()).forEach(b => b.onclick = () => { head(b.dataset.kind, b.dataset.id); preview(); });
       $("[data-do=begin]", box()).disabled = left !== 0;
@@ -269,22 +277,39 @@ const ClimbUI = (() => {
     });
   }
 
+  /* Who waits at a stop is decided once and kept with the run: lose, come back, and it's the same hand (a Matriarch
+     doesn't change her crew between tries). Real cards are kept by name, made-up ones (thugs) whole. */
+  function opponent(n) {
+    const key = `${run.district}:${n.id}`; run.foes ??= {};
+    for (const k of Object.keys(run.foes)) if (!k.startsWith(run.district + ":")) delete run.foes[k];        // a city left behind
+    const kept = run.foes[key], back = kept && { ...kept, hand: kept.hand.map(c => typeof c === "string" ? by.get(c) : c) };
+    if (back && back.hand.length === 5 && back.hand.every(Boolean)) return back;
+    const f = Climb.foe(run, n.kind, cards, undefined, n.faction);
+    run.foes[key] = { ...f, hand: f.hand.map(c => by.get(c.key) === c ? c.key : c) }; save();
+    return f;
+  }
+
   /* ---------------------------------------------------------------- your team -- */
   /* the hand is always four places, some of them maybe empty (null) */
   function seats(n) { const t = (run.team ?? []).map(i => i != null && i < n ? i : null); run.team = [0, 1, 2, 3].map(k => t[k] ?? null); }
   /* Your card is always in. The other four places are filled from the roster: drag cards
      between your hand and the bench, or tap them. This is also where you let cards go. */
   function team(back) {
-    const s = run.sig, mate = s.bond && by.get(s.bond.with), facts = [
-      s.cls || "No class", Climb.knows(run).length ? `${Climb.knows(run).length > 1 ? "Abilities" : "Ability"}: ${Climb.knows(run).map(k => Turf.ABILITIES[k][0]).join(" and ")}` : "No ability yet",
-      s.faction ? `Symbol: ${s.faction}` : "", mate ? `Bond: ${mate.name} (${{ boost: "+1 on every side", rescue: "your card takes them back from the enemy", lead: "playing your card gives them +2" }[s.bond.kind] ?? `your ${s.bond.side} side becomes a ${s.bond.gains}`}, with them in your hand)` : "",
-      ...[...new Set(run.quirks)].map(q => { const x = Climb.QUIRKS.find(y => y.id === q); return x ? `Quirk: ${x.name}. ${x.say}` : ""; }),
-      ...run.perks.map(p => { const x = Climb.PERKS.find(y => y.id === p); return x ? `Perk: ${x.name}. ${x.say}` : ""; })].filter(Boolean);
-    show(`${top()}<h2>Your team</h2><div class="c-make"><div class="c-me"></div><ul class="c-facts">${facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>
-      <h3>Your hand: your card, and four more</h3><div class="c-hand"></div>
-      <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench" data-drop="bench"></div>
+    const s = run.sig, mate = s.bond && by.get(s.bond.with), known = Climb.knows(run);
+    const bondSay = mate && ({ boost: "+1 on every side", rescue: "your card takes them back from the enemy", lead: "playing your card gives them +2" }[s.bond.kind] ?? `your ${s.bond.side} side becomes a ${s.bond.gains}`);
+    const chip = (name, say) => name ? `<span class="c-chip on"><b>${esc(name)}</b>${say ? `<small>${say}</small>` : ""}</span>` : `<span class="c-chip">Empty</span>`;
+    const quirks = [...new Set(run.quirks)].map(q => Climb.QUIRKS.find(y => y.id === q)).filter(Boolean), perks = run.perks.map(p => Climb.PERKS.find(y => y.id === p)).filter(Boolean);
+    const about = `<div class="c-about">
+        <p class="c-tags"><span class="c-tag">${esc(s.cls || "No class")}</span>${s.faction ? `<span class="c-fac">${tell(`<${s.faction.replace(/^The /, "")}>`)}${esc(s.faction)}</span>` : ""}</p>
+        <h4>Abilities</h4><div class="c-chips">${Array.from({ length: Climb.ABILITIES }, (_, i) => chip(known[i] && Turf.ABILITIES[known[i]][0], known[i] && tell(Turf.ABILITIES[known[i]][1]))).join("")}</div>
+        <h4>Bond</h4><div class="c-chips">${chip(mate?.name, mate && esc(bondSay))}</div>
+        ${quirks.length ? `<h4>Quirks</h4><ul class="c-perks">${quirks.map(x => `<li><b>${esc(x.name)}</b> ${tell(x.say)}</li>`).join("")}</ul>` : ""}
+        <h4>Perks</h4>${perks.length ? `<ul class="c-perks">${perks.map(x => `<li><b>${esc(x.name)}</b> ${tell(x.say)}</li>`).join("")}</ul>` : `<p class="c-none">None yet</p>`}</div>`;
+    show(`${top()}<h2>Your team</h2><div class="c-make c-mine"><div class="c-me"></div>${about}</div>
+      <h3>Your hand: your card, and four more</h3><div class="c-hand minis"></div>
+      <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench minis" data-drop="bench"></div>
       <div class="c-letgo" data-drop="letgo">Drop a card here to let it go for good</div>
-      <p class="hint">Drag a card to move it, or tap it. On a phone, hold a card for a moment to pick it up.</p>
+      <p class="hint">Drag a card to move it, or tap it.</p>
       <button class="go" data-do="back">Done</button>`);
     $(".c-me", box()).append(bigEl(me()));
     const all = Climb.roster(run, by), line = $(".c-hand", box()), bench = $(".bench", box());
@@ -305,11 +330,13 @@ const ClimbUI = (() => {
       if (!confirm(`Let ${all[i].name} go? They're gone for the rest of the run.`)) return;
       Climb.dismiss(run, i); save(); team(back);
     };
-    const piece = (c, i, tap) => { const b = small(c); b.onclick = tap; draggable(b, drop(i)); return b; };
+    /* on this screen the cards are the small kind from the board: big numbers, readable at this size. Hold one to read it in full */
+    const mini = (c, cls = "") => { const b = el("button", "c-card mini " + cls); b.append(cardEl(c, 0)); b.setAttribute("aria-label", c.name); b.oncontextmenu = e => { e.preventDefault(); zoom(c); }; return b; };
+    const piece = (c, i, tap) => { const b = mini(c); b.onclick = tap; draggable(b, drop(i)); return b; };
     /* In the hand nothing moves but the card you moved: a place stays empty when its card leaves.
        The bench has no places of its own: it holds whoever isn't in the hand, left to right. */
     function lay() {
-      const mine = small(me(), "sig"); mine.onclick = () => zoom(me());
+      const mine = mini(me(), "sig"); mine.onclick = () => zoom(me());
       line.replaceChildren(mine, ...[0, 1, 2, 3].map(n => {
         const i = run.team[n], slot = el("div", "c-slot"); slot.dataset.drop = "slot"; slot.dataset.n = n;
         if (i != null) slot.append(piece(all[i], i, () => { run.team[n] = null; save(); lay(); }));
@@ -330,7 +357,7 @@ const ClimbUI = (() => {
 
   /* -------------------------------------------- the face-off before a duel -- */
   function faceoff(n) {
-    next = next?.id === n.id && next.district === run.district ? next : (Climb.enter(run, n.id, cards), { id: n.id, district: run.district, kind: n.kind, faction: n.faction ?? null, foe: Climb.foe(run, n.kind, cards, undefined, n.faction) });
+    next = next?.id === n.id && next.district === run.district ? next : (Climb.enter(run, n.id, cards), { id: n.id, district: run.district, kind: n.kind, faction: n.faction ?? null, foe: opponent(n) });
     run.going = n.id;
     const all = Climb.roster(run, by), need = Math.min(4, all.length); seats(all.length); const fan = (c, i, cls = "") => { const b = small(c, cls); b.style.setProperty("--i", i); b.style.setProperty("--d", Math.abs(i - 2)); b.onclick = () => zoom(c); return b; };
     const mine = [all[run.team[0]], all[run.team[1]], me(), all[run.team[2]], all[run.team[3]]], short = need - run.team.filter(i => i != null).length;
@@ -395,6 +422,35 @@ const ClimbUI = (() => {
     };
     $("[data-do=back]", box()).onclick = o.back ?? draw;
   }
+  /* An ability is paid for out of your card's numbers: so many points, from whichever sides you like, one side as often
+     as it can bear. Your card on the screen shows what it would be left with. */
+  function pay(o, done) {
+    const s = run.sig.sides, paid = [0, 0, 0, 0], sum = () => paid.reduce((a, b) => a + b, 0);
+    const need = Math.min(o.n ?? 2, s.reduce((a, v) => a + (Number.isInteger(v) ? v : 0), 0));
+    if (!need) return done([]);
+    show(`${top()}<h2>${esc(o.name)}</h2>
+      <div class="c-learn"><p class="c-what"><b>${esc(o.ability ?? "The ability")}</b>${tell(o.say)}</p>
+        <p class="c-price"><span class="c-cost">−${need} ${icon("train", 15)}</span><span>Take ${need === 1 ? "1 point" : `${need} points`} off your card's numbers. Tap a side to take 1 from it; tap it again for another.</span></p>${pips()}</div>
+      <div class="c-cross"><div class="c-me"></div>${SIDE.map((n, i) => `<button class="c-pick p${i}" data-i="${i}">${n}<b></b></button>`).join("")}</div>
+      <p class="hint c-left" aria-live="polite"></p>
+      <button class="go" data-do="ok" disabled>Confirm</button><button class="go alt" data-do="undo">Start over</button><button class="go alt" data-do="back">Back</button>`);
+    const paint = () => {
+      const left = need - sum();
+      $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ ...run, sig: { ...run.sig, sides: s.map((v, i) => Number.isInteger(v) ? v - paid[i] : v) } }, by)));
+      $$(".c-pick", box()).forEach(b => { const i = +b.dataset.i, open = Number.isInteger(s[i]) && s[i] - paid[i] > 0; $("b", b).textContent = paid[i] ? `−${paid[i]}` : "–"; b.disabled = !open || !left; b.setAttribute("aria-pressed", paid[i] > 0); });
+      $(".c-left", box()).textContent = left ? `${left} more to take` : "That covers it"; $("[data-do=ok]", box()).disabled = left > 0; $("[data-do=undo]", box()).disabled = !sum();
+    };
+    $$(".c-pick", box()).forEach(b => b.onclick = () => { paid[+b.dataset.i]++; paint(); });
+    $("[data-do=undo]", box()).onclick = () => { paid.fill(0); paint(); };
+    $("[data-do=ok]", box()).onclick = () => {
+      $$("button", box()).forEach(b => b.disabled = true);
+      done(paid.flatMap((k, i) => Array(k).fill(i)));
+      const card = bigEl(me()); $(".c-me", box()).replaceChildren(card);
+      requestAnimationFrame(() => paid.forEach((k, i) => k && pop(card, i, `−${k}`)));
+    };
+    $("[data-do=back]", box()).onclick = o.back ?? draw;
+    paint();
+  }
   /* Dig deep: a point of a side for Nerve. Always there on the map, so low Nerve is a choice to make and not a sentence */
   function dig() {
     sides({ kind: "burn", name: "Dig deep", say: `Give up 1 point from a side for good, and get ${Climb.burns(run)} Nerve back. The first time in a run gives ${Climb.BURN[0]}, and each time after gives less. You're at ${run.nerve} of ${Climb.nerve(run)}.`, needs: "side", back: map },
@@ -420,7 +476,7 @@ const ClimbUI = (() => {
     if (o.kind === "recruit" && run.roster.length >= Climb.ROSTER && !run.roster.some(r => r.made)) { toast("Your roster is full. Let someone go here, then go back to take your new card", 5000); team(draw); return false; }        // straight to the team, and back to where they were: nobody should have to leave a shop to make room
     const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); if (o.kind === "recruit" && !run.swapped) team(draw); };        // no Rookie left to swap out: straight to the team, to decide who plays
     if (o.needs === "form") forms(o, picked => { Climb.apply(run, o, picked); got(); });
-    else if (o.needs) sides(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
+    else if (o.needs) (o.kind === "path" ? pay : sides)(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
     return true;
   }
   const onward = () => { Climb.onward(run); save(); draw(); };
@@ -439,7 +495,7 @@ const ClimbUI = (() => {
     const w = run.wait, s = run.sig.sides;
     if (w.boss) {
       show(`${top()}<h2>${esc(boss())} ${place().crowd ? "are" : "is"} beaten</h2><p>${esc(place().name)} is yours to walk through. ${esc(run.sig.name)} comes out of it stronger.</p><div class="c-me"></div>
-        <div class="c-gain"><p><b>${boost("+1")} on every side</b>${show4(w.boss.before)} <i>→</i> ${show4(s)}</p><p><b>+${w.boss.heal} Nerve</b>You catch your breath.</p></div><button class="go" data-do="ok">Continue</button>`);
+        <div class="c-gain"><p><b>${boost("+1")} on every side</b></p><p><b>+${w.boss.heal} Nerve</b>You catch your breath.</p></div><button class="go" data-do="ok">Continue</button>`);
       const card = bigEl(me()); $(".c-me", box()).append(card);
       const before = w.boss.before;
       setTimeout(() => card.isConnected && [0, 1, 2, 3].forEach(i => Number.isInteger(before[i]) && s[i] !== before[i] && pop(card, i, "+1")), 500);
@@ -457,7 +513,7 @@ const ClimbUI = (() => {
       });
       return;
     }
-    offer("Pick one", "And something to take with you.", { pick: o => take(o, onward) });
+    offer("Pick one", "And something to take with you.", { skip: "Take nothing", pick: o => take(o, onward) });
   }
   /* The shop: cards for sale along the top, each with its price under it, and three
      things on the counter below. One card is marked down. What's bought leaves a gap. */
@@ -491,12 +547,12 @@ const ClimbUI = (() => {
       ["Difficulty", Climb.level(run).name],
       ["Duels", `${n(run.wins, "win")}, ${n(run.losses, "loss", "losses")}${st.quits ? ` (${n(st.quits, "walked out", "walked out")})` : ""}`],
       ["Cards captured", `${st.taken} taken, ${st.lost} lost`],
-      ["Flawless wins", `${st.clean} (the opponent scored nothing)`],
+      ...(st.clean ? [["Flawless wins", `${st.clean} (you ended holding every card)`]] : []),
       ["Nerve", `${st.nerveLost} lost, ${st.nerveBack} won back`],
       ["Dig deep", run.digs ? `${n(run.digs, "point")} given up for ${st.dugNerve} Nerve` : "never"],
       ...(stop ? [["Toughest stop", `${stop}: ${tries[1]} tries`]] : []),
       ["Coins", `${st.coins} earned, ${st.spent} spent`],
-      ["Stops", ["shop", "rest", "event"].map(k => n(st.stops[k] ?? 0, Climb.STOPS[k].toLowerCase())).join(", ")],
+      ["Stops", ["shop", "rest"].map(k => n(st.stops[k] ?? 0, Climb.STOPS[k].toLowerCase())).join(", ")],
       ["Team", `${n(run.roster.length, "card")} besides your own`],
       ["Abilities", abilities.join(" and ") || "none"],
       ["Bond", mate ? mate.name : "none"],

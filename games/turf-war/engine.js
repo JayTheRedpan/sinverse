@@ -18,7 +18,7 @@ const Turf = (() => {
     // the data still calls this one "huntress": it used to be another ability under that name
     "huntress": [
         "Flank",
-        "Captures an enemy caught between this and another <Paws> card, yours or theirs, in any direction."
+        "Captures an enemy caught between this and another <Paws> card, yours or theirs, even diagonally."
     ],
     // Popo's, shown as "Huntress". (The id "huntress" was taken long ago: it is Flank, above.)
     "stalk": [
@@ -28,7 +28,7 @@ const Turf = (() => {
     // Hailey's: the leader of the Pack
     "alpha": [
         "Alpha",
-        "Your Pack Hunt has no limit: +1 on every side for each other <Pack> card you brought."
+        "The Pack Hunt on your other cards has no limit."
     ],
     // the Giantesses' two: only they have these, as Free Use and Underdog are the Toys'
     "crush": [
@@ -80,7 +80,7 @@ const Turf = (() => {
     ],
     "failed": [
         "Failed Experiment",
-        "Your other Common cards get +2 on every side."
+        "Your Common cards get +2 on every side."
     ],
     "growing": [
         "Growing Girl",
@@ -96,11 +96,11 @@ const Turf = (() => {
     ],
     "house_edge": [
         "House Edge",
-        "With her in your five, you choose who plays first. If both players bring her, it's a coin toss."
+        "You choose who plays first. If both players bring her, it's a coin toss."
     ],
     "tiebreak": [
         "Dirty Fighter",
-        "Its sides capture on a tie."
+        "Wins ties when placed."
     ],
     "worshippers": [
         "Worshippers",

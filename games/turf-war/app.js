@@ -372,13 +372,14 @@
 
   /* ------------------------------------------------------------------------ play */
   const STARTERS = [
-    ["Sylphs", "Ardian makes the other Sylphs much stronger.", "ardian.eve.r-labs-caretaker.r-labs-caretaker.marian"],
-    ["The Pack", "Simple and strong. They all get stronger just by being together.", "adhara.cyan.runner.runner.bruiser"],
-    ["SinCorp", "Sin brings the shield that powers everyone up, and whatever she takes stays hers.", "sin.dierdra.marian.enforcer.enforcer"],
+    ["Sylphs", "Ardian makes the other Sylphs much stronger. Keep them beside Marian.", "ardian.eve.kotsi.r-labs-caretaker.marian"],
+    ["The Pack", "Every Pack card makes the others stronger, and Hailey takes the limit off.", "hailey.adhara.cyan.runner.bruiser"],
+    ["SinCorp", "Finish a row or column of SinCorp cards to take a card from anywhere. Sin takes one just by being played.", "sin.dierdra.marian.enforcer.enforcer"],
     ["Company Line", "Whatever stands next to Leona counts as SinCorp, so Iron Grip closes lines it never could.", "leona.marian.dierdra.enforcer.enforcer"],
-    ["The Resistance", "Keep them side by side and they can't be captured. Saboteur takes down their biggest numbers.", "libby.adhara.anchor.anchor.smuggler"],
-    ["The Paws", "Anything next to Popo is as good as surrounded: play a Flank card beside it and it's yours.", "popo.lady.tracker.tracker.trapper"],
-    ["Jay and friends", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.lady.juxta.tracker.trapper"],
+    ["The Resistance", "Keep them side by side and they can't be captured. Kai and Saboteur take down the biggest numbers.", "libby.adhara.kai.anchor.smuggler"],
+    ["The Paws", "Hold the corners and Flank does the rest. Anything next to Popo is as good as surrounded.", "popo.lady.alevia.tracker.trapper"],
+    ["House rules", "Meg decides who plays first, and her friends win every tie.", "meg.candy.tess.kel.veronica"],
+    ["Jay and friends", "Put Jay down early. He's tiny, but the next two hit very hard.", "jay.lady.candy.tracker.trapper"],
     ["Twins and friends", "Pairs who bring out claws in each other.", "becka.bella.vex.mia.riley"]];
   /* ---- Setting up a match. Two questions: who you play (MODES) and with what cards (FORMATS).
      A new way to play, like the roguelike, is one more line in MODES plus, if it needs
@@ -387,9 +388,9 @@
      "mine", "starter", "random" or "draft", and list is the five cards (null if not fixed). */
   const MODES = [
     { id: "sini", name: "Sini", blurb: "Practice against the bot. Any card, no prizes.", go: "Play Sini", start: c => play(c) },
-    { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs. Nothing is won or counted.", go: "Open a room", start: () => versus.open() },
+    { id: "friend", name: "A friend", blurb: "Open a room and send them the code, or join theirs.", go: "Open a room", start: () => versus.open() },
     // solo = brings its own cards, so the Cards row is hidden
-    { id: "climb", name: "The Climb", blurb: "A run through three mega-cities with a card of your own that grows as you go, and a Matriarch to beat in each. Every duel costs Nerve; at 0 it's over. Saved in this browser.", go: "Start the climb", solo: true, start: () => climb.open() }
+    { id: "climb", name: "The Climb", blurb: "Turf War as a roguelike: build a card of your own and grow it as you fight through three mega-cities.", go: "Start the climb", solo: true, start: () => climb.open() }
   ];
   const FORMATS = [
     { id: "build", name: "A build", blurb: "Five cards you chose." },

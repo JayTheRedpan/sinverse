@@ -371,3 +371,33 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .foeface .plate{margin-top:-7px;position:relative;font:600 12px/1 var(--caps);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--soft);background:#1b100c;padding:4px 10px;border-radius:999px;border:1px solid #7a6251}
 .foeface.boss .plate{color:var(--gold);border-color:var(--gold)}.foeface.hard .plate{color:#ff8a7a;border-color:#b3382f}
 #tag .nv{display:inline-flex;vertical-align:-.16em;color:#ff8a5c}#tag .nv svg{width:1.05em;height:1.05em}
+
+/* ---- The Climb, tidied (rewards show what they give; your card's slots; the team screen) ---- */
+.climb button.c-x.warn[data-do=abandon]{color:#ff9d94;border-color:#a8403a;background:#2a1211}.climb button.c-x.warn[data-do=abandon]:hover{background:#4a1a17;color:#ffd0ca;border-color:#ff8a8a}
+.climb .disc.amt{display:grid;grid-auto-flow:column;gap:3px;place-items:center;place-content:center}.climb .disc.amt b{font:700 24px/1 var(--body);font-family:"TW Bold",var(--body);color:var(--ink)}
+.climb .disc.amt.nerve{color:#ff8a5c;border-color:#ff8a5c;box-shadow:0 0 16px rgba(255,138,92,.3)}.climb .c-good .disc.amt b{font-size:20px}
+.climb .c-foot{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;margin-top:auto;padding-top:4px}
+.climb .c-cost{display:inline-flex;align-items:center;gap:4px;font:700 17px/1 var(--body);color:#ffb0a8;border:1px solid #a8403a;background:#2a1211;border-radius:999px;padding:4px 10px}
+.climb .c-pips{display:inline-flex;align-items:center;gap:4px}.climb .c-pips small{font:600 11.5px/1 var(--caps);letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.climb .c-pips i{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid var(--gold);border-radius:2px;margin:0 2px}.climb .c-pips i.on{background:var(--gold)}
+.climb .c-pips.bond i{transform:none;border-radius:50%;width:12px;height:12px}
+.climb .c-learn{max-width:400px;margin:0 auto 12px;display:grid;gap:9px;justify-items:center;text-align:center}
+.climb .c-learn p{margin:0}.climb .c-what{padding:11px 14px;border-radius:12px;background:#241511;border:1px solid #7a6251;color:var(--light);font-size:16px;line-height:1.35}
+.climb .c-what>b{display:block;font:italic 400 22px/1.15 var(--display);color:var(--gold);margin-bottom:3px}
+.climb .c-price{display:flex;gap:10px;align-items:center;text-align:left;font-size:14.5px;line-height:1.3;color:var(--light)}.climb .c-price .c-cost{flex:none}
+.climb p.c-left{text-align:center;margin:8px 0 10px}
+.climb .c-mine{align-items:flex-start}
+.climb .c-about{display:grid;gap:6px;text-align:left;max-width:340px;font-size:15px;color:var(--light);align-content:start}
+.climb .c-about h4{margin:8px 0 0;font:600 12px/1 var(--caps);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.climb .c-about p{margin:0}.climb .c-tags{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.climb .c-tag{font:600 13px/1 var(--caps);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--dim);border-radius:4px;padding:4px 8px;color:var(--soft)}
+.climb .c-fac{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}.climb .c-fac u.i{width:1.3em;height:1.3em}
+.climb .c-chips{display:grid;gap:6px}
+.climb .c-chip{display:block;border:1px dashed rgba(255,255,255,.28);border-radius:10px;padding:7px 11px;color:var(--soft);font-size:14px}
+.climb .c-chip.on{border:1px solid var(--gold);background:#241511;color:var(--light)}.climb .c-chip b{display:block;color:var(--gold);font-weight:600;font-size:15.5px}.climb .c-chip small{display:block;font-size:13.5px;line-height:1.3;margin-top:1px}
+.climb .c-perks{list-style:none;margin:0;padding:0;display:grid;gap:5px}.climb .c-perks b{color:var(--ink);font-weight:700}.climb .c-none{color:var(--soft)}
+/* the team screen's cards are the small kind from the board, so their numbers can be read */
+.climb .c-hand.minis{--b:min(17.6vw,104px);gap:5px;align-items:flex-start}.climb .c-hand.minis .sig{--b:min(17.6vw,104px);filter:none}
+.climb .c-hand.minis .sig .card{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(232,184,90,.55);border-radius:calc(var(--w)*.085)}
+.climb .minis .c-card{display:block;padding:0;border:0;background:none}.climb .minis .c-card .card{--w:var(--b);pointer-events:none}
+.climb .minis .c-slot{aspect-ratio:4/5}.climb .c-cards.bench.minis{--b:min(21vw,104px)}
