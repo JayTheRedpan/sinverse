@@ -49,15 +49,19 @@ const Claim = (() => {
   const today = () => Math.floor((Date.now() - EPOCH) / 864e5);
   /* A code for something earned. Throws if the browser can't sign (very old ones, or a
      page not on https), so show the reward code only when this resolves. */
-  async function make(activity, result, credits = 0) {
+  /* The number of one run (or one streak): picked once when it starts and kept with its save, so every copy of that run
+     makes the same code and Sini pays it once. See "one run, one code" in services/claims.py. */
+  const newRun = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  async function make(activity, result, credits = 0, run) {
     const number = ACTIVITIES[activity], day = today(), extra = Math.max(0, Math.min(255, Math.round(credits / STEP)));
     if (!number) throw Error("no such activity: " + activity);
     const plain = new Uint8Array(9);
     plain.set([number, result & 255, extra & 255, day >> 8 & 255, day & 255]);
-    crypto.getRandomValues(plain.subarray(5));
+    if (Number.isInteger(run)) plain.set([run >>> 24 & 255, run >>> 16 & 255, run >>> 8 & 255, run & 255], 5);
+    else crypto.getRandomValues(plain.subarray(5));
     const tag = await mac("sv-claim-1", plain, 6), mask = await mac("sv-mask-1", tag, 9);
     const code = b32(new Uint8Array([...plain.map((v, i) => v ^ mask[i]), ...tag]));
     return code.match(/.{4}/g).join("-");
   }
-  return { make, ACTIVITIES, DAYS: 7 };
+  return { make, newRun, ACTIVITIES, DAYS: 7 };
 })();

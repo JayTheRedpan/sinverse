@@ -88,7 +88,20 @@ const ClimbUI = (() => {
   const tell = t => `<span class="rich">${nerved(rich(esc(t).replace(/&lt;(Pack|Resistance|Paws|SinCorp)&gt;/g, "<$1>")))}</span>`;
 
   const box = () => $("#climb .panel");
-  const save = () => { store.set("climb", run); changed?.(); };
+  /* ONE LIVE COPY OF A RUN. A run is saved after every step, so reloading can't undo a choice. But a second tab opened
+     earlier still holds the run as it was, and could play on from there: a save state, to try a shop or a duel again.
+     So every save counts a step, and a tab whose copy is behind what's saved (another tab played on, started a newer run,
+     or finished this one) can't save over it. It drops its copy and shows where the run really is. */
+  const behind = () => {
+    if (!run) return false;
+    const s = store.get("climb", null);
+    if (store.get("climbdone", null) === run.id && !(s && s.id === run.id)) return !run.over;     // finished elsewhere
+    if (!s) return false;
+    return s.id === run.id ? (s.step ?? 0) > (run.step ?? 0) : (s.born ?? 0) > (run.born ?? 0);
+  };
+  const stale = () => { try { sessionStorage.setItem("tw_moved", "1"); } catch {} location.reload(); };
+  const save = () => { if (behind()) return stale(); run.step = (run.step ?? 0) + 1; store.set("climb", run); changed?.(); };
+  const done = () => { if (run) store.set("climbdone", run.id); };
   const me = () => Climb.sigCard(run, by);
   const fight = k => k === "duel" || k === "hard" || k === "boss";
   const place = () => Climb.PLACES[Math.min(run.district, Climb.DISTRICTS - 1)];
@@ -588,7 +601,7 @@ const ClimbUI = (() => {
     if (cities === 0) seen(run);
     if (cities > 0 && run.claim) { codeBox(slot, run.claim); seen(run); }
     // the reward code carries what it's worth, which depends on the level (LEVELS in climb.js)
-    else if (cities > 0) { const mine = run; Claim.make("climb", cities, Climb.level(run).pays[cities - 1]).then(code => { mine.claim = code; store.set("claim", { code, at: Date.now() }); seen(mine); if (run === mine) save(); codeBox(slot, code); }).catch(x => console.error(x)); }
+    else if (cities > 0) { const mine = run; Claim.make("climb", cities, Climb.level(run).pays[cities - 1], mine.id).then(code => { mine.claim = code; store.set("claim", { code, at: Date.now() }); seen(mine); if (run === mine) save(); codeBox(slot, code); }).catch(x => console.error(x)); }
   }
   /* Fill a reward code box and show it. The last code is also kept on its own for as long as it's good, so it can still be
      copied from the first screen after the finished run is gone. */
@@ -599,7 +612,7 @@ const ClimbUI = (() => {
     b.onclick = () => navigator.clipboard.writeText(code).then(() => { b.textContent = "Copied"; setTimeout(() => { if (b.isConnected) b.textContent = "Copy"; }, 1600); }).catch(() => prompt("Copy this:", code));
   }
   const CODE = title => `<div class="c-code" hidden><b>${title}</b><code></code><button class="go alt" data-do="code">Copy</button><p>Give this to Sini in Discord: type <b>/credits</b> and paste it into <b>redeem</b>. It works once, and for ${Claim.DAYS} days.</p></div>`;
-  const fresh = () => { run = null; next = null; store.set("climb", null); changed?.(); create(); };
+  const fresh = () => { done(); run = null; next = null; store.set("climb", null); changed?.(); create(); };
 
   function draw() {
     if (!run) return create();
@@ -612,6 +625,7 @@ const ClimbUI = (() => {
   }
   const kept = () => {
     const r = store.get("climb", null); if (!(r && r.v === 2 && r.sig && Array.isArray(r.map?.nodes))) return null;
+    if (!Number.isInteger(r.id)) { r.id = Claim.newRun(); store.set("climb", r); }        // a run from before runs had a number: it gets one now, kept at once
     const now = k => k === "house_edge" ? "tiebreak" : k;        // the tie ability's old name, on a run from before it was renamed
     if (r.sig.kws) r.sig.kws = r.sig.kws.map(now); if (r.sig.kw) r.sig.kw = now(r.sig.kw);
     return r;
@@ -629,7 +643,7 @@ const ClimbUI = (() => {
     /* A finished run isn't one to come back to, once its end screen has been shown and its reward code made. Until then it's
        kept: the page can close between the last duel and that screen (a refresh, a phone clearing the tab), and the code is
        made there. Dropping the run at that point lost the code and the summary with it. */
-    if (run?.over && run.seen) { run = null; store.set("climb", null); changed?.(); }
+    if (run?.over && run.seen) { done(); run = null; store.set("climb", null); changed?.(); }
     else if (run?.over) run.wait = { kind: "over" };
     if (run?.fighting) {                     // the page closed in the middle of a duel (a reload, a phone clearing the tab)
       run.fighting = false;
@@ -646,6 +660,8 @@ const ClimbUI = (() => {
   }
   function init(o) {
     ({ cards, toast, store, builder, changed } = o);
+    try { if (sessionStorage.getItem("tw_moved")) { sessionStorage.removeItem("tw_moved"); setTimeout(() => toast("This climb was played on in another tab. Continue it to see where it is now.", 6000), 400); } } catch {}
+    addEventListener("storage", e => { if ((e.key === "tw_climb" || e.key === "tw_climbdone") && behind()) stale(); });    // the other tab just played on
     by = new Map(cards.map(c => [c.key, c]));
     $("#climb").addEventListener("click", e => {
       if (e.target.closest("[data-do=close]")) $("#climb").hidden = true;

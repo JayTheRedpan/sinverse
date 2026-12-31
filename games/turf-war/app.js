@@ -403,7 +403,7 @@
      streaks stay with their level. Sharp looks ahead; Normal plays what looks best now, give or take; Sleepy drifts. */
   const SKILL = { 2.6: 9, 1.1: 1.5, 0.3: 0.3 };
   /* streak = wins in a row against Sini with the same cards at the same level */
-  let streak = 0, bests = store.get("best", {});
+  let streak = 0, streakId = null, bests = store.get("best", {});
   let level = store.get("sini", 1.1), last = null, again = null, mode = store.get("mode", "sini"), format = store.get("format", "build"), chosen = store.get("chosen", null), open = !!store.get("starters", false);
   const five = list => list.length === Turf.HAND;
   /* Streak rewards. A streak of STREAK_MIN or more against Normal or Sharp Sini earns a reward code for Sini in Discord. Each
@@ -435,7 +435,7 @@
     store.set("streak", null);
     const credits = due ? worth(due.n, due.lv) : 0;
     if (!credits) return Promise.resolve(null);
-    return Claim.make("sini", Math.min(due.n, 255), credits).then(code => { const rec = { code, credits, n: due.n, at: Date.now() }; store.set("streakcode", rec); lastCode(); return rec; }).catch(x => { console.error(x); return null; });
+    return Claim.make("sini", Math.min(due.n, 255), credits, due.id).then(code => { const rec = { code, credits, n: due.n, at: Date.now() }; store.set("streakcode", rec); lastCode(); return rec; }).catch(x => { console.error(x); return null; });
   }
   const setLevel = v => { level = LEVELS[v] ? v : 1.1; v = level; store.set("sini", v); $$(".level button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === v)); const say = $("#level-blurb"); if (say) say.innerHTML = LEVEL_SAY[v]; };
   const levels = () => { const d = el("div", "level"); d.innerHTML = $(".play .level").innerHTML; $$("button", d).forEach(b => b.onclick = () => setLevel(+b.dataset.v)); return d; };
@@ -459,7 +459,7 @@
   /* a match against Sini. choice = { kind, name, list }, foe = her hand if it isn't random */
   function begin(list, name = "The same cards", made = false, kind = "", foe = null, keep = false) {
     $(".desk").classList.remove("up"); last = { kind, name, list, made };
-    if (!keep) { streak = 0; cashIn(); }        // starting over ends a streak: whatever it earned becomes a code
+    if (!keep) { streak = 0; streakId = null; cashIn(); }        // starting over ends a streak: whatever it earned becomes a code
     Duel.start(list, cards, SKILL[level], () => { desk(); }, { after: between, again: () => again(), ...(foe ? { foe: { name: "Sini", hand: foe } } : {}),
       ...(streak ? { tag: { text: `Streak ${streak} · ${LEVELS[level]}${STREAK[level] ? "" : " · no rewards"}`, kind: "std" } } : {}) });
   }
@@ -477,7 +477,8 @@
       streak++;
       if (streak > (bests[level] || 0)) { bests[level] = streak; store.set("best", bests); }
       const now = worth(streak), next = worth(streak + 1), top = now >= STREAK_MAX;
-      if (now) store.set("streak", { n: streak, lv: level });
+      if (streak === 1 || !Number.isInteger(streakId)) streakId = Claim.newRun();      // one number for the whole streak, so it pays once
+      if (now) store.set("streak", { n: streak, lv: level, id: streakId });
       const pays = !STREAK[level] ? `${lvl} Sini gives no rewards. Play Normal or Sharp to earn credits.`
         : !now ? `Win ${STREAK_MIN - streak === 1 ? "one more" : `${STREAK_MIN - streak} more`} in a row for a reward code.`
         : top ? `This streak is worth <b>${now} credits</b>, the most one streak pays. Claim it, then start a new one.`

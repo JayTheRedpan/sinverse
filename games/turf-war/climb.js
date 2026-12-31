@@ -213,7 +213,10 @@ const Climb = (() => {
   }
   function start({ name, species = "", cls = "", art = "", solid = false, level: lv = "normal", sides, kw, faction }, rng = Math.random) {
     const hard = LEVELS.find(l => l.id === lv) ?? LEVELS[1], klass = CLASSES.some(c => c.id === cls) ? cls : "", first = opening({ cls: klass, sides, kw, faction });
-    return { v: 2, level: hard.id, sig: { name: String(name || "You").slice(0, 24), species: String(species).slice(0, 30), cls: klass, art, solid, sides: first.sides, kws: first.kw ? [first.kw] : [], faction: first.faction, bond: null },
+    /* id: this run's own number. Its reward code is made from it, so a copy of the run (a second tab, an edited save) makes
+       the same code, and Sini pays a run once. */
+    const id = globalThis.crypto?.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 2 ** 32);
+    return { v: 2, id, born: Date.now(), step: 0, level: hard.id, sig: { name: String(name || "You").slice(0, 24), species: String(species).slice(0, 30), cls: klass, art, solid, sides: first.sides, kws: first.kw ? [first.kw] : [], faction: first.faction, bond: null },
       roster: [0, 1, 2, 3].map(() => ({ made: { name: "Rookie", sides: [...START.rookie] } })), team: [0, 1, 2, 3], nerve: hard.nerve, coins: 0, district: 0, map: chart(rng), at: null, going: null,
       perks: [], quirks: [], wins: 0, losses: 0, wait: null, over: null };
   }
