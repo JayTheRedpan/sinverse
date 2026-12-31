@@ -120,7 +120,7 @@ const ClimbUI = (() => {
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160' preserveAspectRatio='none' fill='${fill}'>${out}</svg>`)}")`;
   }
   const top = () => `<div class="c-top">${meter(seen.nerve)}${purse(seen.coins)}
-    <span>${esc(place().name)}${Climb.level(run).id === "normal" ? "" : " · " + Climb.level(run).name}</span><span>${run.wins} ${run.wins === 1 ? "win" : "wins"}</span><span class="c-links"><button class="c-x" data-do="close">Save and leave</button><button class="c-x warn" data-do="abandon">Abandon run</button></span></div>`;
+    ${Number.isInteger(run.daily) ? `<span class="c-daily">${dailyName(run.daily)}</span>` : ""}<span>${esc(place().name)}${Climb.level(run).id === "normal" ? "" : " · " + Climb.level(run).name}</span><span>${run.wins} ${run.wins === 1 ? "win" : "wins"}</span><span class="c-links"><button class="c-x" data-do="close">Save and leave</button><button class="c-x warn" data-do="abandon">Abandon run</button></span></div>`;
   const small = (c, cls = "") => { const b = el("button", "c-card " + cls); b.append(bigEl(c)); b.setAttribute("aria-label", c.name); return b; };
   /* one thing you can take: a picture (the card itself, for a recruit or a mentor), a name, what it does */
   /* the round picture for something that isn't a card: a symbol, a faction's crest, two
@@ -194,6 +194,71 @@ const ClimbUI = (() => {
     card.addEventListener("contextmenu", e => e.preventDefault());
   }
 
+
+  /* -------------------------------------------------------- the Daily Climb -- */
+  /* Once a day there is a climb whose cities are the same for everyone (its seed
+     comes from the date: see THE DICE in climb.js). A player gets one try at it
+     a day. That is remembered in this browser under "climbdaily":
+       { day, id, level, result }      result is null until that run has ended  */
+
+  // "Daily Climb #365". Day 0 is the 1st of January 2026, so we add one.
+  function dailyName(day) {
+    return "Daily Climb #" + (day + 1);
+  }
+
+  // What this browser remembers about today's Daily Climb, or null if it hasn't been started.
+  function dailyToday() {
+    const record = store.get("climbdaily", null);
+    if (record && record.day === Climb.dayNumber()) {
+      return record;
+    }
+    return null;
+  }
+
+  // "5h 12m" until the next Daily Climb.
+  function untilNextDaily() {
+    const minutesLeft = Math.max(1, Math.ceil((Climb.nextDayAt() - Date.now()) / 60000));
+    const hours = Math.floor(minutesLeft / 60);
+    const minutes = minutesLeft % 60;
+    return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+  }
+
+  // One line saying how a finished run went: "reached Alea Panthera · 9 wins, 3 losses".
+  function resultLine(result) {
+    const where = result.over === "won"
+      ? "climbed all three cities"
+      : "reached " + (Climb.PLACES[Math.min(result.district, Climb.DISTRICTS - 1)]?.name ?? "the first city");
+    const wins = `${result.wins} ${result.wins === 1 ? "win" : "wins"}`;
+    const losses = `${result.losses} ${result.losses === 1 ? "loss" : "losses"}`;
+    return `${where} · ${wins}, ${losses}`;
+  }
+
+  // The words under the Daily Climb button on the set-up screen.
+  function dailyBlurb() {
+    const record = dailyToday();
+    if (!record) {
+      return "The same three cities for everyone today. One try. Compare how far you got.";
+    }
+    const how = record.result ? "You " + resultLine(record.result) + "." : "You've used today's try.";
+    return `${how} The next one starts in ${untilNextDaily()}.`;
+  }
+
+  // When a Daily Climb ends, note how it went, so the set-up screen can say so.
+  function noteDailyResult() {
+    const record = store.get("climbdaily", null);
+    if (!record || record.id !== run.id || record.result) {
+      return;
+    }
+    record.result = { over: run.over, district: run.district, wins: run.wins, losses: run.losses };
+    store.set("climbdaily", record);
+  }
+
+  // The text a player can paste into Discord to compare results.
+  function dailyShareText() {
+    const result = { over: run.over, district: run.district, wins: run.wins, losses: run.losses };
+    return `${dailyName(run.daily)} (${Climb.level(run).name}): ${resultLine(result)}`;
+  }
+
   /* ---------------------------------------------------------------- your card -- */
   /* a picture of your own, made small enough to keep with the run. solid = it has no see-through background */
   async function readArt(file) {
@@ -226,9 +291,30 @@ const ClimbUI = (() => {
       <div class="c-cross c-build"><div class="c-me"></div>${SIDE.map((n, i) => `<div class="c-step s${i}" data-i="${i}"><button data-d="1" aria-label="${n} up">+</button><b aria-label="${n}"></b><button data-d="-1" aria-label="${n} down">−</button></div>`).join("")}</div>
       <h3>A head start</h3><p class="hint">Costs ${Climb.HEAD_START} of your ${Climb.POINTS} points. An ability or a faction, not both.</p><div class="c-heads"></div>
       <h3>How hard</h3><div class="c-classes c-levels">${Climb.LEVELS.map(l => `<button class="c-class" data-level="${l.id}"><b>${l.name} · ${l.nerve} Nerve</b><span>${esc(l.say)}</span></button>`).join("")}</div>
+      <h3>Which climb</h3><div class="c-classes c-modes">
+        <button class="c-class c-mode" data-mode="free"><b>Free climb</b><span>Cities drawn fresh for you. Play as often as you like.</span></button>
+        <button class="c-class c-mode" data-mode="daily"><b>${dailyName(Climb.dayNumber())}</b><span class="c-daily-say"></span></button></div>
       <button class="go" data-do="begin">Start the climb</button><button class="go alt" data-do="close">Not now</button>${CODE("Your last reward code")}`);
     const last = store.get("claim", null);                    // from the run before, while it's still good
     if (last?.code && Date.now() - last.at < Claim.DAYS * 864e5) codeBox($(".c-code", box()), last.code);
+    // Which climb: "free" or "daily". The Daily Climb can't be picked once today's try is used.
+    mine.mode = "free";
+    const showMode = () => {
+      const used = !!dailyToday();
+      if (used) {
+        mine.mode = "free";
+      }
+      for (const button of $$(".c-mode", box())) {
+        button.setAttribute("aria-pressed", button.dataset.mode === mine.mode);
+        if (button.dataset.mode === "daily") {
+          button.disabled = used;
+        }
+      }
+      $(".c-daily-say", box()).textContent = dailyBlurb();
+    };
+    for (const button of $$(".c-mode", box())) {
+      button.onclick = () => { mine.mode = button.dataset.mode; showMode(); };
+    }
     const preview = () => {
       const budget = Climb.opening(mine).budget, left = budget - mine.sides.reduce((a, b) => a + b, 0);
       $(".c-me", box()).replaceChildren(bigEl(Climb.sigCard({ sig: { ...mine, name: mine.name || "Your card", sides: [...mine.sides], kws: mine.kw ? [mine.kw] : [], kw: null, faction: mine.faction, bond: null } }, by)));
@@ -238,7 +324,8 @@ const ClimbUI = (() => {
       $(".c-heads", box()).innerHTML = heads.map(([kind, id, name, say]) => `<button class="c-head${kind === "faction" ? " f" : ""}" data-kind="${kind}" data-id="${esc(id)}" aria-label="${esc(id || name)}" aria-pressed="${kind === "kw" ? mine.kw === id : kind === "faction" ? mine.faction === id : !mine.kw && !mine.faction}">${kind === "faction" ? `<i>${tell(`<${name}>`)}</i><span>${esc(name)}</span>` : `<b>${esc(name)}</b><span>${tell(say)}</span>`}</button>`).join("");
       $$(".c-head", box()).forEach(b => b.onclick = () => { head(b.dataset.kind, b.dataset.id); preview(); });
       $("[data-do=begin]", box()).disabled = left !== 0;
-      $$(".c-class", box()).forEach(b => b.setAttribute("aria-pressed", b.dataset.level ? b.dataset.level === mine.level : b.dataset.cls === mine.cls));
+      $$(".c-class:not(.c-mode)", box()).forEach(b => b.setAttribute("aria-pressed", b.dataset.level ? b.dataset.level === mine.level : b.dataset.cls === mine.cls));
+      showMode();
       $("[data-do=noart]", box()).hidden = !mine.art;
     };
     /* a head start changes how many points there are, so the numbers start over as an even spread; so does a class whose
@@ -248,7 +335,7 @@ const ClimbUI = (() => {
     $("#c-name").value = mine.name; $("#c-species").value = mine.species;
     $("#c-name").oninput = e => { mine.name = e.target.value.trim(); preview(); };
     $("#c-species").oninput = e => { mine.species = e.target.value.trim(); preview(); };
-    $$(".c-class", box()).forEach(b => b.onclick = () => { if (b.dataset.level) { mine.level = b.dataset.level; store.set("level", mine.level); } else { mine.cls = b.dataset.cls; if (mine.kw && !Climb.HEAD[mine.cls]?.includes(mine.kw)) head("", ""); } preview(); });
+    $$(".c-class:not(.c-mode)", box()).forEach(b => b.onclick = () => { if (b.dataset.level) { mine.level = b.dataset.level; store.set("level", mine.level); } else { mine.cls = b.dataset.cls; if (mine.kw && !Climb.HEAD[mine.cls]?.includes(mine.kw)) head("", ""); } preview(); });
     $("#c-art").onchange = async e => {
       const f = e.target.files[0]; e.target.value = "";
       if (!f) return;
@@ -259,7 +346,14 @@ const ClimbUI = (() => {
       if (!mine.name) return toast("Give your card a name first");
       // the run keeps its own copy of the picture, and a browser only gives a site so much room: a very big one isn't kept twice
       store.set("climbcard", { name: mine.name, species: mine.species, cls: mine.cls, sides: mine.sides, kw: mine.kw, faction: mine.faction, ...(mine.art.length < 1.2e6 ? { art: mine.art, solid: mine.solid } : {}) });
-      run = Climb.start(mine); caught(); save(); draw();
+      // A Daily Climb is started with today's day number, and today's try is marked as used.
+      const isDaily = mine.mode === "daily" && !dailyToday();
+      const day = Climb.dayNumber();
+      run = Climb.start({ ...mine, daily: isDaily ? day : null });
+      if (isDaily) {
+        store.set("climbdaily", { day, id: run.id, level: run.level, result: null });
+      }
+      caught(); save(); draw();
     };
     preview();
   }
@@ -580,7 +674,12 @@ const ClimbUI = (() => {
   function over() {
     const won = run.over === "won", c = me(), s = run.sig;
     const line = `${won ? "Climbed all three cities" : `Reached ${place().name}`} · ${run.wins} ${run.wins === 1 ? "win" : "wins"}, ${run.losses} ${run.losses === 1 ? "loss" : "losses"}`;
-    show(`<h2>${won ? "The cities are yours" : "The climb ends here"}</h2><p>${esc(line)}</p><div class="c-me final"></div><p hidden>Right-click the card (or hold your finger on it) to copy or save it.</p>
+    const isDaily = Number.isInteger(run.daily);
+    if (isDaily) {
+      noteDailyResult();
+    }
+    const dailyBox = isDaily ? `<div class="c-share"><b>${dailyName(run.daily)}</b><span>Everyone climbed these same cities today. Paste your result in Discord to compare.</span><button class="go alt" data-do="share">Copy result</button></div>` : "";
+    show(`<h2>${won ? "The cities are yours" : "The climb ends here"}</h2><p>${esc(line)}</p>${dailyBox}<div class="c-me final"></div><p hidden>Right-click the card (or hold your finger on it) to copy or save it.</p>
       <h3 class="c-sum-h">${won ? "The team that did it" : "Your team"}</h3><div class="c-crew"></div>
       ${CODE("Reward code")}${summary()}
       <div><button class="go" data-do="new">New run</button><button class="go alt" data-do="close">Close</button></div>`);
@@ -594,6 +693,15 @@ const ClimbUI = (() => {
       img.onload = () => { if (!frame.isConnected) return; frame.replaceChildren(img); const tip = frame.nextElementSibling; if (tip) tip.hidden = false; };
     }).catch(x => console.error(x)), 400);
     $("[data-do=new]", box()).onclick = fresh;
+    const shareButton = $("[data-do=share]", box());
+    if (shareButton) {
+      shareButton.onclick = () => {
+        const text = dailyShareText();
+        navigator.clipboard.writeText(text)
+          .then(() => { shareButton.textContent = "Copied"; setTimeout(() => { if (shareButton.isConnected) shareButton.textContent = "Copy result"; }, 1600); })
+          .catch(() => prompt("Copy this:", text));
+      };
+    }
     /* A reward code for Sini, once a city has fallen: which city you got through, and how many duels you won. It's made once
        and kept with the run, so looking again shows the same code. */
     const cities = won ? Climb.DISTRICTS : run.district, slot = $(".c-code", box());
@@ -625,7 +733,8 @@ const ClimbUI = (() => {
   }
   const kept = () => {
     const r = store.get("climb", null); if (!(r && r.v === 2 && r.sig && Array.isArray(r.map?.nodes))) return null;
-    if (!Number.isInteger(r.id)) { r.id = Claim.newRun(); store.set("climb", r); }        // a run from before runs had a number: it gets one now, kept at once
+    if (!Number.isInteger(r.id)) { r.id = Claim.newRun(); store.set("climb", r); }
+    if (!Number.isInteger(r.seed)) { r.seed = Claim.newRun(); store.set("climb", r); }        // a run from before runs had seeds: it gets one now, kept at once        // a run from before runs had a number: it gets one now, kept at once
     const now = k => k === "house_edge" ? "tiebreak" : k;        // the tie ability's old name, on a run from before it was renamed
     if (r.sig.kws) r.sig.kws = r.sig.kws.map(now); if (r.sig.kw) r.sig.kw = now(r.sig.kw);
     return r;
@@ -656,7 +765,7 @@ const ClimbUI = (() => {
   /* for the Play tab: is there a run to pick up? */
   function status() {
     const r = kept();
-    return r && !r.over ? `${Climb.PLACES[r.district]?.name ?? ""}, ${r.nerve} Nerve, ${r.wins} ${r.wins === 1 ? "win" : "wins"}. Picks up where you left off.` : "";
+    return r && !r.over ? `${Number.isInteger(r.daily) ? dailyName(r.daily) + ": " : ""}${Climb.PLACES[r.district]?.name ?? ""}, ${r.nerve} Nerve, ${r.wins} ${r.wins === 1 ? "win" : "wins"}. Picks up where you left off.` : "";
   }
   function init(o) {
     ({ cards, toast, store, builder, changed } = o);

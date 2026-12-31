@@ -412,3 +412,11 @@ background:linear-gradient(90deg,transparent,rgba(30,14,12,.94) 22% 78%,transpar
 .climb .c-minis .c-card{display:block;padding:0;border:0;background:none}.climb .c-minis .c-card .card{--w:var(--b);pointer-events:none}
 .climb .c-minis .c-slot{aspect-ratio:4/5}.climb .c-cards.bench.c-minis{--b:min(21vw,104px)}
 .climb .c-cost.up{color:#bfe6b0;border-color:#4f8a45;background:#14240f}
+
+/* the Daily Climb: the two "which climb" buttons, the tag in the top bar, and the share box on the end screen */
+.climb .c-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.climb .c-mode:disabled{opacity:.6;cursor:default}
+.climb .c-daily{color:var(--gold);font-weight:700}
+.climb .c-share{display:grid;gap:6px;justify-items:center;max-width:520px;margin:0 auto 14px;padding:12px;border-radius:14px;background:#241511;border:1px solid var(--gold);font-size:14px;line-height:1.35}
+.climb .c-share b{font:italic 400 24px/1 var(--display);color:var(--ink)}
+@media(max-width:560px){.climb .c-modes{grid-template-columns:1fr}}
