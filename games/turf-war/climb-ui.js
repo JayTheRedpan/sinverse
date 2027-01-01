@@ -416,15 +416,19 @@ const ClimbUI = (() => {
       <h3>Your hand: your card, and four more</h3><div class="c-hand c-minis"></div>
       <h3>The bench: ${run.roster.length} of ${Climb.ROSTER} cards in your roster</h3><div class="c-cards bench c-minis" data-drop="bench"></div>
       <div class="c-letgo" data-drop="letgo">Drop a card here to let it go for good</div>
-      <p class="hint">Drag a card to move it, or tap it.</p>
+      <p class="hint">Drag a card to move it, or tap it. ${Climb.BUILD_RULE}</p>
       <button class="go" data-do="back">Done</button>`);
     $(".c-me", box()).append(bigEl(me()));
     const all = Climb.roster(run, by), line = $(".c-hand", box()), bench = $(".bench", box());
     seats(all.length);
-    const put = (i, n) => {                       // card i into place n of the hand. Whoever was there swaps with it, or goes back to the bench
-      const from = run.team.indexOf(i), there = run.team[n];
-      if (from >= 0) run.team[from] = there ?? null;
-      run.team[n] = i;
+    /* Card i into place n of the hand. Whoever was there swaps with it, or goes back to the bench.
+       The rules refuse it if the hand would hold two Epics or Legendaries, and the player is told why. */
+    const put = (i, n) => {
+      const placed = Climb.place(run, i, n, by);
+      if (!placed) {
+        toast(Climb.BUILD_RULE + " Take the other one out first.", 4000);
+      }
+      return placed;
     };
     const drop = i => (where, n) => {
       if (where === "slot") put(i, n);
@@ -435,7 +439,11 @@ const ClimbUI = (() => {
     const letGo = i => {
       if (run.roster.length <= 4) return toast("You need at least four cards besides your own");
       if (!confirm(`Let ${all[i].name} go? They're gone for the rest of the run.`)) return;
-      Climb.dismiss(run, i); save(); team(back);
+      const gone = Climb.dismiss(run, i, by);
+      if (!gone) {
+        return toast("You couldn't fill a hand without them. " + Climb.BUILD_RULE, 4500);
+      }
+      save(); team(back);
     };
     /* on this screen the cards are the small kind from the board: big numbers, readable at this size. Hold one to read it in full */
     const mini = (c, cls = "") => { const b = el("button", "c-card mini " + cls); b.append(cardEl(c, 0)); b.setAttribute("aria-label", c.name); b.oncontextmenu = e => { e.preventDefault(); zoom(c); }; return b; };
@@ -454,7 +462,16 @@ const ClimbUI = (() => {
         const w = el("div", "c-seat");
         const out = el("button", "c-x warn", "Let go");
         out.onclick = () => letGo(i);
-        w.append(piece(c, i, () => { const n = run.team.indexOf(null); if (n >= 0) { run.team[n] = i; save(); lay(); } else toast("Your hand is full. Take one out first"); }), out);
+        const intoHand = () => {
+          const emptyPlace = run.team.indexOf(null);
+          if (emptyPlace < 0) {
+            return toast("Your hand is full. Take one out first");
+          }
+          if (put(i, emptyPlace)) {
+            save(); lay();
+          }
+        };
+        w.append(piece(c, i, intoHand), out);
         return w;
       }).filter(Boolean));
     }
@@ -468,12 +485,13 @@ const ClimbUI = (() => {
     run.going = n.id;
     const all = Climb.roster(run, by), need = Math.min(4, all.length); seats(all.length); const fan = (c, i, cls = "") => { const b = small(c, cls); b.style.setProperty("--i", i); b.style.setProperty("--d", Math.abs(i - 2)); b.onclick = () => zoom(c); return b; };
     const mine = [all[run.team[0]], all[run.team[1]], me(), all[run.team[2]], all[run.team[3]]], short = need - run.team.filter(i => i != null).length;
+    const handProblem = Climb.handProblem(run, by);        // null, or why this hand isn't allowed
     const led = n.kind === "boss", theirs = led ? [1, 2, 0, 3, 4].map(i => next.foe.hand[i]) : next.foe.hand;        // a boss stands in the middle of her crew
     show(`${top()}<div class="c-vs"><div class="c-crew foe${led ? " led" : ""}"><h2>${esc(next.foe.name)}</h2><p>${next.foe.title ? esc(next.foe.title) + "." : Climb.STOPS[n.kind] + "."} Tap a card to read it.</p><div class="c-fan"></div></div>
       <div class="c-mid"><span>VS</span></div>
-      <div class="c-crew mine"><div class="c-fan"></div><p>${short > 0 ? `You're ${short === 1 ? "a card" : `${short} cards`} short. Fill your hand first.` : "Your hand for this duel."}</p></div></div>
+      <div class="c-crew mine"><div class="c-fan"></div><p>${handProblem ? esc(handProblem) + " Change your team first." : short > 0 ? `You're ${short === 1 ? "a card" : `${short} cards`} short. Fill your hand first.` : "Your hand for this duel."}</p></div></div>
       ${Climb.calls(run, mine, next.foe.hand) ? `<div class="c-order" role="group" aria-label="Who plays first"><span>${Climb.has(run, "first") ? "Opening move" : "House Edge"}:</span><button data-second="0" aria-pressed="${!run.second}">You play first</button><button data-second="1" aria-pressed="${!!run.second}">They play first</button></div>` : ""}
-      <button class="go" data-do="fight"${short > 0 ? " disabled" : ""}>Fight</button><button class="go alt" data-do="team">Change your team</button><button class="go alt" data-do="back">Back to the city</button>`);
+      <button class="go" data-do="fight"${short > 0 || handProblem ? " disabled" : ""}>Fight</button><button class="go alt" data-do="team">Change your team</button><button class="go alt" data-do="back">Back to the city</button>`);
     $(".foe .c-fan", box()).append(...theirs.map((c, i) => fan(c, i, led && i === 2 ? "sig" : "")));
     $(".mine .c-fan", box()).append(...mine.map((c, i) => { if (!c) { const e = el("span", "c-card empty"); e.style.setProperty("--i", i); e.style.setProperty("--d", -Math.abs(i - 2)); return e; } const b = fan(c, i, i === 2 ? "sig" : ""); b.style.setProperty("--d", -Math.abs(i - 2)); return b; }));
     $$(".c-order button", box()).forEach(b => b.onclick = () => { run.second = b.dataset.second === "1"; save(); $$(".c-order button", box()).forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -585,9 +603,33 @@ const ClimbUI = (() => {
   /* take something. false = it couldn't be taken, and nothing changed */
   function take(o, then) {
     if (o.kind === "recruit" && run.roster.length >= Climb.ROSTER && !run.roster.some(r => r.made)) { toast("Your roster is full. Let someone go here, then go back to take your new card", 5000); team(draw); return false; }        // straight to the team, and back to where they were: nobody should have to leave a shop to make room
-    const got = () => { if (o.kind === "recruit") { const n = by.get(o.key)?.name ?? "A new card"; run.note = run.swapped ? `${n} took a Rookie's place${run.team.some(i => run.roster[i]?.key === o.key) ? " in your hand" : ""}.` : `${n} joined your ${run.team.some(i => run.roster[i]?.key === o.key) ? "hand" : "roster"}.`; } then(); if (o.kind === "recruit" && !run.swapped) team(draw); };        // no Rookie left to swap out: straight to the team, to decide who plays
-    if (o.needs === "form") forms(o, picked => { Climb.apply(run, o, picked); got(); });
-    else if (o.needs) (o.kind === "path" || o.kind === "train" ? pay : sides)(o, picked => { Climb.apply(run, o, picked); setTimeout(got, 1150); }); else { Climb.apply(run, o); got(); }
+    // What to tell the player about a card that just joined.
+    const noteAboutRecruit = () => {
+      const name = by.get(o.key)?.name ?? "A new card";
+      const isInHand = run.team.some(i => run.roster[i]?.key === o.key);
+      if (run.benched) {
+        return `${name} joined your bench. ${Climb.BUILD_RULE}`;
+      }
+      if (run.swapped) {
+        return `${name} took a Rookie's place${isInHand ? " in your hand" : ""}.`;
+      }
+      return `${name} joined your ${isInHand ? "hand" : "roster"}.`;
+    };
+    const got = () => {
+      if (o.kind === "recruit") {
+        run.note = noteAboutRecruit();
+      }
+      then();
+    };
+    if (o.needs === "form") {
+      forms(o, picked => { Climb.apply(run, o, picked, by); got(); });
+    } else if (o.needs) {
+      const ask = o.kind === "path" || o.kind === "train" ? pay : sides;
+      ask(o, picked => { Climb.apply(run, o, picked, by); setTimeout(got, 1150); });
+    } else {
+      Climb.apply(run, o, [], by);
+      got();
+    }
     return true;
   }
   const onward = () => { Climb.onward(run); save(); draw(); };
@@ -741,6 +783,11 @@ const ClimbUI = (() => {
   };
   function open() {
     run = kept();
+    if (run && Climb.tidyHand(run, by)) {
+      // Saved before the build rule was enforced here: a second Epic or Legendary has gone back to the bench.
+      run.note = Climb.BUILD_RULE + " One has gone back to your bench.";
+      store.set("climb", run);
+    }
     if (run) {                               // a run saved under older rules
       run.level ??= "normal"; run.nerve = Math.min(run.nerve, Climb.nerve(run));
       if (run.wait?.options) run.wait.options = run.wait.options.filter(o => o.kind !== "drill");

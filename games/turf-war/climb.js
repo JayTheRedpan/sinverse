@@ -14,7 +14,8 @@
      sig       your own card: { name, species, cls, art, sides, kws, faction, bond }
      roster    the other cards you can bring: { key } for a real card,
                or { made: { name, sides } } for a rookie
-     team      which four of the roster come to the next duel (positions in roster)
+     team      which four of the roster come to the next duel (positions in roster).
+               Only one of them may be an Epic or a Legendary: see THE BUILD RULE
      nerve     your health. Every duel costs what the opponent scored. 0 ends the run
      coins     money for the shop
      district  0, 1 or 2: which city you are in (see PLACES)
@@ -506,9 +507,15 @@ const Climb = (() => {
 
   /* Let a card go, to make room. Never below four, so you can always field a
      hand. Returns false if it can't be done. */
-  function dismiss(run, position) {
+  function dismiss(run, position, by = null) {
     if (run.roster.length <= 4 || !run.roster[position]) {
       return false;
+    }
+    if (by) {
+      const without = run.roster.filter((entry, i) => i !== position);
+      if (countFieldable(without, by) < 4) {
+        return false;                              // the cards left couldn't make a legal hand of four
+      }
     }
     if (run.sig.bond?.with === run.roster[position].key) {
       run.sig.bond = null;                         // a bond needs its partner
@@ -520,6 +527,102 @@ const Climb = (() => {
       return slot > position ? slot - 1 : slot;
     });
     return true;
+  }
+
+
+  /* ====================================================================
+     THE BUILD RULE
+     A hand may hold only ONE Epic or Legendary. It is the same rule every
+     Turf War hand follows (Turf.fits in engine.js).
+
+     It counts the four cards you bring. Your own card never counts, even
+     when its frame looks Epic or Legendary: that frame is only for show.
+
+     Every way a card can get into your hand goes through here:
+       - moving a card on the team screen      place()
+       - a new recruit joining                 applyRecruit()
+       - a run saved before this rule existed  tidyHand()
+     ==================================================================== */
+
+  const TOP_RARITIES = ["Epic", "Legendary"];
+  const BUILD_RULE = "Only one Epic or Legendary can be in your hand.";
+
+  // Is this roster entry an Epic or a Legendary? by = every real card, by key.
+  function isTop(entry, by) {
+    if (!entry || !entry.key || !by) {
+      return false;                                // a Rookie, an empty place, or no card list to check
+    }
+    const card = by.get(entry.key);
+    return !!card && TOP_RARITIES.includes(card.rarity);
+  }
+
+  // How many Epics and Legendaries a hand holds. team = positions in the roster.
+  function countTops(run, team, by) {
+    let count = 0;
+    for (const position of team) {
+      if (position != null && isTop(run.roster[position], by)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // How many of these roster cards could be in one legal hand together.
+  function countFieldable(rosterEntries, by) {
+    let tops = 0;
+    let others = 0;
+    for (const entry of rosterEntries) {
+      if (isTop(entry, by)) tops++;
+      else others++;
+    }
+    return others + Math.min(1, tops);
+  }
+
+  /* Put roster card `position` into place `slot` of your hand (0 to 3). Whoever
+     was in that place swaps with it, or goes back to the bench.
+     Returns false, and changes nothing, if the hand would break the build rule. */
+  function place(run, position, slot, by) {
+    const team = [...run.team];
+    const cameFrom = team.indexOf(position);
+    const wasThere = team[slot];
+    if (cameFrom >= 0) {
+      team[cameFrom] = wasThere ?? null;
+    }
+    team[slot] = position;
+    if (countTops(run, team, by) > 1) {
+      return false;
+    }
+    run.team = team;
+    return true;
+  }
+
+  // What is wrong with the hand as it stands, in words for the player. null = nothing.
+  function handProblem(run, by) {
+    return countTops(run, run.team, by) > 1 ? BUILD_RULE : null;
+  }
+
+  /* Make a saved run obey the build rule. A second Epic or Legendary in the
+     hand goes back to the bench. If that leaves too few cards to fill a hand,
+     Rookies join to make up the number. Returns true if anything changed. */
+  function tidyHand(run, by) {
+    let changed = false;
+    let seenTop = false;
+    for (let slot = 0; slot < run.team.length; slot++) {
+      const position = run.team[slot];
+      if (position == null || !isTop(run.roster[position], by)) {
+        continue;
+      }
+      if (seenTop) {
+        run.team[slot] = null;                     // back to the bench
+        changed = true;
+      }
+      seenTop = true;
+    }
+    while (countFieldable(run.roster, by) < 4 && run.roster.length < ROSTER) {
+      run.roster.push({ made: { name: "Rookie", sides: [...START.rookie] } });
+      changed = true;
+    }
+    return changed;
   }
 
 
@@ -1203,27 +1306,58 @@ const Climb = (() => {
 
   /* A new card joins. It takes a Rookie's place if you still have one (the one
      in your hand first) and goes straight into your hand. With no Rookies left
-     it joins the bench. Returns false if there is no room. */
-  function applyRecruit(run, reward) {
-    const rookieInHand = run.team.find(slot => slot != null && run.roster[slot]?.made);
-    const rookie = rookieInHand ?? run.roster.findIndex(entry => entry.made);
+     it joins the bench.
 
-    let position = rookie;
-    if (rookie >= 0) {
-      run.roster[rookie] = { key: reward.key };
+     The build rule comes first: if the new card is an Epic or a Legendary and
+     your hand already holds one, it goes to the bench instead, and run.benched
+     is set so the screen can say why.
+
+     Returns false if there is no room at all. */
+  function applyRecruit(run, reward, by = null) {
+    const newEntry = { key: reward.key };
+    const newIsTop = isTop(newEntry, by);
+    const handHasTop = countTops(run, run.team, by) > 0;
+    const mustWait = newIsTop && handHasTop;
+    const inHand = position => run.team.includes(position);
+
+    const rookieInHand = run.team.find(slot => slot != null && run.roster[slot]?.made);
+    const rookieOnBench = run.roster.findIndex((entry, position) => entry.made && !inHand(position));
+    const anyRookie = rookieInHand ?? run.roster.findIndex(entry => entry.made);
+    run.benched = false;
+
+    if (mustWait) {
+      run.benched = true;
+      if (rookieOnBench >= 0) {
+        run.roster[rookieOnBench] = newEntry;      // takes a benched Rookie's place
+        run.swapped = true;
+      } else if (run.roster.length < ROSTER) {
+        run.roster.push(newEntry);                 // joins the bench, and the Rookie in your hand stays
+        run.swapped = false;
+      } else {
+        // No room on the bench: it takes the place of the Rookie in your hand, and sits out.
+        run.roster[rookieInHand] = newEntry;
+        run.team = run.team.map(slot => (slot === rookieInHand ? null : slot));
+        run.swapped = true;
+      }
+      return true;
+    }
+
+    let position = anyRookie;
+    if (anyRookie >= 0) {
+      run.roster[anyRookie] = newEntry;
     } else {
       if (run.roster.length >= ROSTER) {
         return false;
       }
-      position = run.roster.push({ key: reward.key }) - 1;
+      position = run.roster.push(newEntry) - 1;
     }
 
-    if (!run.team.includes(position)) {
+    if (!inHand(position)) {
       const gap = run.team.indexOf(null);
       if (gap >= 0) run.team[gap] = position;
       else if (run.team.length < 4) run.team.push(position);
     }
-    run.swapped = rookie >= 0;
+    run.swapped = anyRookie >= 0;
     return true;
   }
 
@@ -1271,8 +1405,9 @@ const Climb = (() => {
 
   /* Put a chosen reward into the run. choice = the sides (or the form) picked,
      for the rewards that ask. Returns false if it couldn't be taken (a recruit
-     with a full roster). */
-  function apply(run, reward, choice = []) {
+     with a full roster). by = every real card, by key: with it, a recruit obeys
+     the build rule. */
+  function apply(run, reward, choice = [], by = null) {
     const sig = run.sig;
 
     // Offered a faction and took something else: remember, so it's pushed less next time.
@@ -1282,7 +1417,7 @@ const Climb = (() => {
     }
 
     if (reward.kind === "recruit") {
-      if (!applyRecruit(run, reward)) {
+      if (!applyRecruit(run, reward, by)) {
         return false;
       }
     } else if (reward.kind === "train") {
@@ -1587,6 +1722,8 @@ const Climb = (() => {
     rewards, growth, grow, apply, path, buy, burn, burns, tally,
     // cards
     knows, sigCard, roster, hand, dismiss, has, look, power,
+    // the build rule
+    BUILD_RULE, place, handProblem, tidyHand,
     // who goes first
     setup, calls
   };
